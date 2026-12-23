@@ -215,7 +215,13 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
     const int dx = event->x - window->touch_start.x;
     const int dy = event->y - window->touch_start.y;
     if (dx > 30 && dx > PBL_ABS(dy)) {
-      window_stack_remove(&window->window, false);
+      // Slide out as BACK does, without letting the countdown finish during the transition
+      workout_cancel_animation(&window->animation);
+      if (window->timer) {
+        app_timer_cancel(window->timer);
+        window->timer = nullptr;
+      }
+      window_stack_remove(&window->window, true);
     }
   }
 }
