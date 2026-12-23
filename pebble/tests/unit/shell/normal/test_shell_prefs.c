@@ -575,6 +575,12 @@ PBL_TEST(shell_prefs, dark_mode) {
   shell_prefs_get_dark_mode_schedule(&out);
   pbl_test_assert_eq(out.from_hour, 19);
   pbl_test_assert_eq(out.to_hour, 7);
+
+  // Sunset to sunrise is accepted with a color backlight; anything past it is not
+  shell_prefs_set_dark_mode(DarkModeSunset);
+  pbl_test_assert_eq(shell_prefs_get_dark_mode(), DarkModeSunset);
+  shell_prefs_set_dark_mode(DarkModeCount);
+  pbl_test_assert_eq(shell_prefs_get_dark_mode(), DarkModeOff);
 }
 
 PBL_TEST(shell_prefs, content_size) {
