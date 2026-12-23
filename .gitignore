@@ -1,6 +1,8 @@
 build
 build-test
 build-sdk
+# extra build directories made with `pbl -b build-<name>`
+build-*/
 /target
 /samples/**/Cargo.lock
 xcode
