@@ -16,8 +16,7 @@ what was tested.
    preselects the original PebbleOS repository as the base of a fork: change it.
    It is merged only after tests and a review.
 
-Issues are disabled on this repository, so a pull request is also the place to
-propose an idea or report a problem.
+To propose an idea or report a problem, open an issue on `Syax89/VibbleOS`.
 
 ## Declare your testing
 
