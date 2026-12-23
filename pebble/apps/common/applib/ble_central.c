@@ -6,6 +6,7 @@
 
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/string.h>
 
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/ble_central.h>
