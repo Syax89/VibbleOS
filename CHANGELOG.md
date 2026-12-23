@@ -10,7 +10,6 @@ On `main`; not tried on a real watch.
 ### Added
 
 - Sunset to sunrise dark mode (upstream PR 2923).
-- Gift box animation while an app installs (upstream PR 3036).
 - Apps can set the microphone gain; higher default on Time 2
   (upstream PR 3484).
 - Button lock with unlock combo, Quick Launch actions and auto-lock
@@ -25,7 +24,7 @@ On `main`; not tried on a real watch.
 
 ### Changed
 
-- Notifications auto-dismiss in Quiet Time by default (upstream PR 2989).
+- Auto-dismiss of notifications in Quiet Time, off by default here (upstream PR 2989).
 - Call audio route menu on touch watches; hands-free calls and iOS Call Back
   are off in the standard builds (upstream PR 3429).
 - The music clock follows the notification status bar style (upstream PR 3193).

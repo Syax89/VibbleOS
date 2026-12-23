@@ -16,12 +16,11 @@ imported changes passes, treat them as unreviewed, also once they are on `main`.
 | Feature | What it does | Source | Original author | Status |
 | --- | --- | --- | --- | --- |
 | Sunset to sunrise dark mode | Dark mode can follow sunset and sunrise, on watches with a color backlight | upstream PR 2923 | Will Garza | Unit tested |
-| Gift box install screen | On Time 2 and Round 2, installing an app shows a gift box animation; the ending lasts about 1.5 s and a button skips it | upstream PR 3036 | Bowen Perks | Builds (`obelix@pvt`) |
 | Missing emoji | Draws the 42 emoji that showed as boxes | upstream PR 3412 | Valentin Semirulnik | Unit tested |
 | No lone timestamp on round cards | On round screens, a notification no longer adds a last page holding only the time | upstream PR 3486 | Joshua Jun | Unit tested (round only, not Time 2) |
 | Microphone gain | Apps can set the microphone gain (SDK revision 124), and the Time 2 default rises to 36 dB | upstream PR 3484 | Joshua Jun | Unit tested; microphone not tried on a watch |
 | Button lock | Locks buttons and touch, with an unlock combo (off by default), two Quick Launch actions (lock buttons, toggle auto-lock) and auto-lock | upstream PR 1838 | Andreas Unterkircher | Unit tested |
-| Auto-dismiss in Quiet Time | Notifications arriving during Quiet Time now dismiss themselves **by default**; an existing choice is kept | upstream PR 2989 | Eric Migicovsky | Unit tested |
+| Auto-dismiss in Quiet Time | Option to dismiss notifications arriving during Quiet Time; off by default on this fork | upstream PR 2989 | Eric Migicovsky | Unit tested |
 | Music clock size | The music app clock follows the notification status bar style | upstream PR 3193 | Thomas Wayne McCarthy | Unit tested |
 | Backlight and touch | In Quiet Time, touching keeps an already lit backlight on | upstream PR 3316 | Pal Marci | Unit tested |
 | Call audio | On touch watches, an audio route menu when the phone app reports a headset. Hands-free calls and iOS Call Back are **off in the standard builds** (they need `CONFIG_EXPERIMENTAL_FEATURES`) | upstream PR 3429 | Eric Migicovsky | Unit tested; hands-free is not in the standard firmware; no call tried |
