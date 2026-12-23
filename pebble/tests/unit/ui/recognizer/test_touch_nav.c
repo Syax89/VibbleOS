@@ -1334,3 +1334,38 @@ PBL_TEST(touch_nav, all_swipes_blocked_neither_emit_nor_pop) {
   pbl_test_assert_eq(s_fake.emit_count, 0);
   pbl_test_assert_eq(s_fake.pop_count, 0);
 }
+
+// A widget with a tap action only (the call audio button) drops swipes.
+static int s_tap_only_count;
+
+static void prv_tap_only_tap(void *widget, GPoint point) {
+  s_tap_only_count++;
+}
+
+static bool prv_tap_only_can_start(void *widget) {
+  return false;
+}
+
+PBL_TEST(touch_nav, widget_without_swipe_op_drops_swipes) {
+  static const TouchNavWidgetOps s_tap_only_ops = {
+    .can_start = prv_tap_only_can_start,
+    .tap = prv_tap_only_tap,
+  };
+  static TouchNavWidgetNode node;
+  node = (TouchNavWidgetNode){};
+  s_tap_only_count = 0;
+  s_active_layer = &s_child_layer;
+  touch_nav_registry_add(&s_state, TouchNavWidgetType_Swap, &node, &s_child_layer, &s_tap_only_ops,
+                         &node);
+
+  prv_swipe(90, 90, 20, 90);
+  prv_swipe(20, 90, 90, 90);
+  pbl_test_assert_eq(s_tap_only_count, 0);
+  pbl_test_assert_eq(s_fake.emit_count, 0);
+  pbl_test_assert_eq(s_fake.pop_count, 0);
+
+  prv_tap(50, 90);
+  pbl_test_assert_eq(s_tap_only_count, 1);
+
+  touch_nav_registry_remove(&s_state, TouchNavWidgetType_Swap, &node);
+}

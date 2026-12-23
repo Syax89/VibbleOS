@@ -79,6 +79,7 @@ typedef struct TouchNavWidgetOps {
   //! A tap completed on the widget. NULL means the widget has no tap action and the tap is dropped.
   void (*tap)(void *w, GPoint point_on_screen);
   //! A horizontal swipe completed. Called only for SwipeDirection_Left / SwipeDirection_Right.
+  //! NULL means the widget has no swipe action and the swipe is dropped.
   void (*swipe)(void *w, SwipeDirection dir);
 } TouchNavWidgetOps;
 

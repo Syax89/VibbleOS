@@ -38,3 +38,13 @@ foreach(name shutdown clear_history app_fetch)
     COMPILE_OPTIONS ${touch_guard_options}
   )
 endforeach()
+
+pebble_unit_test(test_touch_guard_phone_ui
+  SOURCES
+    ${touch_guard_sources}
+    pebble/apps/common/popups/phone_formatting.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+  DEFINES CONFIG_TOUCH
+  LIBS ${touch_guard_gc}
+  COMPILE_OPTIONS ${touch_guard_options}
+)

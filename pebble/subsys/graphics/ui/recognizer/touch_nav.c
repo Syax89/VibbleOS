@@ -298,7 +298,7 @@ static void prv_widget_recognizer_event(const Recognizer *recognizer, Recognizer
           }
         } else if (recognizer == state->widget_swipe) {
           const SwipeDirection dir = swipe_recognizer_get_direction((Recognizer *)recognizer);
-          if (dir == SwipeDirection_Left || dir == SwipeDirection_Right) {
+          if (ops->swipe && (dir == SwipeDirection_Left || dir == SwipeDirection_Right)) {
             ops->swipe(w, dir);
           }
         }
