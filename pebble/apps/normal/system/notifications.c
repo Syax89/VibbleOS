@@ -313,9 +313,11 @@ static void prv_group_window_load(Window *window) {
   sender_frame.size.h = MENU_CELL_BASIC_HEADER_HEIGHT;
   text_layer_init_with_parameters(&group_window->sender_layer, &sender_frame, group_window->sender,
                                   fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD), GColorBlack,
-                                  GColorWhite,
+                                  GColorClear,
                                   PBL_IF_RECT_ELSE(GTextAlignmentLeft, GTextAlignmentCenter),
                                   GTextOverflowModeTrailingEllipsis);
+  // Sits on the window background, so it follows the theme like the rows below it
+  text_layer_set_text_color_follows_theme(&group_window->sender_layer);
 
   MenuLayer *menu_layer = &group_window->menu_layer;
   GRect menu_frame = window->layer.bounds;
