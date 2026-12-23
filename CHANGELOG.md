@@ -5,10 +5,15 @@ of each are in [the feature list](docs/vibbleos/features.md).
 
 ## Unreleased
 
-On `vibble-integration`; built for Pebble Time 2, not tried on a real watch.
+On `vibble-integration`; not tried on a real watch.
 
 ### Added
 
+- Button lock with unlock combo, Quick Launch actions and auto-lock
+  (upstream PR 1838).
+- Blood oxygen readings for apps (upstream PR 2200).
+- Bluetooth LE accessories for apps, off in the standard builds
+  (upstream PR 3454).
 - Gentle wake: an alarm option whose vibration grows gradually (upstream PR 3258).
 - Rust driver classes for clocks, charger, flash, sensors, LEDs, haptics,
   backlight and more; the Rust code is not built yet (upstream PR 3464).
@@ -16,6 +21,11 @@ On `vibble-integration`; built for Pebble Time 2, not tried on a real watch.
 
 ### Changed
 
+- Notifications auto-dismiss in Quiet Time by default (upstream PR 2989).
+- Hands-free connects when needed for calls, with audio route selection
+  (upstream PR 3429).
+- The music clock follows the notification status bar style (upstream PR 3193).
+- In Quiet Time, touch keeps a lit backlight on (upstream PR 3316).
 - The incoming call screen shows the caller's full name when it fits
   (upstream PR 3368).
 

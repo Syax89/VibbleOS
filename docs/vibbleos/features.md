@@ -12,6 +12,12 @@ Status levels are defined in {doc}`index`.
 
 | Feature | What it does | Source | Original author | Status |
 | --- | --- | --- | --- | --- |
+| Button lock | Locks buttons and touch, with an unlock combo (off by default), a Quick Launch action and auto-lock | upstream PR 1838 | Andreas Unterkircher | Builds (`qemu_pebble/m33`) |
+| Auto-dismiss in Quiet Time | Notifications arriving during Quiet Time now dismiss themselves **by default**; an existing choice is kept | upstream PR 2989 | Eric Migicovsky | Builds (`qemu_pebble/m33`) |
+| Music clock size | The music app clock follows the notification status bar style | upstream PR 3193 | Thomas Wayne McCarthy | Builds (`qemu_pebble/m33`) |
+| Backlight and touch | In Quiet Time, touching keeps an already lit backlight on | upstream PR 3316 | Pal Marci | Builds (`qemu_pebble/m33`) |
+| Call audio | Hands-free connects when needed for incoming calls and iOS Call Back; the audio route can be chosen from the watch | upstream PR 3429 | Eric Migicovsky | Builds (`qemu_pebble/m33`); no call tried |
+| Blood oxygen for apps | Apps can read the latest SpO2 value (SDK revision 122) | upstream PR 2200 | Russell York | Builds (`qemu_pebble/m33`) |
 | Gentle wake | Per-alarm option (off by default): the alarm vibration starts weak and grows to full strength | upstream PR 3258 | Oliver Bender | Builds; in the emulator the "Gentle Wake: Off" menu entry appears (toggle and vibration not tried) |
 | Smart alarm fixes | A smart alarm with activity tracking off rings at its set time; reloading no longer repeats or skips an occurrence | upstream PR 3112 | Justin Sunseri | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
 | Full caller name | The incoming call screen shows the whole name when it fits, instead of initials; names up to 63 bytes are kept | upstream PR 3368 | Will Garza | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
@@ -21,14 +27,15 @@ Status levels are defined in {doc}`index`.
 
 | Change | What it does | Source | Original author | Status |
 | --- | --- | --- | --- | --- |
+| Bluetooth accessories for apps | Apps can connect to Bluetooth LE accessories such as heart rate straps (SDK revision 123). **Off in the standard builds**: no board sets `CONFIG_BT_CENTRAL` | upstream PR 3454 | Scott Harrison | Not built (option off) |
 | Music position log | Logs the raw values when the track position comes out negative, to diagnose a rare fault | upstream PR 2559 | Scott Anderson | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
 | Music integration test | The test waits for the reported position instead of reading it once | upstream PR 2556 | Scott Anderson | Integration test not run |
 | Rust driver classes | Adds Rust access to clocks, charger, flash, sensors, LEDs, haptics, backlight and more | upstream PR 3464 | Gerard Marull-Paretas | C parts build (`obelix@pvt`, `qemu_pebble/m33`); Rust not built |
 | RAM error check on PAC55xx | Turns on RAM error correction on a development board; not a Pebble Time 2 change | upstream PR 3334 | Gerard Marull-Paretas | Not built for its board |
 | Programmer documentation | Tells the two `pblprog-sifli` boards apart and adds photos | upstream PR 3126 | Eric Migicovsky | Documentation only, site not built |
 
-Block merged up to `dc4cf9d7e`. Its unit tests are still to be reported, and none of
-these has been tried on a real watch.
+Listed up to `ed5b7b5a7` of `vibble-integration`. Unit test results for these
+changes have not been reported yet, and none has been tried on a real watch.
 
 ## Adding an entry
 
