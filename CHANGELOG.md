@@ -22,8 +22,8 @@ On `vibble-integration`; not tried on a real watch.
 ### Changed
 
 - Notifications auto-dismiss in Quiet Time by default (upstream PR 2989).
-- Hands-free connects when needed for calls, with audio route selection
-  (upstream PR 3429).
+- Call audio route menu on touch watches; hands-free calls and iOS Call Back
+  are off in the standard builds (upstream PR 3429).
 - The music clock follows the notification status bar style (upstream PR 3193).
 - In Quiet Time, touch keeps a lit backlight on (upstream PR 3316).
 - The incoming call screen shows the caller's full name when it fits

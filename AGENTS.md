@@ -244,6 +244,10 @@ become callable from user apps.
 
 ## Git rules
 
+In VibbleOS, two of these differ: agents never use `-s` or add `Signed-off-by`
+(only the person does), and a PebbleOS issue is written "upstream issue 1234",
+never `Fixes #1234`. A co-author line added by the person's tool is allowed.
+
 Main rules:
 
 - Commit using `-s` git option, so commits have `Signed-Off-By`

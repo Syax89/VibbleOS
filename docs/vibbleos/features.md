@@ -12,11 +12,11 @@ Status levels are defined in {doc}`index`.
 
 | Feature | What it does | Source | Original author | Status |
 | --- | --- | --- | --- | --- |
-| Button lock | Locks buttons and touch, with an unlock combo (off by default), a Quick Launch action and auto-lock | upstream PR 1838 | Andreas Unterkircher | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
+| Button lock | Locks buttons and touch, with an unlock combo (off by default), two Quick Launch actions (lock buttons, toggle auto-lock) and auto-lock | upstream PR 1838 | Andreas Unterkircher | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
 | Auto-dismiss in Quiet Time | Notifications arriving during Quiet Time now dismiss themselves **by default**; an existing choice is kept | upstream PR 2989 | Eric Migicovsky | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
 | Music clock size | The music app clock follows the notification status bar style | upstream PR 3193 | Thomas Wayne McCarthy | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
 | Backlight and touch | In Quiet Time, touching keeps an already lit backlight on | upstream PR 3316 | Pal Marci | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
-| Call audio | Hands-free connects when needed for incoming calls and iOS Call Back; the audio route can be chosen from the watch | upstream PR 3429 | Eric Migicovsky | Builds (`obelix@pvt`, `qemu_pebble/m33`); no call tried |
+| Call audio | On touch watches, an audio route menu when the phone app reports a headset. Hands-free calls and iOS Call Back are **off in the standard builds** (they need `CONFIG_EXPERIMENTAL_FEATURES`) | upstream PR 3429 | Eric Migicovsky | Menu builds (`obelix@pvt`, `qemu_pebble/m33`), hands-free not built; no call tried |
 | Blood oxygen for apps | Apps can read the latest SpO2 value (SDK revision 122) | upstream PR 2200 | Russell York | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
 | Gentle wake | Per-alarm option (off by default): the alarm vibration starts weak and grows to full strength | upstream PR 3258 | Oliver Bender | Unit tested; in the emulator the "Gentle Wake: Off" menu entry appears (toggle and vibration not tried) |
 | Smart alarm fixes | A smart alarm with activity tracking off rings at its set time; reloading no longer repeats or skips an occurrence | upstream PR 3112 | Justin Sunseri | Unit tested |
