@@ -129,6 +129,12 @@ PBL_TEST(status_bar_layer, extra_large_bold_and_huge_heights) {
   pbl_test_assert(status_bar.layer.frame.size.h == STATUS_BAR_LAYER_HUGE_HEIGHT);
   pbl_test_assert(status_bar.layer.bounds.size.h == STATUS_BAR_LAYER_HUGE_HEIGHT);
 
+  // The Outlined variants size the bar like their plain counterparts.
+  status_bar_layer_set_mode(&status_bar, StatusBarLayerModeClockExtraLargeBoldOutlined);
+  pbl_test_assert(status_bar.layer.frame.size.h == STATUS_BAR_LAYER_EXTRA_LARGE_BOLD_HEIGHT);
+  status_bar_layer_set_mode(&status_bar, StatusBarLayerModeClockHugeOutlined);
+  pbl_test_assert(status_bar.layer.frame.size.h == STATUS_BAR_LAYER_HUGE_HEIGHT);
+
   status_bar_layer_set_mode(&status_bar, StatusBarLayerModeClock);
   pbl_test_assert_status_bar_height(status_bar);
 }
