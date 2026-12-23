@@ -29,7 +29,7 @@ permissions: {}
 
 jobs:
   authorize:
-    if: github.event_name == 'pull_request_target' && github.event.label.name == 'ci:hw-itest'
+    if: github.repository == 'coredevices/PebbleOS' && github.event_name == 'pull_request_target' && github.event.label.name == 'ci:hw-itest'
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: read
