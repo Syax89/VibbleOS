@@ -233,12 +233,11 @@ static bool prv_dnd_auto_dismiss_stored(bool *value) {
   return found;
 }
 
-PBL_TEST(alerts_preferences, dnd_auto_dismiss_defaults_on) {
+PBL_TEST(alerts_preferences, dnd_auto_dismiss_defaults_off) {
   alerts_preferences_init();
-  pbl_test_assert(alerts_preferences_dnd_get_auto_dismiss());
+  pbl_test_assert(!alerts_preferences_dnd_get_auto_dismiss());
   bool stored = false;
-  pbl_test_assert(prv_dnd_auto_dismiss_stored(&stored));
-  pbl_test_assert(stored);
+  pbl_test_assert(!prv_dnd_auto_dismiss_stored(&stored));
 }
 
 PBL_TEST(alerts_preferences, dnd_auto_dismiss_keeps_explicit_off) {
