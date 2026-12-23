@@ -1871,8 +1871,9 @@ PBL_TEST(health, no_permission_gets_no_event) {
   prv_health_event_handler(nullptr, nullptr);
   pbl_test_assert_eq(s_movement_update_count, 0);
   pbl_test_assert_eq(s_significant_update_count, 0);
+}
 
-int s_spo2_event_count;
+static int s_spo2_event_count;
 static void prv_spo2_event_handler(HealthEventType event, void *context) {
   if (event == HealthEventSpO2Update) {
     s_spo2_event_count++;
@@ -1913,7 +1914,6 @@ PBL_TEST(health, spo2_peek) {
   pbl_test_assert_eq(health_service_peek_spo2_percent(), 94);
 
   health_service_events_unsubscribe();
-}
 }
 
 static uint32_t s_prv_activity_cb32__call_count;
