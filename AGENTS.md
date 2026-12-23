@@ -1,6 +1,138 @@
-# PebbleOS
+# VibbleOS
 
-PebbleOS is the operating system running on Pebble smartwatches.
+VibbleOS is a fork of PebbleOS, the operating system running on Pebble
+smartwatches, open to vibecoding: the person asking may not read the code, so
+checking it and saying what was checked is your job. Reference watch: Pebble
+Time 2 (`obelix`); its emulator is `qemu_pebble/m33`. See
+`docs/vibbleos/index.md`.
+
+## VibbleOS rules
+
+These come first where they differ from the PebbleOS rules further down.
+
+- Never write to `coredevices/PebbleOS`: no push, pull request, issue or
+  comment. Do not put `#1234`, upstream issue or pull request links, or
+  `@name` mentions in commits or pull requests; they notify people there.
+  Write "upstream PR 1234".
+- Work on a branch from `vibble-integration`. Never push to `main` and never
+  force-push a shared branch.
+- Pull requests go to `Syax89/VibbleOS`, base `vibble-integration`. `gh` and
+  GitHub default to the upstream repository on a fork, so pass
+  `--repo Syax89/VibbleOS --base vibble-integration`.
+- Open a pull request, publish a release or change repository settings or
+  GitHub Actions only when the person you work for asks.
+- The repository is public: no names, emails, tokens, serial numbers, Bluetooth
+  addresses, host paths or logs with personal data in files or commits.
+- Never add a `Signed-off-by` line: only the person can.
+- Do not report something as working because it compiles. Say which of these
+  you did: built, unit tests, emulator, real watch.
+- When a change lands, add it to `docs/vibbleos/features.md`.
+
+## Set up, build, run
+
+Checked on Ubuntu 26.04 x86_64 with PebbleOS SDK 0.1.21. System packages are
+listed in `docs/getting_started/index.md`; unit tests also need `clang` and
+GCC 14 or later.
+
+```shell
+# once: the SDK (toolchain and QEMU)
+curl -LsSfO https://github.com/coredevices/PebbleOS-SDK/releases/latest/download/pebbleos-sdk-installer.sh
+sh pebbleos-sdk-installer.sh --version 0.1.21 --prefix ~/pebbleos-sdk-0.1.21 --defaults
+export PEBBLEOS_SDK_ROOT=~/pebbleos-sdk-0.1.21
+
+# once per checkout (about 1 GB of submodules)
+git submodule update --init --recursive --depth 1
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# Pebble Time 2 firmware
+pbl configure --board obelix@pvt -DCONFIG_RELEASE=y pebble/apps/normal
+pbl build
+
+# unit tests (slow: budget well over ten minutes)
+pbl test -j6
+
+# emulator
+pbl -b build-qemu configure --board qemu_pebble/m33 pebble/apps/normal
+pbl -b build-qemu build
+pbl -b build-qemu run
+```
+
+Without a display (servers, agents), keep the standard input of `pbl run` open,
+since it is the QEMU monitor, then take screenshots and press buttons from the
+same shell:
+
+```shell
+export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
+(sleep 300 | pbl -b build-qemu run > build-qemu/emu.log 2>&1) &
+sleep 45   # let it boot
+pbl -b build-qemu emulator screenshot --output build-qemu/shot.png
+python3 -c 'import socket,time; s=socket.socket(socket.AF_UNIX); s.connect("build-qemu/qemu-mon.sock"); time.sleep(0.5); s.sendall(b"sendkey right\n"); time.sleep(1)'
+```
+
+`right` is Select, `left` is Back, `up` and `down` are Up and Down. Open the
+PNG and look at it before saying a screen works.
+
+## Before you touch these
+
+A mistake here can leave a watch unable to start, or lose its data, and the
+emulator will not catch it. Change them only if the task needs it, explain the
+risk to the person first, and mark the change as not tested on hardware unless
+it was. Never flash, erase or image a real watch without being asked.
+
+| Area | Paths |
+| --- | --- |
+| Bootloader images and boot bits (positions never change) | `third_party/bootloaders/`, `pebble/subsys/boot/`, `pebble/include/pebble/boot/bootbit.h` |
+| Recovery (PRF) and manufacturing firmware; shared code in `pebble/apps/common` affects them too | `pebble/apps/prf/`, `pebble/apps/mfg/` |
+| Pairing store the recovery firmware reads | `subsys/bluetooth/prf_store/` |
+| Flash partitions (several copies must stay identical) | `boards/obelix/obelix.dtsi`, `pebble/apps/*/boards/flash-32m.dtsi`, `include/pbl/board/partitions*.h` |
+| Flash drivers, file system, erase and reset paths | `drivers/flash/`, `subsys/fs/pfs/`, `subsys/usb/dfu.c`, `subsys/console/imaging.c`, `pebble/apps/common/system/factory_reset.c` |
+| Firmware update (`prf_update` rewrites the recovery partition) | `pebble/apps/common/services/{put_bytes,firmware_update,prf_update}/`, `pebble/apps/common/system/firmware_storage.c` |
+| OTP, serial number, factory data (locks cannot be undone) | `drivers/flash/otp.c`, `pebble/apps/common/services/mfg_info/` |
+| Charger, regulators, battery | `boards/obelix/obelix.dtsi`, `drivers/{power,regulator,mfd}/`, `pebble/apps/common/services/battery/` |
+| Binary blobs; the touch controller can be reflashed at boot (`CONFIG_TOUCH_CST816_FW_UPDATE`) | `third_party/nonfree/` |
+| Stored data formats (need migration) | `subsys/settings/`, `pebble/apps/normal/shell/normal/prefs.c`, `pebble/apps/common/services/{blob_db,alarms,wakeup,persist}/` |
+| App ABI: exported symbol order, app header, GATT service order | `pebble/tools/generate_native_sdk/exported_symbols.json`, `pebble/include/pebble/process_management/pebble_process_info.h`, `include/pbl/bluetooth/gatts.h` |
+
+## Preparing a change
+
+1. Read the code around the change and copy its patterns. Keep the diff small.
+2. Build for `obelix@pvt`; build and run `qemu_pebble/m33` for behavior or UI.
+3. Run the unit tests that cover it, and add one where feasible.
+4. Format with the pinned `clang-format`; new files need the SPDX header
+   (`docs/development/conventions.md`).
+5. Branch from `vibble-integration` as `vibble-<topic>`.
+6. Commit as `area: short description` (at most 100 characters) with
+   `Assisted-by: LLM`. A commit that lands an upstream proposal is titled
+   `vibble: merge upstream PR 1234 (<its title>)` and keeps the original
+   authors' commits.
+7. Commit sources only: no build outputs, logs or screenshots. Put documents
+   specific to VibbleOS in `docs/vibbleos/`, and do not move or reorganize
+   files that come from PebbleOS: it makes later imports conflict.
+8. Fill in the pull request template: what was built, tested and left untested.
+9. When a change lands, add a line to `CHANGELOG.md` too.
+
+## Where to change what
+
+Paths starting `C/` are `pebble/apps/common/`, `N/` is `pebble/apps/normal/`;
+unit tests are in `pebble/tests/unit/` (`T/`) and `tests/unit/` (`OT/`).
+
+| To change | Code | Tests |
+| --- | --- | --- |
+| Watchfaces | `N/watch/`, picker `N/system/watchfaces.c` | `T/apps/watch/` |
+| Launcher | `N/system/launcher/` | `T/apps/system_apps/launcher/` |
+| Settings app and preferences | `N/system/settings/`, `N/shell/normal/prefs.c`, `subsys/settings/` | `T/shell/normal/`, `OT/subsys/settings/` |
+| Music, weather, alarms | `N/system/{music.c,weather,alarms}`, `C/services/{music,weather,alarms}` | `T/apps/system_apps/`, `T/services/` |
+| Notifications | `C/popups/notifications/`, `N/system/notifications.c`, `C/services/{notifications,timeline}/` | `T/ui/`, `T/services/` |
+| Health, activity, sleep | `C/services/activity/`, `N/system/{health,workout}/`, `lib/{kraepelin,vanhees}/` | `T/services/activity/` |
+| Bluetooth and phone protocol | `subsys/bluetooth/`, `subsys/pp/`, `C/services/*` endpoints (`docs/subsystems/pp/protocol.md`) | `OT/subsys/`, `T/services/` |
+| Backlight, vibration | `C/services/{light,vibes,vibe_pattern}`, `drivers/{backlight,haptics}/`, `subsys/haptics/` | `T/services/`, `OT/drivers/` |
+| Buttons, touch | `C/core/input_buttons.c`, `subsys/input/`, `C/services/touch/`, `drivers/input/` | `OT/subsys/input/`, `T/services/` |
+| UI widgets and graphics | `pebble/subsys/graphics/`, `C/ui/` | `T/ui/`, `T/graphics/` |
+| Fonts and images | `pebble/apps/normal/resources/*/resource_map.json`, `pebble/tools/{resources,font}/` | `T/` |
+| Translations | `subsys/i18n/`, `C/services/language_pack/` | `OT/subsys/i18n/` |
+| Functions for third-party apps | `C/applib/`, `docs/sdk/exporting.md` | `T/applib/` |
+| Emulator-only drivers | `drivers/*/qemu.c`, `drivers/*/sim.c`, `soc/qemu/`, `boards/qemu_pebble/` | `OT/drivers/` |
 
 ## Organization
 
