@@ -97,6 +97,8 @@ it was. Never flash, erase or image a real watch without being asked.
 ## Preparing a change
 
 1. Read the code around the change and copy its patterns. Keep the diff small.
+   For anything on screen, or buttons, touch and motion, follow
+   `docs/vibbleos/design/Standard.md`.
 2. Build for `obelix@pvt`; build and run `qemu_pebble/m33` for behavior or UI.
 3. Run the unit tests that cover it, and add one where feasible.
 4. Format with the pinned `clang-format`; new files need the SPDX header

@@ -19,6 +19,8 @@ It is an independent fork, not affiliated with or endorsed by Core Devices.
 - [Features added on top of PebbleOS](docs/vibbleos/features.md): what each one
   does, where it comes from and how far it has been tested.
 - [Changelog](CHANGELOG.md): what landed, in order.
+- [Graphic and interaction standard](docs/vibbleos/design/Standard.md): how
+  screens, buttons, touch and motion should behave.
 - [`AGENTS.md`](AGENTS.md): the guide your AI agent reads (code map, commands,
   safety rules).
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): AI-written contributions are welcome.

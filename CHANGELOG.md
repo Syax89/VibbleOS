@@ -40,3 +40,4 @@ On `vibble-integration`; not tried on a real watch.
 - Music integration test waits for the position (upstream PR 2556).
 - `pblprog-sifli` programmer documentation (upstream PR 3126).
 - VibbleOS guides, contribution rules and pull request template.
+- Graphic and interaction standard (`docs/vibbleos/design/`).

@@ -52,6 +52,9 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 
 - `AGENTS.md`: the guide for AI agents (code map, commands, safety rules).
 - `CONTRIBUTING.md`: how to send a change.
+- {doc}`design/Standard`: the graphic and interaction standard for anything on
+  screen. It states the intended look and behavior; it does not say that the
+  current code already does all of it.
 - {doc}`../getting_started/index`: installing the tools. Where it says to clone
   the PebbleOS repository, clone VibbleOS instead.
 
@@ -59,4 +62,5 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 :hidden:
 
 features.md
+design/Standard.md
 ```
