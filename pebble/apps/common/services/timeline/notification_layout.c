@@ -41,7 +41,6 @@
 //! Inset of the card text from the round display edge
 #define CARD_TEXT_FLOW_INSET 8
 // All paddings relate to padding above the object unless othersize noted
-#define CARD_BOTTOM_PADDING         18
 #define BOTTOM_BANNER_CIRCLE_RADIUS 8
 
 static void prv_card_render(NotificationLayout *layout, GContext *ctx, bool render);
@@ -1416,20 +1415,24 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
     hidden_node->color = system_theme_get_bg_color();
   }
 #endif
+  // Drawing stops at the clip box and reports only what fits in it, so only measuring sets the
+  // card's size
+  GSize drawn_size;
   (text_visible ? graphics_text_node_draw : graphics_text_node_get_size)(
-      layout->view_node, ctx, &box, &config, &layout->view_size);
+      layout->view_node, ctx, &box, &config, render ? &drawn_size : &layout->view_size);
 #if PBL_ROUND
   if (hidden_node) {
     hidden_node->color = GColorClear;
   }
 #endif
 
-#if PBL_ROUND
   if (render) {
+#if PBL_ROUND
     // restore original clip box
     ctx->draw_state.clip_box.size.h = orig_clip_height;
-  }
 #endif
+    return;
+  }
 
   layout->view_size.h += LAYOUT_TOP_BANNER_HEIGHT;
 
@@ -1439,7 +1442,7 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
   // Notifications are swapped using frame height, so last page includes additional arrow height
   layout->view_size.h += LAYOUT_ARROW_HEIGHT;
 #else
-  layout->view_size.h += CARD_BOTTOM_PADDING;
+  layout->view_size.h += LAYOUT_CARD_BOTTOM_PADDING_RECT;
 #endif
 }
 
