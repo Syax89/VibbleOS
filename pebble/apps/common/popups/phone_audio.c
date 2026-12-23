@@ -148,7 +148,7 @@ void phone_audio_open(ClickRecognizerRef recognizer, void *context) {
     return;
   }
   s_audio.menu = menu;
-  option_menu_set_title(menu, pbl_i18n_get("Call audio", &s_audio));
+  option_menu_set_title(menu, pbl_i18n_get("Call Audio", &s_audio));
   option_menu_set_choice(menu, s_audio.route - prv_first_route());
   option_menu_set_colors_follow_theme(menu);
   option_menu_set_callbacks(menu,
