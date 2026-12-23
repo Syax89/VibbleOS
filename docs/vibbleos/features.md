@@ -51,7 +51,9 @@ PebbleOS.
   tests, 677 of 677, passed.
 - Second block (up to `9d3deeaab`): release build for `obelix@pvt` and unit
   tests, 682 of 682 with fuzz tests, passed.
-- The two later changes have no build or test result recorded here yet.
+- Later changes: release build for `obelix@pvt` passed; unit tests passed, 682
+  of 682 with fuzz tests at `968b48d7b`, and 645 of 645 without them at
+  `a97f28e41`, which adds the backlight LED change.
 - Nothing has been tried on a real watch.
 
 ## How to use new features
