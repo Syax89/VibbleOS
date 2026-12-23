@@ -8,8 +8,8 @@ Status levels are defined in {doc}`index`.
 
 ## Landed
 
-**Not all of this code has had a code review yet.** Until the review of these
-imported changes passes, treat them as unreviewed, also once they are on `main`.
+**Code review:** the two blocks of imports, up to `9d3deeaab`, passed. The
+changes made after that commit are still to be reviewed.
 
 ### For the wearer
 
@@ -41,13 +41,33 @@ imported changes passes, treat them as unreviewed, also once they are on `main`.
 | RAM error check on PAC55xx | Turns on RAM error correction on a development board; not a Pebble Time 2 change | upstream PR 3334 | Gerard Marull-Paretas | Not built for its board |
 | Programmer documentation | Tells the two `pblprog-sifli` boards apart and adds photos | upstream PR 3126 | Eric Migicovsky | Documentation only, site not built |
 
-Listed up to `9d3deeaab`.
+Imports listed up to `9d3deeaab`, plus two changes made after it: auto-dismiss in
+Quiet Time is off by default, and the gift box install screen (upstream PR 3036)
+was imported and then reverted, so installing an app shows the progress bar as in
+PebbleOS.
 
 - First block (up to `dc4cf9d7e`): release build for `obelix@pvt` and unit
   tests, 677 of 677, passed.
-- Second block (up to `9d3deeaab`): release build for `obelix@pvt` passed; unit
-  tests passed, 644 of 644, with the fuzz tests left out and still to run.
+- Second block (up to `9d3deeaab`): release build for `obelix@pvt` and unit
+  tests, 682 of 682 with fuzz tests, passed.
+- The two later changes have no build or test result recorded here yet.
 - Nothing has been tried on a real watch.
+
+## How to use new features
+
+Every new feature gets a UX review before it lands: can the wearer find it and
+use it, and how? Add a short entry here for each one:
+
+> **Example only: feature name**
+>
+> - Where: *Settings > Menu > Option*, on by default or off.
+> - Steps: the buttons or touches, in order.
+> - What the wearer sees: the result, and how to turn it off.
+> - Usability check: passed or open points, based on code, emulator or watch.
+
+A review of the code or the emulator is not a test with a person on a real
+watch: say which one was done. Features listed above that landed before this
+rule have no entry yet.
 
 ## Adding an entry
 

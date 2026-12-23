@@ -8,6 +8,11 @@ No personal data, tokens, serial numbers or unredacted logs: this repository is 
 
 <!-- What the person wearing the watch notices, or "internal only". -->
 
+## How to use it
+
+<!-- New features only: where it is, the steps, on or off by default.
+     It gets a UX review and goes into docs/vibbleos/features.md. -->
+
 ## Source
 
 <!-- Written for VibbleOS, or "upstream PR 1234" with its original author. -->
