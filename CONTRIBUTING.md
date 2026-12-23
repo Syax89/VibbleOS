@@ -40,9 +40,8 @@ emulator does not model that hardware. Say so clearly if you could not test.
   [Developer Certificate of Origin](docs/community/contributing.md), so only a
   person adds it, for themselves (`git commit -s`). An agent never signs off
   in someone's name.
-- The commit checks inherited from PebbleOS reject a commit without a sign-off,
-  with a one-word author name or with a GitHub `noreply` email address. A red
-  check for one of these does not stop you from opening the pull request.
+- Unlike PebbleOS, the commit checks here do not require a sign-off, and accept
+  one-word author names and GitHub `noreply` email addresses (`.gitlint`).
 - When you bring in someone else's change, keep them as its author and keep
   their sign-off.
 

@@ -1,6 +1,10 @@
 [general]
 extra-path=tools/gitlint
-contrib=contrib-body-requires-signed-off-by,contrib-disallow-cleanup-commits
+contrib=contrib-disallow-cleanup-commits
+# VibbleOS exception to the PebbleOS rules, kept on purpose if they change upstream: no required
+# Signed-off-by (only a person may add one), GitHub noreply emails (UC3, blocked-email-domains) and
+# one-word author names (UC2, author-name-words) are accepted.
+ignore=UC2,UC3
 ignore-merge-commits=false
 ignore-fixup-commits=false
 ignore-fixup-amend-commits=false
