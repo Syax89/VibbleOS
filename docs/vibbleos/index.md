@@ -21,7 +21,7 @@ It is not affiliated with or endorsed by Core Devices.
 | Branch | Content |
 | --- | --- |
 | `main` | Follows PebbleOS; no direct VibbleOS work |
-| `vibble-integration` | Where VibbleOS changes land |
+| `vibble-integration` | Default branch; where VibbleOS changes land |
 
 ## Test status
 
