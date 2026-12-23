@@ -2069,6 +2069,9 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
           s_cf->anim_progress >= ANIMATION_NORMALIZED_MAX) {
         prv_start_fwd_exit_animation();
       }
+    } else if (adx > ady && dx > 0) {
+      // Swipe right = BACK, which leaves the app from any ring page
+      app_window_stack_pop_all(true);
     }
     prv_note_clock_interaction();
   }
