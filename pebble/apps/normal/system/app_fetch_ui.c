@@ -58,6 +58,12 @@ typedef struct {
   bool done;
 } AppFetchUIData;
 
+//! The fetch can no longer be cancelled, so touch acts on the screen again
+static void prv_set_done(AppFetchUIData *data) {
+  data->done = true;
+  window_set_touch_bridge_disabled(&data->window.window, false);
+}
+
 static void prv_set_progress(AppFetchUIData *data, int16_t progress) {
   progress_window_set_progress(&data->window, progress);
 }
@@ -194,7 +200,7 @@ static void prv_app_fetch_failure(AppFetchUIData *data, uint8_t error_code) {
     worker_manager_set_default_install_id(INSTALL_ID_INVALID);
   }
 
-  data->done = true;
+  prv_set_done(data);
   prv_set_progress_failure(data);
   prv_app_fetch_cleanup(data);
 }
@@ -214,7 +220,7 @@ static void prv_app_fetch_event_handler(void *event, void *context) {
 
     // We have finished the app fetch. Launching
   } else if (type == AppFetchEventTypeFinish) {
-    data->done = true;
+    prv_set_done(data);
     progress_window_set_result_success(&data->window);
     prv_app_fetch_cleanup(data);
 
@@ -258,6 +264,8 @@ static void handle_init(void) {
                                 },
                                 data);
   window_set_click_config_provider((Window *)&data->window, config_provider);
+  // A stray touch must not cancel the fetch: only the buttons do while it runs
+  window_set_touch_bridge_disabled(&data->window.window, true);
 
   // retrieve data about the AppInstallId given
   if (!app_install_get_entry_for_install_id(data->next_app_args.app_id, &data->install_entry)) {

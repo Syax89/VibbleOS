@@ -320,6 +320,7 @@ PBL_TEST(app_state, touch_nav_ops) {
   // Without a window.
   pbl_test_assert(!ops->top_overrides_back(nullptr));
   pbl_test_assert(!ops->top_tap_requires_action_bar(nullptr));
+  pbl_test_assert_eq(ops->top_blocked_swipes(nullptr), 0);
   ops->top_bridge_disabled(nullptr);
   pbl_test_assert(!touch_nav_app_bridge_disabled_fake.arg0_val);
   pbl_test_assert(!touch_nav_app_bridge_disabled_fake.arg1_val);
@@ -328,10 +329,12 @@ PBL_TEST(app_state, touch_nav_ops) {
     .overrides_back_button = true,
     .touch_tap_requires_action_bar = true,
     .touch_bridge_disabled = true,
+    .touch_blocked_swipes = 0x4,
   };
   app_window_stack_get_top_window_fake.return_val = &window;
   pbl_test_assert(ops->top_overrides_back(nullptr));
   pbl_test_assert(ops->top_tap_requires_action_bar(nullptr));
+  pbl_test_assert_eq(ops->top_blocked_swipes(nullptr), 0x4);
   app_state_get_touch_service_state()->raw_handler = (TouchServiceHandler)prv_wakeup;
   touch_nav_app_bridge_disabled_fake.return_val = true;
   pbl_test_assert(ops->top_bridge_disabled(nullptr));
