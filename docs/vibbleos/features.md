@@ -1,6 +1,6 @@
 # Features added on top of PebbleOS
 
-Only changes that have landed on `vibble-integration` are listed. Proposals are
+Only changes that have landed on `main` are listed. Proposals are
 written as "upstream PR 1234", on purpose without `#` or a link, so that nothing
 here notifies the upstream repository.
 
@@ -39,7 +39,7 @@ Status levels are defined in {doc}`index`.
 | RAM error check on PAC55xx | Turns on RAM error correction on a development board; not a Pebble Time 2 change | upstream PR 3334 | Gerard Marull-Paretas | Not built for its board |
 | Programmer documentation | Tells the two `pblprog-sifli` boards apart and adds photos | upstream PR 3126 | Eric Migicovsky | Documentation only, site not built |
 
-Listed up to `9d3deeaab` of `vibble-integration`.
+Listed up to `9d3deeaab`.
 
 - First block (up to `dc4cf9d7e`): release build for `obelix@pvt` and unit
   tests, 677 of 677, passed.

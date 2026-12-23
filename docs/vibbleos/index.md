@@ -16,12 +16,12 @@ necessarily tested here.
 
 It is not affiliated with or endorsed by Core Devices.
 
-## Branches
+## How changes land
 
-| Branch | Content |
-| --- | --- |
-| `main` | Follows PebbleOS; no direct VibbleOS work |
-| `vibble-integration` | Default branch; where VibbleOS changes land |
+`main` is the only branch: it holds PebbleOS plus the VibbleOS changes. Work
+happens on local branches or contributors' forks and is merged into `main` after
+tests and a review. PebbleOS changes are brought in from the upstream
+repository, which VibbleOS never writes to.
 
 ## Test status
 

@@ -5,7 +5,7 @@ of each are in [the feature list](docs/vibbleos/features.md).
 
 ## Unreleased
 
-On `vibble-integration`; not tried on a real watch.
+On `main`; not tried on a real watch.
 
 ### Added
 

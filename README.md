@@ -14,7 +14,7 @@ It is an independent fork, not affiliated with or endorsed by Core Devices.
 
 ## Start here
 
-- [What VibbleOS is](docs/vibbleos/index.md): goals, branches and how to read
+- [What VibbleOS is](docs/vibbleos/index.md): goals, how changes land and how to read
   test status.
 - [Features added on top of PebbleOS](docs/vibbleos/features.md): what each one
   does, where it comes from and how far it has been tested.
@@ -30,7 +30,7 @@ It is an independent fork, not affiliated with or endorsed by Core Devices.
 With the [dependencies and SDK installed](docs/getting_started/index.md):
 
 ```shell
-git clone --recurse-submodules --branch vibble-integration https://github.com/Syax89/VibbleOS
+git clone --recurse-submodules https://github.com/Syax89/VibbleOS
 cd VibbleOS
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
