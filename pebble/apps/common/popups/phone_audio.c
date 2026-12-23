@@ -101,7 +101,7 @@ static void prv_select(OptionMenu *menu, int selection, void *context) {
     bt_handsfree_set_audio(route == RouteWatch);
   }
 #endif
-  window_stack_remove(&menu->window, false);
+  window_stack_remove(&menu->window, true);
 }
 
 void phone_audio_update(void) {
@@ -160,7 +160,7 @@ void phone_audio_open(ClickRecognizerRef recognizer, void *context) {
                               .unload = prv_unload,
                             },
                             nullptr);
-  modal_window_push(&menu->window, ModalPriorityPhone, false);
+  modal_window_push(&menu->window, ModalPriorityPhone, true);
 }
 
 #ifdef CONFIG_TOUCH
