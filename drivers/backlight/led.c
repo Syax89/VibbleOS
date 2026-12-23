@@ -29,6 +29,11 @@ static int prv_refresh(const struct pbl_backlight *bl) {
 }
 
 static int prv_set_color(const struct pbl_backlight *bl, uint32_t rgb_color) {
+  // Brightness changes already write the current color again; skip the duplicate I2C transfer.
+  if (rgb_color == bl->state->color) {
+    return 0;
+  }
+
   return pbl_led_set(prv_led(bl), prv_led_brightness(bl->state->brightness), rgb_color);
 }
 
