@@ -286,6 +286,24 @@ pbl test --fuzz test_persist --fuzz-time 600
 pbl test --fuzz test_persist build-test-fuzz/artifacts/test_persist/crash-…
 ```
 
+## Resource snapshots
+
+Tests that load system resources, e.g. to draw text, read each platform's
+pack from
+`pebble/tests/unit/support/fixtures/resources/system_resources_<platform>.pbpack`,
+with matching `resource_ids.auto.h` and `resource_version.auto.h` under
+`pebble/tests/unit/support/overrides/default/resources/`. These are copies of
+firmware build outputs, so after changing anything in
+`pebble/apps/normal/resources/`, regenerate them and then the reference images
+that change:
+
+```shell
+pebble/tools/test_resource_snapshots.py
+```
+
+It configures each board in a temporary directory, so it needs the firmware
+toolchain. CI runs it with `--check` and fails if the copies are out of date.
+
 ## Broken tests
 
 `pbl_test_broken()`, called by a root before it adds its tests, lists
