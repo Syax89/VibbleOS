@@ -36,4 +36,6 @@ void workout_dialog_set_text(WorkoutDialog *workout_dialog, const char *text);
 
 void workout_dialog_set_subtext(WorkoutDialog *workout_dialog, const char *text);
 
+void workout_dialog_set_down_icon(WorkoutDialog *workout_dialog, uint32_t resource_id);
+
 void workout_dialog_set_action_bar_hidden(WorkoutDialog *workout_dialog, bool should_hide);

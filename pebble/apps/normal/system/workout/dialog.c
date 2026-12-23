@@ -279,6 +279,13 @@ void workout_dialog_set_subtext(WorkoutDialog *workout_dialog, const char *text)
   strncpy(workout_dialog->subtext_buffer, text, len + 1);
 }
 
+void workout_dialog_set_down_icon(WorkoutDialog *workout_dialog, uint32_t resource_id) {
+  gbitmap_deinit(&workout_dialog->decline_icon);
+  gbitmap_init_with_resource(&workout_dialog->decline_icon, resource_id);
+  action_bar_layer_set_icon(&workout_dialog->action_bar, BUTTON_ID_DOWN,
+                            &workout_dialog->decline_icon);
+}
+
 void workout_dialog_set_action_bar_hidden(WorkoutDialog *workout_dialog, bool should_hide) {
   workout_dialog->hide_action_bar = should_hide;
 }

@@ -89,6 +89,7 @@ static void prv_render_detected_workout(void) {
 
   workout_dialog_set_text(workout_dialog, "Run\nDetected");
   workout_dialog_set_subtext(workout_dialog, "03:42");
+  workout_dialog_set_down_icon(workout_dialog, RESOURCE_ID_ACTION_BAR_ICON_MORE);
 
   window_set_on_screen(&dialog->window, true, true);
   window_render(&dialog->window, &s_ctx.gcontext);

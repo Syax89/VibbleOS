@@ -138,6 +138,8 @@ static void prv_show_workout_detected_dialog(WorkoutAppData *data) {
                                            workout_dialog);
 
   workout_dialog_set_subtext(workout_dialog, text_buffer);
+  // Down opens the manual choice instead of declining
+  workout_dialog_set_down_icon(workout_dialog, RESOURCE_ID_ACTION_BAR_ICON_MORE);
 
   workout_dialog_set_click_config_provider(workout_dialog,
                                            prv_detected_workout_click_config_provider);
