@@ -71,6 +71,7 @@ FAKE_VALUE_FUNC(bool, touch_has_app_subscribers);
 FAKE_VALUE_FUNC(bool, touch_service_is_globally_enabled);
 FAKE_VOID_FUNC(light_touch_down);
 FAKE_VOID_FUNC(light_touch_moved);
+FAKE_VOID_FUNC(light_touch_extend);
 FAKE_VOID_FUNC(light_touch_up);
 FAKE_VOID_FUNC(app_idle_timeout_touch_down);
 FAKE_VOID_FUNC(app_idle_timeout_touch_up);
@@ -146,6 +147,7 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(touch_service_is_globally_enabled)                 \
   FAKE(light_touch_down)                                  \
   FAKE(light_touch_moved)                                 \
+  FAKE(light_touch_extend)                                \
   FAKE(light_touch_up)                                    \
   FAKE(app_idle_timeout_touch_down)                       \
   FAKE(app_idle_timeout_touch_up)                         \
@@ -752,6 +754,36 @@ PBL_TEST(event_loop, touch_light_needs_consumer) {
   touch_service_is_globally_enabled_fake.return_val = false;
   prv_touch(TouchEvent_Touchdown, 0, 0);
   pbl_test_assert_eq(light_touch_down_fake.call_count, 3);
+}
+
+PBL_TEST(event_loop, touch_in_quiet_time_extends_light) {
+  prv_run_calls(nullptr, 0);
+  touch_session_is_active_fake.return_val = true;
+  touch_app_nav_active_fake.return_val = true;
+  do_not_disturb_is_active_fake.return_val = true;
+
+  // The touch never holds the backlight, it only restarts the timeout of a lit one.
+  prv_touch(TouchEvent_Touchdown, 0, 0);
+  prv_touch(TouchEvent_PositionUpdate, 1, 1);
+  prv_touch(TouchEvent_Liftoff, 1, 1);
+  pbl_test_assert_eq(light_touch_down_fake.call_count, 0);
+  pbl_test_assert_eq(light_touch_extend_fake.call_count, 3);
+
+  // With the Quiet Time touch backlight on, the usual hold is taken instead.
+  alerts_preferences_dnd_get_touch_backlight_fake.return_val = true;
+  prv_touch(TouchEvent_Touchdown, 0, 0);
+  prv_touch(TouchEvent_PositionUpdate, 1, 1);
+  prv_touch(TouchEvent_Liftoff, 1, 1);
+  pbl_test_assert_eq(light_touch_down_fake.call_count, 1);
+  pbl_test_assert_eq(light_touch_extend_fake.call_count, 3);
+
+  // An unarmed contact stays inert.
+  alerts_preferences_dnd_get_touch_backlight_fake.return_val = false;
+  touch_session_is_active_fake.return_val = false;
+  prv_touch(TouchEvent_Touchdown, 0, 0);
+  prv_touch(TouchEvent_PositionUpdate, 1, 1);
+  prv_touch(TouchEvent_Liftoff, 1, 1);
+  pbl_test_assert_eq(light_touch_extend_fake.call_count, 3);
 }
 
 PBL_TEST(event_loop, touch_modal_masks_app) {
