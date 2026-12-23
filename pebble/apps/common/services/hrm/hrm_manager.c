@@ -734,6 +734,7 @@ void hrm_manager_new_data_cb(const HRMData *data) {
   }
 #endif
 
+#ifdef CONFIG_SERVICE_ACTIVITY
   if (data->features & HRMFeature_SpO2) {
     // Broadcast SpO2 updates the BPM way: the firmware decides what counts as a reading and only
     // valid ones reach apps, so the sensor's confidence never surfaces in the SDK. A sample the
@@ -748,6 +749,7 @@ void hrm_manager_new_data_cb(const HRMData *data) {
       });
     }
   }
+#endif
 
   time_t utc_now = pbl_realtime();
   uint64_t cur_ticks = pbl_uptime_ticks();

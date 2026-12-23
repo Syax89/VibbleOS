@@ -147,6 +147,14 @@ extern void ecomp_corr_reset(void);
 void ecompass_set_rotated(bool rotated);
 
 /**
+ * @brief Publish a heading set by the simulator, in place of the magnetometer's.
+ *
+ * @param heading Magnetic heading, 0 to TRIG_MAX_ANGLE.
+ * @param status Calibration status.
+ */
+void ecompass_sim_set_heading(int32_t heading, CompassStatus status);
+
+/**
  * @brief Check whether a task is subscribed to the compass.
  *
  * @param task Task.

@@ -29,6 +29,9 @@ These come first where they differ from the PebbleOS rules further down.
 - Do not report something as working because it compiles. Say which of these
   you did: built, unit tests, emulator, real watch.
 - When a change lands, add it to `docs/vibbleos/features.md`.
+- Every new feature gets a UX review before it lands: can the wearer find it
+  and use it, and how? Write the steps under "How to use new features" in that
+  file, and say what the review was based on (code, emulator or watch).
 
 ## Set up, build, run
 
