@@ -11,30 +11,36 @@ permissions:
 
 jobs:
   build-firmware:
+    if: ${{ github.repository == 'coredevices/PebbleOS' }}
     uses: ./.github/workflows/build-firmware.yml
     secrets: inherit
     with:
       sbom: true
 
   build-prf:
+    if: ${{ github.repository == 'coredevices/PebbleOS' }}
     uses: ./.github/workflows/build-prf.yml
     secrets: inherit
     with:
       sbom: true
 
   build-qemu:
+    if: ${{ github.repository == 'coredevices/PebbleOS' }}
     uses: ./.github/workflows/build-qemu.yml
     secrets: inherit
 
   build-qemu-sdkshell:
+    if: ${{ github.repository == 'coredevices/PebbleOS' }}
     uses: ./.github/workflows/build-qemu-sdkshell.yml
     secrets: inherit
 
   build-native:
+    if: ${{ github.repository == 'coredevices/PebbleOS' }}
     uses: ./.github/workflows/build-native.yml
     secrets: inherit
 
   release:
+    if: ${{ github.repository == 'coredevices/PebbleOS' }}
     runs-on: ubuntu-24.04
 
     needs:

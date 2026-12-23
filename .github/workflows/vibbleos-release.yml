@@ -1,0 +1,152 @@
+# VibbleOS release: Pebble Time 2 (obelix@pvt) only, published only if the unit
+# tests pass, always marked as an experimental pre-release. Replaces release.yml,
+# which only runs in the original repository.
+name: VibbleOS release
+
+on:
+  push:
+    tags:
+      - "v*-vibble*"
+
+permissions:
+  contents: read
+
+jobs:
+  check-tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # actions/checkout leaves a lightweight tag behind, fetch the real one
+      - name: Fetch tags
+        run: git fetch --tags --force
+
+      # The firmware version comes from `git describe`, which only sees
+      # annotated tags
+      - name: Check that the tag is annotated and on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
+            echo "::error::$TAG is not an annotated tag"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "refs/tags/$TAG^{commit}" origin/main; then
+            echo "::error::$TAG is not on main"
+            exit 1
+          fi
+
+  test:
+    needs: check-tag
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/test.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04
+
+    container:
+      image: ghcr.io/coredevices/pebbleos-docker:v23
+
+    strategy:
+      matrix:
+        slot: [0, 1]
+
+    steps:
+      - name: Mark Github workspace as safe
+        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --tags --force
+
+      - name: Check out the submodules
+        uses: ./.github/actions/rebase
+        with:
+          submodules: true
+
+      - name: Install Python dependencies
+        run: |
+          pip install -U pip
+          pip install -r requirements.txt
+
+      - name: Configure
+        run: >-
+          pbl configure --board 'obelix@pvt' -DCONFIG_FIRMWARE_SLOT=${{ matrix.slot }}
+          -DCONFIG_RELEASE=y pebble/apps/normal
+
+      - name: Build
+        run: pbl build
+
+      - name: Bundle
+        run: pbl bundle
+
+      - name: Copy artifacts
+        env:
+          SLOT_SUFFIX: _slot${{ matrix.slot }}
+        run: |
+          set -euo pipefail
+          pbz=$(ls build/normal_obelix_pvt_*.pbz)
+          version=$(basename "$pbz" | sed -E "s/^normal_obelix_pvt_//; s/(_slot[01])?\.pbz$//")
+
+          mkdir artifacts
+          cp "$pbz" artifacts/
+          cp build/pebbleos.elf "artifacts/firmware_obelix_pvt_${version}${SLOT_SUFFIX}.elf"
+          cp build/log.dict.json \
+            "artifacts/firmware_obelix_pvt_${version}${SLOT_SUFFIX}_loghash_dict.json"
+
+      - name: Store
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-obelix_pvt_slot${{ matrix.slot }}
+          path: artifacts
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      # Before the download: a checkout empties the workspace
+      - uses: actions/checkout@v7
+
+      - name: Download firmware artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: firmware-obelix_pvt_slot*
+          path: release
+          merge-multiple: true
+
+      # One bundle that holds both slots, as the original release publishes
+      - name: Merge the slot bundles
+        run: |
+          set -euo pipefail
+          slot0=$(ls release/normal_obelix_pvt_*_slot0.pbz)
+          prefix=${slot0%_slot0.pbz}
+          python3 pebble/tools/merge_pbz.py \
+            --slot0-pbz "$slot0" \
+            --slot1-pbz "${prefix}_slot1.pbz" \
+            --output "${prefix}.pbz"
+
+      - name: Create pre-release
+        uses: softprops/action-gh-release@v3.0.6
+        with:
+          files: release/*
+          fail_on_unmatched_files: true
+          prerelease: true
+          make_latest: "false"
+          body: |
+            **Experimental build.** For the Pebble Time 2 only.
+
+            The unit tests passed and the firmware built. This does not mean it
+            was tried on a watch: see docs/vibbleos for what is still unverified.

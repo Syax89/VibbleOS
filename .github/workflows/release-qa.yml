@@ -19,9 +19,10 @@ concurrency:
 jobs:
   dispatch-unicorn:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      github.repository == 'coredevices/PebbleOS' &&
+      (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'pull_request')
+       github.event.workflow_run.event == 'pull_request'))
     runs-on: ubuntu-24.04
     steps:
       # Untrusted authors must never reach the hardware lab: same-repo branches imply write
