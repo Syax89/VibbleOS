@@ -61,6 +61,7 @@ jobs:
   build:
     needs: authorize
     if: >
+      github.repository == 'coredevices/PebbleOS' &&
       !cancelled() &&
       (github.event_name == 'schedule' ||
        github.event_name == 'workflow_dispatch' ||

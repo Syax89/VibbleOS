@@ -117,12 +117,26 @@ jobs:
       contents: write
 
     steps:
+      # Before the download: a checkout empties the workspace
+      - uses: actions/checkout@v7
+
       - name: Download firmware artifacts
         uses: actions/download-artifact@v8
         with:
           pattern: firmware-obelix_pvt_slot*
           path: release
           merge-multiple: true
+
+      # One bundle that holds both slots, as the original release publishes
+      - name: Merge the slot bundles
+        run: |
+          set -euo pipefail
+          slot0=$(ls release/normal_obelix_pvt_*_slot0.pbz)
+          prefix=${slot0%_slot0.pbz}
+          python3 pebble/tools/merge_pbz.py \
+            --slot0-pbz "$slot0" \
+            --slot1-pbz "${prefix}_slot1.pbz" \
+            --output "${prefix}.pbz"
 
       - name: Create pre-release
         uses: softprops/action-gh-release@v3.0.6
