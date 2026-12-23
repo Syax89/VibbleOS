@@ -48,7 +48,7 @@ static const ActionToggleImpl s_button_lock_auto_action_toggle_impl = {
 //! missing step, or returns NULL when there is none.
 static const char *prv_missing_setup_message(void) {
   if (!button_lock_has_unlock_gesture()) {
-    return pbl_i18n_noop("Add Lock Buttons to Quick Launch first");
+    return pbl_i18n_noop("Add Lock Buttons to Quick Launch");
   }
   if (shell_prefs_get_button_lock_auto_ms() == 0) {
     return pbl_i18n_noop("Set up Auto-Lock in Settings");
