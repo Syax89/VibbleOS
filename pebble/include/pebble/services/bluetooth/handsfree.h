@@ -101,4 +101,10 @@ int bt_handsfree_set_audio(bool watch);
  */
 int bt_handsfree_hangup(void);
 
+/** Whether the active phone can accept a dial command now. */
+bool bt_handsfree_can_dial(void);
+
+/** Place a call on an idle hands-free phone and request its audio. */
+int bt_handsfree_dial(const char *number);
+
 /** @} */
