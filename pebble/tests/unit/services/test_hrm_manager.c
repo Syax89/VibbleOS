@@ -17,6 +17,7 @@
 #include <fake_sys_work.h>
 #include <fake_work.h>
 #include <pbl_test.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -508,29 +509,23 @@ PBL_TEST(hrm_manager, spo2_preempts_green) {
 
 // ------------------------------------------------------------------------------------------
 // New SpO2 data is broadcast as a health service event so apps can read it.
-int s_health_event_count;
-static HealthEventType s_health_event_type;
-static HealthEventData s_health_event_data;
+static int s_health_event_count;
+static struct health_event s_last_health_event;
 
-static void prv_fake_health_event_cb(PebbleEvent *event) {
-  if (event->type != PEBBLE_HEALTH_SERVICE_EVENT) {
-    return;
-  }
+// Overrides the weak stub to capture what the manager publishes.
+void health_events_notify(const struct health_event *event) {
   s_health_event_count++;
-  s_health_event_type = event->health_event.type;
-  s_health_event_data = event->health_event.data;
+  s_last_health_event = *event;
 }
 
-void test_hrm_manager__spo2_health_event(void) {
+PBL_TEST(hrm_manager, spo2_health_event) {
   s_activity_prefs_spo2_is_enabled = true;
-  fake_event_set_callback(prv_fake_health_event_cb);
-
-  stub_pebble_tasks_set_current(PebbleTask_KernelBackground);
+  stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   HRMSessionRef spo2_ref =
       hrm_manager_subscribe_with_callback(INSTALL_ID_INVALID, PBL_SEC_PER_HOUR, 0, HRMFeature_SpO2,
                                           false /*low_latency*/, prv_fake_hrm_1_cb, NULL);
-  fake_system_task_callbacks_invoke_pending();
-  cl_assert_equal_i(s_hrm_state.features, HRMFeature_SpO2);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert_eq(s_hrm_state.features, HRMFeature_SpO2);
 
   // A valid SpO2 sample is broadcast as a health service event carrying the percent.
   const HRMData spo2_data = {
@@ -539,9 +534,9 @@ void test_hrm_manager__spo2_health_event(void) {
   };
   s_health_event_count = 0;
   hrm_manager_new_data_cb(&spo2_data);
-  cl_assert_equal_i(s_health_event_count, 1);
-  cl_assert_equal_i(s_health_event_type, HealthEventSpO2Update);
-  cl_assert_equal_i(s_health_event_data.spo2_update.percent, 97);
+  pbl_test_assert_eq(s_health_event_count, 1);
+  pbl_test_assert_eq(s_last_health_event.type, HealthEventSpO2Update);
+  pbl_test_assert_eq(s_last_health_event.data.spo2_update.percent, 97);
 
   // A reading taken off-wrist is dropped: only valid readings reach apps.
   const HRMData off_wrist_data = {
@@ -551,7 +546,7 @@ void test_hrm_manager__spo2_health_event(void) {
   };
   s_health_event_count = 0;
   hrm_manager_new_data_cb(&off_wrist_data);
-  cl_assert_equal_i(s_health_event_count, 0);
+  pbl_test_assert_eq(s_health_event_count, 0);
 
   // A reading the algorithm rejected is dropped too.
   const HRMData invalid_data = {
@@ -561,7 +556,7 @@ void test_hrm_manager__spo2_health_event(void) {
   };
   s_health_event_count = 0;
   hrm_manager_new_data_cb(&invalid_data);
-  cl_assert_equal_i(s_health_event_count, 0);
+  pbl_test_assert_eq(s_health_event_count, 0);
 
   // Data that isn't SpO2 isn't broadcast as an SpO2 health event.
   const HRMData bpm_data = {
@@ -570,11 +565,10 @@ void test_hrm_manager__spo2_health_event(void) {
   };
   s_health_event_count = 0;
   hrm_manager_new_data_cb(&bpm_data);
-  cl_assert_equal_i(s_health_event_count, 0);
+  pbl_test_assert_eq(s_health_event_count, 0);
 
-  fake_event_set_callback(NULL);
   sys_hrm_manager_unsubscribe(spo2_ref);
-  fake_system_task_callbacks_invoke_pending();
+  fake_sys_work_callbacks_invoke_pending();
 }
 
 // A subscriber whose interval is within the spin-up time is always due and so keeps the green path

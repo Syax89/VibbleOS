@@ -8,10 +8,6 @@
 
 #include <stdlib.h>
 
-// The unit test resource ids lack the gift box scene's; the scene is not shown here
-#define RESOURCE_ID_APP_FETCH_GIFT        1
-#define RESOURCE_ID_APP_FETCH_GIFT_ROCKET 2
-
 // App under test
 /////////////////////
 
@@ -69,78 +65,13 @@ Window *app_window_stack_pop(bool animated) {
   return nullptr;
 }
 
-// The rest of the screen's surroundings, which these tests do not look at. The gift box scene
-// finds no frames, so it is never shown.
-
-GDrawCommandSequence *gdraw_command_sequence_create_with_resource(uint32_t resource_id) {
-  return nullptr;
-}
-
-void gdraw_command_sequence_destroy(GDrawCommandSequence *sequence) {
-}
-
-uint32_t gdraw_command_sequence_get_num_frames(GDrawCommandSequence *sequence) {
-  return 0;
-}
-
-GSize gdraw_command_sequence_get_bounds_size(GDrawCommandSequence *sequence) {
-  return GSizeZero;
-}
-
-GDrawCommandFrame *gdraw_command_sequence_get_frame_by_index(GDrawCommandSequence *sequence,
-                                                             uint32_t index) {
-  return nullptr;
-}
-
-void gdraw_command_frame_draw(GContext *ctx, GDrawCommandSequence *sequence,
-                              GDrawCommandFrame *frame, GPoint offset) {
-}
-
-GDrawCommandImage *gdraw_command_image_create_with_resource(uint32_t resource_id) {
-  return nullptr;
-}
-
-void gdraw_command_image_destroy(GDrawCommandImage *image) {
-}
-
-void gdraw_command_image_draw(GContext *ctx, GDrawCommandImage *image, GPoint offset) {
-}
-
-GSize gdraw_command_image_get_bounds_size(GDrawCommandImage *image) {
-  return GSizeZero;
-}
-
-void graphics_fill_radial(GContext *ctx, GRect rect, GOvalScaleMode scale_mode,
-                          uint16_t inset_thickness, int32_t angle_start, int32_t angle_end) {
-}
-
-uint16_t gbitmap_get_bytes_per_row(const GBitmap *bitmap) {
-  return 0;
-}
-
-uint8_t *gbitmap_get_data(const GBitmap *bitmap) {
-  return nullptr;
-}
-
-bool gbitmap_png_data_is_png(const uint8_t *data, size_t data_size) {
-  return false;
-}
-
-uint32_t app_install_entry_get_icon_resource_id(const AppInstallEntry *entry) {
-  return 0;
-}
+// The rest of the screen's surroundings, which these tests do not look at
 
 bool app_install_entry_has_worker(const AppInstallEntry *entry) {
   return false;
 }
 
 void worker_manager_set_default_install_id(AppInstallId id) {
-}
-
-void app_focus_service_subscribe_handlers(AppFocusHandlers handlers) {
-}
-
-void app_focus_service_unsubscribe(void) {
 }
 
 const CompositorTransition *compositor_dot_transition_app_fetch_get(void) {

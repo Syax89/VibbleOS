@@ -1,0 +1,16 @@
+Confronti 1   pebble/tests/integration/golden/qemu_pebble/m33/emery/test_navigation/settings.png
+Confronti 2   pebble/tests/integration/golden/qemu_pebble/m33/emery/test_notifications/incoming.png
+Confronti 3   pebble/tests/unit/support/test_images/test_music__no_music~emery.png
+Confronti 4   pebble/tests/unit/support/test_images/test_simple_dialog__alarm_deleted~emery.png
+Atlante 1   pebble/tests/unit/support/test_images/test_launcher_menu_layer__interior_app_pdc~emery.png
+Atlante 2   pebble/tests/unit/support/test_images/test_timeline_list_view__pin_and_dot_past~emery.png
+Atlante 3   pebble/tests/unit/support/test_images/test_music__playing~emery.png
+Atlante 4   pebble/tests/unit/support/test_images/test_weather_app_layout__render_celsius_with_miles~emery.png
+Atlante 5   pebble/tests/unit/support/test_images/test_health_activity_detail_card__render_no_data~emery.png
+Atlante 6   pebble/tests/unit/support/test_images/test_simple_dialog__battery_warning~emery.png
+Atlante 7   pebble/tests/unit/support/test_images/test_simple_dialog__watchface_crashed~emery.png
+Atlante 8   pebble/tests/integration/golden/qemu_pebble/m33/emery/test_battery/low_battery.png
+Confronti Duo 1   pebble/tests/integration/golden/qemu_pebble/m4/flint/test_navigation/settings.png
+Confronti Duo 2   pebble/tests/integration/golden/qemu_pebble/m4/flint/test_notifications/incoming.png
+Confronti Duo 3   pebble/tests/unit/support/test_images/test_music__no_music~flint.png
+Confronti Duo 4   pebble/tests/unit/support/test_images/test_simple_dialog__alarm_deleted~flint.png

@@ -113,6 +113,7 @@ Supported hardware, emulated and host boards, and how to program them.
 :hidden:
 :caption: Start here
 
+vibbleos/index.md
 getting_started/index.md
 ```
 
