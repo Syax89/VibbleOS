@@ -636,11 +636,23 @@ static void prv_set_progress_failure(AppFetchUIData *data) {
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
       message = pbl_i18n_get("Incompatible JS", data);
       break;
-    case AppFetchResultGeneralFailure:
-    case AppFetchResultUUIDInvalid:
-    case AppFetchResultPutBytesFailure:
     case AppFetchResultTimeoutError:
+      icon = TIMELINE_RESOURCE_GENERIC_WARNING;
+      message = pbl_i18n_get("Phone not responding", data);
+      break;
     case AppFetchResultPhoneBusy:
+      icon = TIMELINE_RESOURCE_GENERIC_WARNING;
+      message = pbl_i18n_get("Phone is busy", data);
+      break;
+    case AppFetchResultUUIDInvalid:
+      icon = TIMELINE_RESOURCE_GENERIC_WARNING;
+      message = pbl_i18n_get("Not found on phone", data);
+      break;
+    case AppFetchResultPutBytesFailure:
+      icon = TIMELINE_RESOURCE_GENERIC_WARNING;
+      message = pbl_i18n_get("Transfer failed", data);
+      break;
+    case AppFetchResultGeneralFailure:
     default:
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
       message = pbl_i18n_get("Failed", data);
