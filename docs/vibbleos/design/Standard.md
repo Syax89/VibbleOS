@@ -13,9 +13,9 @@ The two columns are reference images from the clone's tests, with sample data. T
 
 |Priority|Point of attention|Rule and intervention|
 |---|---|---|
-|High|Notifications. The neutral header removes the visual link between the preview and the message.|Keep the color assigned to the source, the time, the icon, the name and the retraction in the banner. On Flint keep the configured monochrome variant. Check long names with native scrolling.|
+|High|Notifications. The neutral header removes the visual link between the preview and the message.|Keep the color assigned to the source, the time, the icon, the name and the animation that brings the icon and name back into the banner. On Flint keep the configured monochrome variant. Check long names with native scrolling.|
 |High|Alarms. The generic star makes confirmation and deletion indistinguishable.|For deletion keep Result_shredded on the original green. For generic confirmations reuse the animated star only where intended. Let the gesture finish.|
-|High|Generalization of warnings. The Generic_warning 80 source has display="none" at the root and disappears in the SVG viewer.|Check the converter's output on the device before diagnosing an error. Preserve the original sequence. Also check the legibility of the symbol at critical battery.|
+|High|Generic warning icon. The Generic_warning 80 source has display="none" at the root and disappears in the SVG viewer.|Check the converter's output on the device before diagnosing an error. Preserve the original sequence. Also check the legibility of the symbol at critical battery.|
 |Medium|Music. A cassette on its own loses the hand gesture and the instruction.|Keep the hand, cassette, background, uppercase text and red progress during playback. If the translation does not fit, adapt the lines to the language.|
 |Medium|Launcher and Settings. An additional notch duplicates the native selection.|Keep the full row and its motion. For similar entries, avoid names that look identical after truncation. Show the name in the detail view.|
 |Medium|Health and Weather. A dash can be mistaken for no activity.|Keep charts, symbols, bands and units. Distinguish missing data from zero with an explanation in the detail view, without altering the summary.|
@@ -55,7 +55,7 @@ Each row samples six instants of the original files. The drawings are vector rec
 
 For the first notification with a name on Time 2, the 500 ms wait accompanies the window's entrance. The icon opens over 500 ms with the Unfold transformation and the title rises in parallel over 297 ms with Moook soft. On arrival, vibration and light are activated if configured. The name stays readable for a further 250 ms, then icon, name and card move back up together in 429 ms with Moook soft. Total nominal time 1,679 ms from the start of the timer. The window transition must not be added a second time.
 
-On the round display the initial wait is 200 ms and the retraction lasts 363 ms. For subsequent notifications the wait is 100 ms. With no title available, the code branch skips the pause dedicated to the name. Keep the existing variants, the transition to the message and the scrolling of a long sender name. In the plate the first three poses are indicative drawings; the last is the integration reference. It is not a recording.
+On the round display the initial wait is 200 ms and the transition back into the banner takes 363 ms. For subsequent notifications the wait is 100 ms. With no title available, the code branch skips the pause dedicated to the name. Keep the existing variants, the transition to the message and the scrolling of a long sender name. In the plate the first three poses are indicative drawings; the last is the integration reference. It is not a recording.
 
 ### Firmware timings
 
@@ -64,7 +64,7 @@ Nominal values in milliseconds with design interval T = 33 ms, from pebble/Kconf
 |Path|Duration|Curve and use|
 |---|---|---|
 |Rectangular / round window|7T = 231 / 6T = 198|Moook with 3 steps in and 4 out / EaseInOut, accelerates and decelerates.|
-|Launcher to app|13T = 429|Custom Moook. Initial offsets 0, 1, 2, 4, 12, 24, 48 and final 12, 6, 3, 2, 1, 0.|
+|Launcher to app|13T = 429|Custom Moook. Initial offsets 0, 1, 2, 4, 12, 24, 48 and final offsets 12, 6, 3, 2, 1, 0.|
 |Scroll to Timeline / return|3T = 99 / 7T = 231|Moook in_only / full Moook.|
 |Dot transition / compositor preview|233 / 3T = 99|Dot with linear progress and internal EaseInOut phase. Linear three-step preview, distinct from the notification opening.|
 |Shutter / round rotation / porthole|66 + 132 / 198 / 198|EaseIn then EaseOut, linear rotation, porthole with two-segment interpolation.|
@@ -133,7 +133,7 @@ The short paths that follow start from pebble/apps/normal/system/. The popups ar
 - **Music.** Select controls playback or the menu depending on configuration. Up and Down act on track or volume. With no track, the hand with the cassette and the uppercase instruction remain. Back exits. No dummy playback control (music.c:869–958).
 - **Timeline.** Beyond the first or last event the normal view exits, the full view alternates between past and future (timeline/timeline.c:581–614). Keep the boundary transition.
 - **Health.** The cards scroll in a loop in normal launch. With directional quick launch an exit at the limit is provided (health/card_view.c:301–310,354). The detail view keeps pages and page dots.
-- **Weather.** Up and Down move through the views. From the card, Back returns to the forecast; from forecast and clock it exits. On the globe, dragging rotates the scene. The report, the globe and the saved locations already have a dedicated touch back.
+- **Weather.** Up and Down move through the views. From the sunset card, Back returns to the forecast. From the forecast or the clock view, Back exits the app. On the globe, dragging rotates the scene. The report, the globe and the saved locations already have a dedicated touch back.
 - **Workout.** In the session and in the summary both horizontal gestures change page or selection. In the countdown a right swipe cancels. A global back must not accidentally interrupt a session.
 - **Settings, watchfaces and quick launch.** Reversible options apply and return. After the reset is confirmed, blocking Back prevents interruption (settings/factory_reset.c:42–65). Keep the watchfaces' graphics.
 - **Reminders and messages.** The entry opens transcription or reply. If there are no contacts, say where to add them (send_text.c:364). Keep the temporary outcome screen after saving.
@@ -153,7 +153,7 @@ The line references are for the revision indicated at the top. The touch risks r
 |I5|The X in Workout detected opens the activity choice (workout/dialog.c:223–227, workout/workout.c:93–108).|Replace the X with the three dots of decision 4. Keep the background and the motion.|
 |I6|Native durations differ between the components of section 4.|Check long texts, the complete icon and legibility before closing.|
 |I7|Five causes of app fetch error converge into “Failed”. Back is registered twice (app_fetch_ui.c:105–135,237–242).|Distinguish phone, network, waiting and other known errors. Use cause and remedy as in settings/bluetooth.c:282–287. Check for a single close.|
-|R1–R4|Vocabulary, Health ring, view boundaries and Music with no track.|Make new translatable texts consistent. Preserve expressive capitalization and the special behaviors indicated above.|
+|R1–R4|Vocabulary, Health card carousel, view boundaries and Music with no track.|Make new translatable texts consistent. Preserve expressive capitalization and the special behaviors indicated above.|
 
 ## 6 · Order of alignment
 
