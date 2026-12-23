@@ -756,7 +756,6 @@ static void config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_BACK, prv_click_handler);
   window_single_click_subscribe(BUTTON_ID_UP, prv_click_handler);
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_click_handler);
-  window_single_click_subscribe(BUTTON_ID_BACK, prv_click_handler);
 }
 
 static void handle_init(void) {
