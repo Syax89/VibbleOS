@@ -1,29 +1,50 @@
-<p align="center">
-  <img src="docs/_static/images/logo.svg" alt="PebbleOS" width="320">
-</p>
+# VibbleOS
 
-<p align="center">
-  <a href="https://github.com/coredevices/PebbleOS/actions/workflows/build-firmware.yml?query=branch%3Amain"><img src="https://github.com/coredevices/PebbleOS/actions/workflows/build-firmware.yml/badge.svg?branch=main"></a>
-  <a href="https://pebbleos.readthedocs.io/latest"><img src="https://readthedocs.org/projects/pebbleos/badge/?version=latest&style=flat"></a>
-  <a href="https://forum.repebble.com/"><img src="https://img.shields.io/discourse/posts?server=https%3A%2F%2Fforum.repebble.com&label=forum"></a>
-</p>
+VibbleOS is a community fork of [PebbleOS](https://github.com/coredevices/PebbleOS),
+the operating system of Pebble smartwatches, **open to vibecoding**: building
+features by asking AI agents to write the code. Its reference watch is the
+Pebble Time 2.
 
-## Resources
+It is an independent fork, not affiliated with or endorsed by Core Devices.
 
-Here's a quick summary of resources to help you find your way around:
+> [!WARNING]
+> Firmware can leave a watch unable to start. Read the
+> [status of each feature](docs/vibbleos/features.md) before you flash
+> anything: "it compiles" is not "it works on a watch".
 
-### Getting Started
+## Start here
 
-- 📖 [Documentation](https://pebbleos.readthedocs.io/latest)
-- 🚀 [Quickstart](https://pebbleos.readthedocs.io/latest/getting_started/index.html)
+- [What VibbleOS is](docs/vibbleos/index.md): goals, branches and how to read
+  test status.
+- [Features added on top of PebbleOS](docs/vibbleos/features.md): what each one
+  does, where it comes from and how far it has been tested.
+- [Changelog](CHANGELOG.md): what landed, in order.
+- [`AGENTS.md`](AGENTS.md): the guide your AI agent reads (code map, commands,
+  safety rules).
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): AI-written contributions are welcome.
 
-### Code and Development
+## Try it without a watch
 
-- ⌚ [Source Code Repository](https://github.com/coredevices/PebbleOS)
-- 🐛 [Issue Tracker](https://github.com/coredevices/PebbleOS/issues)
-- 🤝 [Contribution Guide](CONTRIBUTING.md)
+With the [dependencies and SDK installed](docs/getting_started/index.md):
 
-### Community and Support
+```shell
+git clone --recurse-submodules --branch vibble-integration https://github.com/Syax89/VibbleOS
+cd VibbleOS
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pbl configure --board qemu_pebble/m33 pebble/apps/normal
+pbl build
+pbl run
+```
 
-- 💬 [Discord](https://discordapp.com/invite/aRUAYFN)
-- 👥 [Discussions](https://github.com/coredevices/PebbleOS/discussions)
+## Credits and license
+
+VibbleOS is built on PebbleOS by Core Devices and the PebbleOS contributors,
+which grew out of the open-sourced Pebble firmware. It is distributed under the
+[Apache License 2.0](LICENSE); file headers and third-party components keep
+their own notices. Authors of imported changes are listed in the
+[feature list](docs/vibbleos/features.md) and stay the authors in the Git
+history.
+
+The general PebbleOS documentation is in [`docs/`](docs/index.md) and is
+published by the upstream project at <https://pebbleos.readthedocs.io>.
