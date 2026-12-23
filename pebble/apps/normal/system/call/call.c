@@ -95,6 +95,8 @@ typedef struct {
   bool enabled;
 #ifdef CONFIG_TOUCH
   int pressed;
+  GPoint touch_start;
+  bool touch_active;
 #endif
 } CallApp;
 
@@ -194,16 +196,21 @@ static void prv_activate(CallApp *app, int key) {
   layer_mark_dirty(&app->editor.layer);
 }
 
+// Shared by the Back button and the swipe right gesture.
+static void prv_back(CallApp *app) {
+  if (app->confirm && app->manual) {
+    prv_stop(app);
+    layer_mark_dirty(&app->editor.layer);
+  } else {
+    window_stack_remove(&app->editor, true);
+  }
+}
+
 static void prv_click(ClickRecognizerRef recognizer, void *context) {
   CallApp *app = app_state_get_user_data();
   ButtonId button = click_recognizer_get_button_id(recognizer);
   if (button == BUTTON_ID_BACK) {
-    if (app->confirm && app->manual) {
-      prv_stop(app);
-      layer_mark_dirty(&app->editor.layer);
-    } else {
-      window_stack_remove(&app->editor, true);
-    }
+    prv_back(app);
   } else if (button == BUTTON_ID_SELECT) {
     prv_activate(app, app->key);
   } else if (!app->confirm) {
@@ -254,7 +261,7 @@ static void prv_draw(Layer *layer, GContext *ctx) {
                        fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), GRect(4, 85, size.w - 8, 29),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, nullptr);
     prv_text(ctx, GRect(2, 115, size.w - 4, 27), app->target.number, GColorWhite);
-    const char *msg = !app->enabled ? pbl_i18n_get("Enable Hands-free Calls in Debugging", app)
+    const char *msg = !app->enabled ? pbl_i18n_get("Turn on Hands-free Calls in Settings > System > Debugging", app)
                       : app->ready  ? pbl_i18n_get("Call", app)
                       : app->timer  ? pbl_i18n_get("Connecting...", app)
                                     : pbl_i18n_get("No connection", app);
@@ -306,14 +313,26 @@ static int prv_hit(CallApp *app, const TouchEvent *event) {
   return -1;
 }
 
+#define TAP_SLOP 20        // px; a finger that moves further is not a tap
+#define SWIPE_BACK_DISTANCE 30 // px
+
 static void prv_touch(const TouchEvent *event, void *context) {
   CallApp *app = context;
   if (event->type == TouchEvent_Touchdown) {
-    app->pressed = event->non_navigational ? -1 : prv_hit(app, event);
-  } else if (event->type == TouchEvent_Liftoff) {
-    int key = app->pressed;
+    app->touch_active = !event->non_navigational;
+    app->touch_start = GPoint(event->x, event->y);
+    app->pressed = app->touch_active ? prv_hit(app, event) : -1;
+  } else if (event->type == TouchEvent_Liftoff && app->touch_active) {
+    const int key = app->pressed;
+    const int dx = event->x - app->touch_start.x;
+    const int adx = dx < 0 ? -dx : dx;
+    const int dy = event->y - app->touch_start.y;
+    const int ady = dy < 0 ? -dy : dy;
+    app->touch_active = false;
     app->pressed = -1;
-    if (key >= 0 && key == prv_hit(app, event)) {
+    if (dx >= SWIPE_BACK_DISTANCE && dx > ady) {
+      prv_back(app);
+    } else if (adx <= TAP_SLOP && ady <= TAP_SLOP && key >= 0 && key == prv_hit(app, event)) {
       app->key = key;
       prv_activate(app, key);
     }
@@ -325,6 +344,7 @@ static void prv_appear(Window *window) {
   CallApp *app = window_get_user_data(window);
 #ifdef CONFIG_TOUCH
   app->pressed = -1;
+  app->touch_active = false;
   touch_service_subscribe(prv_touch, app);
 #endif
   if (!app->manual && !app->confirm) {
