@@ -199,6 +199,11 @@ static bool prv_app_touch_nav_top_tap_requires_action_bar(void *ctx) {
   return top && top->touch_tap_requires_action_bar;
 }
 
+static uint8_t prv_app_touch_nav_top_blocked_swipes(void *ctx) {
+  Window *top = app_window_stack_get_top_window();
+  return top ? top->touch_blocked_swipes : 0;
+}
+
 static bool prv_app_touch_nav_top_bridge_disabled(void *ctx) {
   Window *top = app_window_stack_get_top_window();
   const bool window_opt_out = top && top->touch_bridge_disabled;
@@ -227,6 +232,7 @@ static const TouchNavOps s_app_touch_nav_ops = {
   .top_overrides_back = prv_app_touch_nav_top_overrides_back,
   .top_tap_requires_action_bar = prv_app_touch_nav_top_tap_requires_action_bar,
   .top_bridge_disabled = prv_app_touch_nav_top_bridge_disabled,
+  .top_blocked_swipes = prv_app_touch_nav_top_blocked_swipes,
   .pop_top = prv_app_touch_nav_pop_top,
   .emit_button = prv_app_touch_nav_emit_button,
   .idle_refresh = nullptr, // the app task has no idle-timeout refresh; that is the kernel's job

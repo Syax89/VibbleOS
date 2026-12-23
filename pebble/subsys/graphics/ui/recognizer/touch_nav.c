@@ -298,7 +298,7 @@ static void prv_widget_recognizer_event(const Recognizer *recognizer, Recognizer
           }
         } else if (recognizer == state->widget_swipe) {
           const SwipeDirection dir = swipe_recognizer_get_direction((Recognizer *)recognizer);
-          if (dir == SwipeDirection_Left || dir == SwipeDirection_Right) {
+          if (ops->swipe && (dir == SwipeDirection_Left || dir == SwipeDirection_Right)) {
             ops->swipe(w, dir);
           }
         }
@@ -444,6 +444,14 @@ static void prv_recognizer_event(const Recognizer *recognizer, RecognizerEvent e
         if (recognizer == state->swipe) {
           // A swipe over the bar stays full-screen: only taps are zoned.
           const SwipeDirection dir = swipe_recognizer_get_direction((Recognizer *)recognizer);
+          const uint8_t blocked = state->ops->top_blocked_swipes
+                                      ? state->ops->top_blocked_swipes(state->ops->ctx)
+                                      : 0;
+          if (blocked & dir) {
+            state->counters.dropped++;
+            prv_log_push(state, TouchNavLog_Dropped, (uint8_t)prv_swipe_button(dir));
+            break;
+          }
           prv_emit_click(state, prv_swipe_button(dir));
         } else if (recognizer == state->tap) {
           // Route the tap into the action-bar UP/SELECT/DOWN zone if the tap point is inside a
