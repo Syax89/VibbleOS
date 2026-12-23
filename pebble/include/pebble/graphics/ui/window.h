@@ -123,6 +123,11 @@ typedef struct Window {
   bool touch_tap_requires_action_bar : 1;
 
   //! @internal
+  //! SwipeDirection bits the touch-nav bridge drops for this window instead of emulating a button.
+  //! @see \ref window_set_touch_blocked_swipes()
+  uint8_t touch_blocked_swipes : 4;
+
+  //! @internal
   //! If a click config provider was changed while the window was covered by a modal,
   //! this flag is used to indicate that it should be called when uncovered.
   bool is_waiting_for_click_config : 1;
@@ -471,6 +476,13 @@ void window_set_touch_bridge_disabled(Window *window, bool disabled);
 //! @param window \ref Window to configure
 //! @param requires_action_bar true to drop taps that miss the action-bar icon zones
 void window_set_touch_tap_requires_action_bar(Window *window, bool requires_action_bar);
+
+//! Stop the touch-navigation bridge from emulating a button for swipes in some directions on a
+//! window: left is SELECT, right is BACK, up is DOWN and down is UP. Taps and physical buttons are
+//! unaffected. Used where an accidental swipe must not act (e.g. the call popup).
+//! @param window \ref Window to configure
+//! @param swipe_directions bitwise-OR of the \ref SwipeDirection values to drop, 0 to drop none
+void window_set_touch_blocked_swipes(Window *window, uint8_t swipe_directions);
 
 //! Get the recognizers attached to a window
 //! @param window \ref Window from which to get recognizers

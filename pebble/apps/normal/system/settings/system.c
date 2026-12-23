@@ -29,6 +29,7 @@
 #include <pebble/boot/version.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/blob_db/api.h>
@@ -1631,6 +1632,10 @@ static void prv_shutdown_cb(void *data) {
 
   actionable_dialog_set_action_bar_type(a_dialog, DialogActionBarConfirm, nullptr);
   actionable_dialog_set_click_config_provider(a_dialog, prv_shutdown_click_provider);
+
+  // By touch only the confirm icon powers off: a stray tap or a swipe must not
+  window_set_touch_tap_requires_action_bar(&dialog->window, true);
+  window_set_touch_blocked_swipes(&dialog->window, SwipeDirection_Left);
 
   dialog_set_text_color(dialog, GColorWhite);
   dialog_set_background_color(dialog, GColorCobaltBlue);

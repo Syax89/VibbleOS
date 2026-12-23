@@ -637,3 +637,4 @@ pebble_unit_test(test_option_menu_window
 )
 
 add_subdirectory(recognizer)
+add_subdirectory(touch_guard)
