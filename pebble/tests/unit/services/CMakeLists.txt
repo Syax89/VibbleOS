@@ -636,6 +636,14 @@ pebble_unit_test(test_ecompass
   FUZZ
 )
 
+pebble_unit_test(test_ecompass_sim
+  SOURCES
+    pebble/apps/common/services/ecompass/service.c
+  DEFINES
+    CONFIG_SENSOR_MAG_SIM
+    CONFIG_SERVICE_ECOMPASS_LOG_LEVEL=0
+)
+
 pebble_unit_test(test_app_glance_service
   SOURCES
     pebble/apps/common/services/app_glances/app_glance_service.c
