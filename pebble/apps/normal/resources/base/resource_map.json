@@ -336,6 +336,11 @@
     },
     {
       "type": "font",
+      "name": "GOTHIC_36_EMOJI",
+      "file": "base/pbf/EMOJI_36.pbf"
+    },
+    {
+      "type": "font",
       "name": "BITHAM_30_BLACK",
       "file": "base/pbf/BITHAM_30_BLACK.pbf",
       "characterList": "base/ttf/basic_latin_codepoints.json",
