@@ -41,6 +41,8 @@ pebble_unit_test(test_dark_mode_updater
     pebble/apps/normal/shell/normal/dark_mode_updater.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES
+    CONFIG_BACKLIGHT_HAS_COLOR
 )
 
 pebble_unit_test(test_shell_prefs
