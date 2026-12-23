@@ -74,7 +74,9 @@ static void prv_show_dismiss_confirm_dialog(bool deleted) {
       deleted ? pbl_i18n_noop("Alarm Deleted") : pbl_i18n_noop("Alarm dismissed");
   dialog_set_text(dialog, pbl_i18n_get(dismiss_text, dialog));
   pbl_i18n_free(dismiss_text, dialog);
-  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_CONFIRMATION_LARGE);
+  // The star confirms, the shredder deletes: keep the two outcomes distinguishable
+  dialog_set_icon(dialog, deleted ? RESOURCE_ID_RESULT_SHREDDED_LARGE
+                                  : RESOURCE_ID_GENERIC_CONFIRMATION_LARGE);
   dialog_set_background_color(dialog, GColorJaegerGreen);
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_DISMISS);
   simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ALARM_PRIORITY));
