@@ -124,12 +124,22 @@ static int prv_hw_init(const struct pbl_display_sf32lb_lcdc *lcdc) {
 static int prv_panel_on(const struct pbl_display_sf32lb_lcdc *lcdc) {
   int ret;
 
+  ret = pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  if (ret != 0) {
+    return ret;
+  }
+
   ret = pbl_panel_prepare(lcdc->panel);
   if (ret != 0) {
     return ret;
   }
 
-  return pbl_panel_enable(lcdc->panel);
+  ret = pbl_panel_enable(lcdc->panel);
+  if (ret != 0) {
+    (void)pbl_panel_unprepare(lcdc->panel);
+  }
+
+  return ret;
 }
 
 static int prv_panel_off(const struct pbl_display_sf32lb_lcdc *lcdc) {
@@ -142,7 +152,18 @@ static int prv_panel_off(const struct pbl_display_sf32lb_lcdc *lcdc) {
     return ret;
   }
 
-  return pbl_panel_unprepare(lcdc->panel);
+  // Put the interface pins in their sleep state before the panel rails go away.
+  ret = pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_SLEEP);
+  if (ret != 0) {
+    PBL_LOG_WRN("display: could not put the pins to sleep (%d)", ret);
+  }
+
+  ret = pbl_panel_unprepare(lcdc->panel);
+  if (ret != 0) {
+    (void)pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  }
+
+  return ret;
 }
 
 // 222: XX RR GG BB, 332: RR 0G GG BB
@@ -287,7 +308,24 @@ static int prv_update_start(const struct pbl_display_sf32lb_lcdc *lcdc) {
   return 0;
 }
 
+//! Stops a frame that will not finish, puts the converted rows back and lets deep sleep resume.
+static void prv_stop_frame(const struct pbl_display_sf32lb_lcdc *lcdc) {
+  struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
+
+  if (!state->frame_active) {
+    return;
+  }
+  state->frame_active = false;
+
+  prv_modify(lcdc, SF32LB52_LCDC_SETTING_OFFSET,
+             LCDC_SETTING_JDI_PARL_INTR_MASK | LCDC_SETTING_EOF_MASK, 0U);
+  prv_write(lcdc, SF32LB52_LCDC_JDI_PAR_CTRL_OFFSET, 0U);
+  prv_rows_convert(lcdc, prv_to_222);
+  pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
+}
+
 static void prv_update_end(const struct pbl_display_sf32lb_lcdc *lcdc, int status) {
+  lcdc->state->frame_active = false;
   prv_rows_convert(lcdc, prv_to_222);
   pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
   pbl_display_complete(&lcdc->disp, status);
@@ -386,7 +424,18 @@ static int prv_enable(const struct pbl_display *disp) {
 }
 
 static int prv_disable(const struct pbl_display *disp) {
-  return prv_panel_off(prv_lcdc(disp));
+  const struct pbl_display_sf32lb_lcdc *lcdc = prv_lcdc(disp);
+
+  if (lcdc->state->frame_active) {
+    prv_stop_frame(lcdc);
+    pbl_display_complete(&lcdc->disp, -ECANCELED);
+  }
+
+  return prv_panel_off(lcdc);
+}
+
+static void prv_abort(const struct pbl_display *disp) {
+  prv_stop_frame(prv_lcdc(disp));
 }
 
 static int prv_set_rotated(const struct pbl_display *disp, bool rotated) {
@@ -418,10 +467,12 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
   prv_rows_convert(lcdc, prv_to_332);
 
   pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
+  state->frame_active = true;
 
   ret = prv_update_start(lcdc);
   if (ret != 0) {
     PBL_LOG_ERR("display: update start failed (%d)", ret);
+    state->frame_active = false;
     prv_rows_convert(lcdc, prv_to_222);
     pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
     return ret;
@@ -436,6 +487,7 @@ const struct pbl_display_ops pbl_display_sf32lb_lcdc_ops = {
   .disable = prv_disable,
   .set_rotated = prv_set_rotated,
   .update = prv_update,
+  .abort = prv_abort,
 };
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_lcdc)
