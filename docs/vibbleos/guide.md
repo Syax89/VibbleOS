@@ -373,6 +373,14 @@ Nothing to enable. None of these was tried on a watch.
 - **Battery:** the light sensor is no longer woken when the backlight cannot use
   it, and small incoming app messages no longer speed up Bluetooth. Both savings
   are estimates, not measured.
+- **Heart rate and blood oxygen sensor:** measurements end on time, and the
+  sensor recovers after an unexpected reset.
+- **After a driver error:** backlight, compass, touch and light sensor no longer
+  keep a wrong idea of their state.
+- **Bluetooth:** if the phone does not grant the slow, power saving connection,
+  the watch asks again later.
+- **Battery safety:** the discharge current limit is written again after an
+  interrupted write, and standby is decided on the up to date battery state.
 - **For app developers:** vibration patterns can set the strength of each pulse
   (SDK revision 125). Never tried on a watch.
 

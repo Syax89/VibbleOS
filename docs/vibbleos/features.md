@@ -19,8 +19,8 @@ says how to use it.
 - **On a real watch,** no feature has been checked one by one. A general first
   use of `v4.48.0-1593-g035f5c192` on a Pebble Time 2 was reported to work; the
   clearer texts, the charge limit, skipping an alarm, the Italian pack, Privacy
-  Lock, blood oxygen on the watch, shake to close and the other later changes
-  came after that build.
+  Lock, blood oxygen on the watch, shake to close, the driver fixes and the other
+  later changes came after that build.
 
 ### Notifications and messages
 
@@ -120,6 +120,7 @@ says how to use it.
 | Backlight LED write skipped when the color is unchanged | Internal, no effect on use | On | Targeted tests | Saving not measured |
 | Usage statistics: Bluetooth timers and once-a-second watchfaces counted correctly | Internal, no effect on use | On | Tests | None recorded |
 | [Two small battery savings](guide.md#more-fixes): light sensor and incoming app messages | Internal | On | Tests | Saving not measured |
+| [Driver fixes](guide.md#more-fixes): sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests (for the charger, Bluetooth and battery parts; the rest has no test of its own) | Never tried on a watch; no saving measured |
 | Compass heading in the emulator | `qemu_pebble` apps | Emulator only | Tests | Not tried in the emulator here |
 | Test resource snapshots: script and check | Test workflow | On | Tests | None recorded |
 | Music position log | Diagnostic log | On | Build | None recorded |
@@ -166,6 +167,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Clearer texts | VibbleOS | VibbleOS |
 | Charge limit | upstream PR 1156, watch menu by VibbleOS | Shashvat Prabhu |
 | Flags at a line end | VibbleOS | VibbleOS |
+| Driver fixes | VibbleOS | VibbleOS |
 | Compass read timing | upstream commit 70ad674c8 | Gerard Marull-Paretas |
 | Gauge and statistics fixes | VibbleOS (upstream reports 3473, 3474, 3475) | VibbleOS |
 | Skip the next alarm | VibbleOS (upstream report 939) | VibbleOS |
@@ -205,7 +207,7 @@ page and shake to close, up to `30cde3993`, passed on two separate branches.
 The two together with the final Italian texts, up to `eb94cd365` and including
 the developer shell fix, and the new blood oxygen page, up to `53d47f625`,
 passed too, and so did the blood oxygen card that replaced that page, at
-`075bb6af3`.
+`075bb6af3`, and the driver fixes, at `21e0e52dc`.
 
 ## Test log
 
@@ -259,6 +261,10 @@ PebbleOS.
   firmware and developer shell (three models) built for Pebble Time 2 and the
   emulator; tests, 697 of 697, passed; the card without a reading and the order
   of the cards seen in Italian in the emulator. Nothing tried on a watch.
+- Driver fixes (up to `21e0e52dc`): firmware and recovery firmware built for
+  Pebble Time 2, developer shell for three models; tests, 698 of 698, passed. On
+  GitHub the tests and builds passed, except three macOS native builds that were
+  cancelled. Nothing tried on a watch.
 - First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
   Pebble Time 2 and reported to work without problems in a first use. Features
   were not checked one by one, so their status stays as listed. Calls, touch,

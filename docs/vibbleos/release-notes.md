@@ -41,7 +41,8 @@ VibbleOS adds, among other things:
 - **Italian:** an optional language pack that you can remove.
 - **Fixes:** the last word of a dictation, apps that could no longer send
   messages to the phone, tall menu items, the compass, battery percentage timing
-  and more.
+  and more, including how sensors, backlight, touch, Bluetooth and battery
+  recover from errors.
 - **For developers:** vibration strength, microphone gain, blood oxygen readings,
   a *Watchface Saver* API and, in special builds only, Bluetooth accessories.
   *Watchface Saver* (in *Settings > Display*, off by default) is groundwork: no
@@ -73,6 +74,7 @@ checked one by one there. In particular:
 
 - the charge limit on a real charger;
 - the compass, dictation with a real microphone and vibration strength;
+- the fixes for sensor, Bluetooth and battery errors;
 - skipping an alarm and heart rate in workouts;
 - Privacy Lock with calls, alarms and Auto-Lock;
 - shake to close on a wrist;
@@ -127,7 +129,8 @@ l'orologio inutilizzabile: installalo solo se puoi farne a meno per un po'.
 - **Novità:** salti solo la prossima sveglia; sveglia graduale; limite di carica
   all'80% o 90% (spento di serie); blocco tasti; meno tocchi accidentali; tema
   scuro dal tramonto all'alba; pacchetto italiano facoltativo; nuovo logo di
-  avvio; numero di versione proprio, `VibbleOS 1.0`; varie correzioni.
+  avvio; numero di versione proprio, `VibbleOS 1.0`; varie correzioni, anche a
+  sensori, retroilluminazione, tocco, Bluetooth e batteria.
 - **Blocco privacy** (spento di serie, in *Impostazioni > Sistema > Blocco
   tasti*): a orologio bloccato le notifiche non compaiono. **Non è sicurezza:**
   non c'è un PIN, il riavvio sblocca, chiamate e sveglie compaiono.
