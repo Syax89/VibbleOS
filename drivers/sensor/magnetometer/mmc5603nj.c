@@ -348,7 +348,20 @@ static int prv_measure(void) {
   // Reading the status just as the measurement ends loses its result
   pbl_sleep_ms(MMC5603NJ_MEAS_MS);
 
-  return PBL_POLL_SLEEP_MS(prv_is_data_ready(&ready) != 0 || ready, 1, MMC5603NJ_MEAS_TIMEOUT_MS);
+  const uint64_t start_ms = pbl_uptime_ms();
+  for (;;) {
+    ret = prv_is_data_ready(&ready);
+    if (ret != 0) {
+      return ret;
+    }
+    if (ready) {
+      return 0;
+    }
+    if ((pbl_uptime_ms() - start_ms) > MMC5603NJ_MEAS_TIMEOUT_MS) {
+      return -ETIMEDOUT;
+    }
+    pbl_sleep_ms(1);
+  }
 }
 
 static int prv_sensor_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
