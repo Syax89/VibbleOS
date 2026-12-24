@@ -40,6 +40,7 @@ PBL_LOG_MODULE_DEFINE(service_speaker, CONFIG_SERVICE_SPEAKER_LOG_LEVEL);
 // Device ring: two periods of one refill each
 #define SPEAKER_PERIOD_FRAMES SPEAKER_REFILL_SAMPLES
 #define SPEAKER_PERIODS       2
+#define SPEAKER_PERIOD_MS     ((SPEAKER_PERIOD_FRAMES * 1000) / SPEAKER_SAMPLE_RATE)
 
 // Samples queued between the synthesizer on SysWorkq and the device ring
 #define SPEAKER_FIFO_MS 128
@@ -108,6 +109,8 @@ typedef struct {
 
   // Device stream: ring of periods and the queue the period callback drains
   bool device_running;
+  // Playback is silent: a software tick advances the queue until the volume rises
+  bool silent;
   int16_t *ring;
   uint8_t *fifo_storage;
   CircularBuffer fifo;
@@ -224,6 +227,9 @@ static void prv_log_silence(uint8_t vol, uint8_t effective_vol) {
 }
 
 static uint16_t prv_fifo_free(void) {
+  if (s_state.fifo_storage == nullptr) {
+    return 0;
+  }
   pbl_irq_lock();
   uint16_t free = circular_buffer_get_write_space_remaining(&s_state.fifo);
   pbl_irq_unlock();
@@ -231,6 +237,9 @@ static uint16_t prv_fifo_free(void) {
 }
 
 static uint16_t prv_fifo_used(void) {
+  if (s_state.fifo_storage == nullptr) {
+    return 0;
+  }
   pbl_irq_lock();
   uint16_t used = circular_buffer_get_read_space_remaining(&s_state.fifo);
   pbl_irq_unlock();
@@ -238,6 +247,9 @@ static uint16_t prv_fifo_used(void) {
 }
 
 static void prv_fifo_write(const int16_t *samples, uint32_t count) {
+  if (s_state.fifo_storage == nullptr) {
+    return;
+  }
   pbl_irq_lock();
   (void)circular_buffer_write(&s_state.fifo, samples, count * sizeof(int16_t));
   s_state.idle_periods = 0;
@@ -245,13 +257,36 @@ static void prv_fifo_write(const int16_t *samples, uint32_t count) {
 }
 
 static void prv_fifo_flush(void) {
+  if (s_state.fifo_storage == nullptr) {
+    return;
+  }
   pbl_irq_lock();
   circular_buffer_consume(&s_state.fifo, circular_buffer_get_read_space_remaining(&s_state.fifo));
   pbl_irq_unlock();
 }
 
+static bool prv_fifo_ensure(void) {
+  if (s_state.fifo_storage != nullptr) {
+    return true;
+  }
+  s_state.fifo_storage = pbl_malloc(SPEAKER_FIFO_BYTES);
+  if (s_state.fifo_storage == nullptr) {
+    return false;
+  }
+  circular_buffer_init(&s_state.fifo, s_state.fifo_storage, SPEAKER_FIFO_BYTES);
+  return true;
+}
+
+static void prv_fifo_release(void) {
+  pbl_free(s_state.fifo_storage);
+  s_state.fifo_storage = nullptr;
+  s_state.fifo = (CircularBuffer){0};
+}
+
 static void prv_bottom_half(struct pbl_work *work);
 static PBL_WORK_DEFINE(s_bottom_half_work, prv_bottom_half);
+static void prv_silent_tick(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_silent_work, prv_silent_tick);
 
 //! Runs from the device interrupt: drain the queue into the period and wake SysWorkq once.
 static void prv_period_done(const struct pbl_audio *audio, enum pbl_audio_dir dir, void *period,
@@ -291,9 +326,8 @@ static void prv_device_down(void) {
   (void)pbl_audio_stop(SPEAKER, PBL_AUDIO_PLAYBACK);
   prv_high_load(false);
   pbl_audio_buf_free(s_state.ring);
-  pbl_free(s_state.fifo_storage);
   s_state.ring = nullptr;
-  s_state.fifo_storage = nullptr;
+  prv_fifo_release();
   s_state.device_running = false;
 }
 
@@ -312,16 +346,14 @@ static int prv_device_up(void) {
     return 0;
   }
 
-  s_state.fifo_storage = pbl_malloc(SPEAKER_FIFO_BYTES);
+  if (!prv_fifo_ensure()) {
+    return -ENOMEM;
+  }
   stream.buf = pbl_audio_buf_alloc(pbl_audio_ring_bytes(&stream));
-  if (s_state.fifo_storage == nullptr || stream.buf == nullptr) {
-    pbl_free(s_state.fifo_storage);
-    pbl_audio_buf_free(stream.buf);
-    s_state.fifo_storage = nullptr;
+  if (stream.buf == nullptr) {
     return -ENOMEM;
   }
 
-  circular_buffer_init(&s_state.fifo, s_state.fifo_storage, SPEAKER_FIFO_BYTES);
   s_state.ring = stream.buf;
   s_state.idle_periods = 0;
 
@@ -330,9 +362,7 @@ static int prv_device_up(void) {
   if (ret != 0) {
     prv_high_load(false);
     pbl_audio_buf_free(s_state.ring);
-    pbl_free(s_state.fifo_storage);
     s_state.ring = nullptr;
-    s_state.fifo_storage = nullptr;
     return ret;
   }
 
@@ -362,11 +392,49 @@ static void prv_apply_volume(uint8_t vol) {
   (void)pbl_audio_set_mute(SPEAKER, PBL_AUDIO_PLAYBACK, false);
 }
 
+//! Applies a volume change to a sound in progress and, if it was silent at volume zero, starts
+//! the device so the rest of the sound is heard from where it is now.
+static void prv_apply_volume_change_locked(uint8_t effective_vol) {
+  prv_log_silence(s_state.volume, effective_vol);
+
+  if (s_state.silent && effective_vol > 0U) {
+    pbl_delayed_work_cancel(&s_silent_work);
+    const int ret = prv_device_up();
+    if (ret != 0) {
+      PBL_LOG_WRN("Speaker failed to start at volume change (%d)", ret);
+      pbl_delayed_work_reschedule(&pbl_sys_workq, &s_silent_work, PBL_MSEC(SPEAKER_PERIOD_MS));
+    } else {
+      s_state.silent = false;
+      s_state.idle_periods = 0;
+      PBL_ANALYTICS_TIMER_START(speaker_on_time_ms);
+      PBL_ANALYTICS_ADD(speaker_play_count, 1);
+    }
+  }
+
+  prv_apply_volume(effective_vol);
+}
+
 static bool prv_start_audio(uint8_t vol) {
   const uint8_t effective_vol = prv_effective_volume(vol);
   int ret;
 
   prv_log_silence(vol, effective_vol);
+
+  if (effective_vol == 0U) {
+    // No sound to make yet: keep the amplifier, DAC and DMA off, and pace the source in
+    // software on a queue of its own until the volume rises or it finishes.
+    prv_apply_volume(0U);
+    prv_device_down();
+    if (!prv_fifo_ensure()) {
+      PBL_LOG_WRN("Speaker failed to allocate the silent queue");
+      return false;
+    }
+    s_state.idle_periods = 0;
+    s_state.silent = true;
+    pbl_delayed_work_reschedule(&pbl_sys_workq, &s_silent_work, PBL_MSEC(SPEAKER_PERIOD_MS));
+    return true;
+  }
+
   prv_apply_volume(effective_vol);
 
   ret = prv_device_up();
@@ -386,9 +454,16 @@ static void prv_stop_audio(void) {
   PBL_ANALYTICS_TIMER_STOP(speaker_on_time_ms);
   prv_update_volume_analytics(0);
 
+  const bool was_silent = s_state.silent;
+  s_state.silent = false;
+  pbl_delayed_work_cancel(&s_silent_work);
+
   prv_fifo_flush();
   if (SPEAKER_STANDBY_PERIODS == 0) {
     prv_device_down();
+  }
+  if (was_silent || !s_state.device_running) {
+    prv_fifo_release();
   }
 }
 
@@ -483,6 +558,54 @@ static bool prv_can_preempt(SpeakerPriority new_pri) {
     return true;
   }
   return new_pri > s_state.priority;
+}
+
+//! SysWorkq side of a silent playback: one software period drains the queue, refills the
+//! source and ends playback just like a device period would, without powering the speaker.
+static void prv_silent_tick(struct pbl_work *work) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  if (!s_state.silent || s_state.state == SpeakerStateIdle) {
+    pbl_mutex_unlock(&s_lock);
+    return;
+  }
+
+  const uint16_t avail = prv_fifo_used();
+  if (avail > 0U) {
+    const uint16_t bytes = PBL_MIN(avail, SPEAKER_PERIOD_FRAMES * sizeof(int16_t));
+    pbl_irq_lock();
+    circular_buffer_consume(&s_state.fifo, bytes);
+    s_state.idle_periods = 0;
+    pbl_irq_unlock();
+  } else {
+    s_state.idle_periods++;
+  }
+
+  if (s_state.source_type == SpeakerSourceStream && s_state.stream_realtime) {
+    prv_refill_realtime_locked();
+  } else {
+    uint32_t refill_count = s_state.source_type == SpeakerSourceStream
+                                ? prv_fifo_free() / sizeof(s_state.refill_buf)
+                                : (prv_fifo_free() >= sizeof(s_state.refill_buf) ? 1 : 0);
+    while (refill_count-- && s_state.state != SpeakerStateIdle && !s_state.pipeline_draining) {
+      prv_refill_locked();
+      if (s_state.source_type == SpeakerSourceStream &&
+          pcm_stream_available(&s_state.pcm_stream) == 0) {
+        break;
+      }
+    }
+  }
+
+  if (s_state.pipeline_draining && prv_fifo_used() == 0 &&
+      s_state.idle_periods >= SPEAKER_PERIODS) {
+    prv_stop_internal(SpeakerFinishReasonDone);
+  }
+
+  if (s_state.silent && s_state.state != SpeakerStateIdle) {
+    pbl_delayed_work_reschedule(&pbl_sys_workq, &s_silent_work, PBL_MSEC(SPEAKER_PERIOD_MS));
+  }
+
+  pbl_mutex_unlock(&s_lock);
 }
 
 //! SysWorkq side of the device interrupt: refill the queue, end drained playback and stop the
@@ -1066,7 +1189,7 @@ void speaker_service_set_volume_owned(PebbleTask owner, uint8_t vol) {
   if (s_state.state != SpeakerStateIdle) {
     const uint8_t effective_vol = prv_effective_volume(vol);
     prv_update_volume_analytics(effective_vol);
-    prv_apply_volume(effective_vol);
+    prv_apply_volume_change_locked(effective_vol);
   }
   pbl_mutex_unlock(&s_lock);
 }
@@ -1083,7 +1206,7 @@ void speaker_service_handle_audio_prefs_changed(void) {
   }
   const uint8_t effective_vol = prv_effective_volume(s_state.volume);
   prv_update_volume_analytics(effective_vol);
-  prv_apply_volume(effective_vol);
+  prv_apply_volume_change_locked(effective_vol);
   pbl_mutex_unlock(&s_lock);
 }
 

@@ -70,6 +70,32 @@ static void prv_drop_queued_work(void) {
   }
 }
 
+// Delayed work used by silent playback: the tests fire it by hand, one period at a time.
+static struct pbl_delayed_work *s_silent_timer;
+
+bool pbl_delayed_work_reschedule(struct pbl_workq *q, struct pbl_delayed_work *dwork,
+                                 pbl_timeout_t delay) {
+  s_silent_timer = dwork;
+  return false;
+}
+bool pbl_delayed_work_cancel(struct pbl_delayed_work *dwork) {
+  if (s_silent_timer == dwork) {
+    s_silent_timer = nullptr;
+    return true;
+  }
+  return false;
+}
+bool pbl_delayed_work_cancel_sync(struct pbl_delayed_work *dwork) {
+  return pbl_delayed_work_cancel(dwork);
+}
+
+static void prv_silent_tick(void) {
+  struct pbl_delayed_work *dwork = s_silent_timer;
+  s_silent_timer = nullptr;
+  pbl_test_assert(dwork != nullptr);
+  dwork->work.fn(&dwork->work);
+}
+
 void pbl_irq_lock(void) {
 }
 
@@ -214,6 +240,7 @@ PBL_TEST_SETUP(speaker_service) {
   s_speaker_muted = false;
   s_dnd_mute_speaker = false;
   s_dnd_active = false;
+  s_silent_timer = nullptr;
   speaker_service_init();
 }
 
@@ -628,4 +655,148 @@ PBL_TEST(speaker_service, speaker_mute_still_mutes_alarms) {
 
   pbl_test_assert(speaker_service_play_tone(1000, 500, 0, 0, SpeakerPriorityCritical, 80));
   pbl_test_assert(s_mute);
+}
+
+// A tone started at volume zero must not power the speaker, but must become audible from
+// where it is when the volume is raised during playback.
+PBL_TEST(speaker_service, silent_tone_becomes_audible_when_volume_rises) {
+  pbl_test_assert(speaker_service_play_tone(1000, 100, 0, 0, SpeakerPriorityApp, 0));
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStatePlaying);
+  pbl_test_assert_eq(s_start_count, 0);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_silent_timer != nullptr);
+
+  // The source advances silently for two periods.
+  prv_silent_tick();
+  prv_silent_tick();
+  pbl_test_assert_eq(s_start_count, 0);
+  pbl_test_assert_eq(s_samples_written, 0);
+
+  speaker_service_set_volume(80);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert(s_running);
+  pbl_test_assert_eq(s_high_load, 1);
+  pbl_test_assert(s_silent_timer == nullptr);
+  pbl_test_assert(!s_mute);
+
+  prv_pump_until_idle();
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStateIdle);
+  pbl_test_assert(s_samples_written > 0);
+  pbl_test_assert(s_nonzero_samples > 0);
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_finish_reason, SpeakerFinishReasonDone);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert_eq(s_high_load, 0);
+}
+
+// The same when the sound is silenced by Quiet Time and the preference changes mid-sound.
+PBL_TEST(speaker_service, silent_tone_becomes_audible_when_prefs_unmute) {
+  s_dnd_mute_speaker = true;
+  s_dnd_active = true;
+
+  pbl_test_assert(speaker_service_play_tone(1000, 100, 0, 0, SpeakerPriorityNotification, 80));
+  pbl_test_assert_eq(s_start_count, 0);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_mute);
+  pbl_test_assert(s_silent_timer != nullptr);
+
+  prv_silent_tick();
+  pbl_test_assert_eq(s_start_count, 0);
+
+  s_dnd_mute_speaker = false;
+  s_dnd_active = false;
+  speaker_service_handle_audio_prefs_changed();
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert(s_running);
+  pbl_test_assert_eq(s_high_load, 1);
+  pbl_test_assert(s_silent_timer == nullptr);
+  pbl_test_assert(!s_mute);
+
+  prv_pump_until_idle();
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStateIdle);
+  pbl_test_assert(s_nonzero_samples > 0);
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_finish_reason, SpeakerFinishReasonDone);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert_eq(s_high_load, 0);
+}
+
+// A silent sound that is never unmuted still drains and finishes, whether the device was
+// never started or was already used by an earlier audible sound.
+PBL_TEST(speaker_service, silent_tone_finishes_without_device) {
+  pbl_test_assert(speaker_service_play_tone(1000, 50, 0, 0, SpeakerPriorityNotification, 0));
+  pbl_test_assert_eq(s_start_count, 0);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_silent_timer != nullptr);
+
+  for (int i = 0; i < 10 && speaker_service_get_state() != SpeakerStateIdle; i++) {
+    prv_silent_tick();
+  }
+
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStateIdle);
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_finish_reason, SpeakerFinishReasonDone);
+  pbl_test_assert_eq(s_start_count, 0);
+  pbl_test_assert_eq(s_stop_count, 0);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_silent_timer == nullptr);
+}
+
+PBL_TEST(speaker_service, silent_tone_after_audible_playback_starts_clean) {
+  pbl_test_assert(speaker_service_play_tone(1000, 25, 0, 0, SpeakerPriorityApp, 80));
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_high_load, 1);
+  prv_pump_until_idle();
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStateIdle);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert_eq(s_high_load, 0);
+
+  s_finish_count = 0;
+  pbl_test_assert(speaker_service_play_tone(1000, 50, 0, 0, SpeakerPriorityNotification, 0));
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStatePlaying);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_silent_timer != nullptr);
+
+  for (int i = 0; i < 10 && speaker_service_get_state() != SpeakerStateIdle; i++) {
+    prv_silent_tick();
+  }
+
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStateIdle);
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_finish_reason, SpeakerFinishReasonDone);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_silent_timer == nullptr);
+}
+
+PBL_TEST(speaker_service, silent_tone_preempting_a_playing_device_starts_clean) {
+  pbl_test_assert(speaker_service_play_tone(1000, 500, 0, 0, SpeakerPriorityApp, 80));
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_high_load, 1);
+
+  s_finish_count = 0;
+  pbl_test_assert(speaker_service_play_tone(2000, 50, 0, 0, SpeakerPriorityCritical, 0));
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStatePlaying);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_silent_timer != nullptr);
+
+  for (int i = 0; i < 10 && speaker_service_get_state() != SpeakerStateIdle; i++) {
+    prv_silent_tick();
+  }
+
+  pbl_test_assert_eq(speaker_service_get_state(), SpeakerStateIdle);
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_finish_reason, SpeakerFinishReasonDone);
+  pbl_test_assert_eq(s_start_count, 1);
+  pbl_test_assert_eq(s_stop_count, 1);
+  pbl_test_assert_eq(s_high_load, 0);
+  pbl_test_assert(s_silent_timer == nullptr);
 }
