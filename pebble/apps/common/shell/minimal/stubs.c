@@ -29,6 +29,10 @@ void button_lock_handle_activity(void) {
 void button_lock_handle_charger_change(bool is_plugged) {
 }
 
+bool button_lock_privacy_is_active(void) {
+  return false;
+}
+
 AppInstallId worker_preferences_get_default_worker(void) {
   return INSTALL_ID_INVALID;
 }
