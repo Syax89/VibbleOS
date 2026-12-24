@@ -120,7 +120,10 @@ static void prv_flush_finish(void *data) {
   s_flush_ticks += elapsed;
   pbl_irq_unlock();
 
-  framebuffer_reset_dirty(compositor_get_framebuffer());
+  if (success) {
+    // On failure keep the rows dirty so the next flush sends them again.
+    framebuffer_reset_dirty(compositor_get_framebuffer());
+  }
 
   if (s_update_complete_handler) {
     s_update_complete_handler(success);
