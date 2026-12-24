@@ -147,6 +147,11 @@ pebble_unit_test(test_dark_mode_service
     pebble/apps/common/applib/dark_mode_service.c
 )
 
+pebble_unit_test(test_watchface_saver_service
+  SOURCES
+    pebble/apps/common/applib/watchface_saver_service.c
+)
+
 pebble_unit_test(test_notification_service
   SOURCES
     pebble/apps/common/applib/notification_service.c

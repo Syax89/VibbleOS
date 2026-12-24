@@ -31,6 +31,7 @@
 #include <pebble/applib/touch_service_private.h>
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/applib/watchface_saver_service_private.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/state.h>
@@ -110,6 +111,8 @@ LogState *app_state_get_log_state(void);
 BatteryStateServiceState *app_state_get_battery_state_service_state(void);
 
 DarkModeServiceState *app_state_get_dark_mode_service_state(void);
+
+WatchfaceSaverServiceState *app_state_get_watchface_saver_service_state(void);
 
 NotificationServiceState *app_state_get_notification_service_state(void);
 

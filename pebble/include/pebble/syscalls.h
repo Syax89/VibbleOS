@@ -294,6 +294,10 @@ size_t sys_i18n_get_length(const char *string);
 //! third-party apps.
 bool sys_dark_mode_is_active(void);
 
+//! @return true if the user's Watchface Saver is active. Watchfaces check it at startup and
+//! subscribe to watchface_saver_chan to follow changes.
+bool sys_watchface_saver_is_active(void);
+
 //! Get the time of the next enabled alarm.
 //! @param timestamp_out Set to the UTC time of the next enabled alarm.
 //! @return True if at least one enabled alarm is scheduled.

@@ -76,6 +76,7 @@ typedef struct {
 
   BatteryStateServiceState battery_state_service_state;
   DarkModeServiceState dark_mode_service_state;
+  WatchfaceSaverServiceState watchface_saver_service_state;
 
   NotificationServiceState notification_service_state;
 
@@ -316,6 +317,8 @@ PBL_NOINLINE void app_state_init(void) {
 
   dark_mode_service_state_init(app_state_get_dark_mode_service_state());
 
+  watchface_saver_service_state_init(app_state_get_watchface_saver_service_state());
+
   notification_service_state_init(app_state_get_notification_service_state());
 
   backlight_service_state_init(app_state_get_backlight_service_state());
@@ -438,6 +441,10 @@ BatteryStateServiceState *app_state_get_battery_state_service_state(void) {
 
 DarkModeServiceState *app_state_get_dark_mode_service_state(void) {
   return &s_app_state_ptr->dark_mode_service_state;
+}
+
+WatchfaceSaverServiceState *app_state_get_watchface_saver_service_state(void) {
+  return &s_app_state_ptr->watchface_saver_service_state;
 }
 
 NotificationServiceState *app_state_get_notification_service_state(void) {

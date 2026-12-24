@@ -56,6 +56,7 @@ FAKE_VOID_FUNC(battery_state_service_state_init, BatteryStateServiceState *);
 FAKE_VOID_FUNC(connection_service_state_init, ConnectionServiceState *);
 FAKE_VOID_FUNC(ble_central_state_init, BLECentralState *);
 FAKE_VOID_FUNC(dark_mode_service_state_init, DarkModeServiceState *);
+FAKE_VOID_FUNC(watchface_saver_service_state_init, WatchfaceSaverServiceState *);
 FAKE_VOID_FUNC(locale_init_app_locale, LocaleInfo *);
 FAKE_VOID_FUNC(mic_capture_state_init, MicCaptureState *);
 FAKE_VOID_FUNC(mic_stream_state_init, MicStreamState *);
@@ -98,6 +99,7 @@ FAKE_VOID_FUNC(touch_service_state_init, TouchServiceState *);
   FAKE(connection_service_state_init)       \
   FAKE(ble_central_state_init)              \
   FAKE(dark_mode_service_state_init)        \
+  FAKE(watchface_saver_service_state_init)  \
   FAKE(locale_init_app_locale)              \
   FAKE(mic_capture_state_init)              \
   FAKE(mic_stream_state_init)               \
@@ -244,6 +246,7 @@ PBL_TEST(app_state, getters_point_into_the_state) {
     app_state_get_log_state(),
     app_state_get_battery_state_service_state(),
     app_state_get_dark_mode_service_state(),
+    app_state_get_watchface_saver_service_state(),
     app_state_get_notification_service_state(),
     app_state_get_backlight_service_state(),
     app_state_get_tick_timer_service_state(),
