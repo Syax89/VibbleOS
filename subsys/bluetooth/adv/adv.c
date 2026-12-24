@@ -176,8 +176,13 @@ static bool prv_is_central(const struct ble_gap_event *event) {
     return event->disconnect.conn.role == BLE_GAP_ROLE_MASTER;
   }
 
+#ifdef CONFIG_BT
   /* A connection the device failed to make is only told to whoever asked for it. */
   return event->connect.status == 0 && pbl_bt_gap_is_central(event->connect.conn_handle);
+#else
+  /* pbl_bt_gap_is_central() comes with the Bluetooth subsystem (gap.c), not with NimBLE alone. */
+  return false;
+#endif
 }
 
 static int prv_gap_event(struct ble_gap_event *event, void *arg) {

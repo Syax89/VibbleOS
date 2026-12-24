@@ -246,7 +246,9 @@ pbl_unit_test(test_bt_adv
     third_party/nimble/mynewt-nimble/nimble/host/include
     third_party/nimble/mynewt-nimble/nimble/transport/include
     third_party/nimble/mynewt-nimble/porting/nimble/include
-  DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
+  DEFINES
+    CONFIG_BT=1
+    CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
 pbl_unit_test(test_bt_gap
