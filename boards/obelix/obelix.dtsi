@@ -64,7 +64,7 @@
 
 		button-back {
 			label = "Back";
-			gpios = <&gpio1 34 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpio1 34 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
 			linux,code = <KEY_BACK>;
 			debounce-interval = <40>;
 			wakeup-source;
