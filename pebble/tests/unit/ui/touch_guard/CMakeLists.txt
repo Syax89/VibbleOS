@@ -30,7 +30,7 @@ set(touch_guard_sources
   pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-foreach(name shutdown clear_history app_fetch)
+foreach(name clear_history app_fetch)
   pebble_unit_test(test_touch_guard_${name}
     SOURCES ${touch_guard_sources}
     DEFINES CONFIG_TOUCH
@@ -38,6 +38,15 @@ foreach(name shutdown clear_history app_fetch)
     COMPILE_OPTIONS ${touch_guard_options}
   )
 endforeach()
+
+# The shutdown question depends on the display size
+pebble_unit_test(test_touch_guard_shutdown
+  SOURCES ${touch_guard_sources}
+  DEFINES CONFIG_TOUCH
+  LIBS ${touch_guard_gc}
+  COMPILE_OPTIONS ${touch_guard_options}
+  PLATFORMS emery flint
+)
 
 pebble_unit_test(test_touch_guard_phone_ui
   SOURCES

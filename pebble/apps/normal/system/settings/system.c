@@ -43,6 +43,7 @@
 #include <pebble/shell/normal/battery_ui.h>
 #include <pebble/shell/normal/button_lock.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/syscalls.h>
 #include <pebble/system/die.h>
 #include <pebble/system/version.h>
@@ -1639,7 +1640,11 @@ static void prv_shutdown_cb(void *data) {
 
   dialog_set_text_color(dialog, GColorWhite);
   dialog_set_background_color(dialog, GColorCobaltBlue);
-  dialog_set_text(dialog, pbl_i18n_get("Do you want to shut down?", a_dialog));
+  // A small display has room for two lines at the largest text size: not for the whole question
+  const bool short_question = (PBL_DISPLAY_HEIGHT < 200) &&
+                              (system_theme_get_content_size() > PreferredContentSizeDefault);
+  dialog_set_text(dialog, short_question ? pbl_i18n_get("Shut down?", a_dialog)
+                                         : pbl_i18n_get("Do you want to shut down?", a_dialog));
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_QUESTION_LARGE);
 
   pbl_i18n_free_all(a_dialog);

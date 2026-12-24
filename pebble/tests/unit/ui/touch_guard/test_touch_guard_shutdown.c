@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 // The shutdown confirmation: by touch only the confirm icon powers off, a right swipe still
-// cancels, and the buttons work as before.
+// cancels, and the buttons work as before. Its question is one the display has room for.
 
 #include "touch_guard.h"
 
@@ -24,6 +24,16 @@ static int s_power_off_count;
 static ActionableDialog s_dialog;
 static ClickConfigProvider s_provider;
 static int s_dialog_pop_count;
+static PreferredContentSize s_content_size;
+static const char *s_question;
+
+PreferredContentSize system_theme_get_content_size(void) {
+  return s_content_size;
+}
+
+void dialog_set_text(Dialog *dialog, const char *text) {
+  s_question = text;
+}
 
 ActionableDialog *actionable_dialog_create(const char *dialog_name) {
   s_dialog = (ActionableDialog){};
@@ -64,6 +74,7 @@ PBL_TEST_SETUP(touch_guard_shutdown) {
   guard_setup();
   s_power_off_count = 0;
   s_dialog_pop_count = 0;
+  s_content_size = PreferredContentSizeDefault;
   prv_shutdown_cb(nullptr);
 }
 
@@ -109,4 +120,15 @@ PBL_TEST(touch_guard_shutdown, back_button_cancels) {
   guard_press(BUTTON_ID_BACK);
   pbl_test_assert_eq(s_dialog_pop_count, 1);
   pbl_test_assert_eq(s_power_off_count, 0);
+}
+
+PBL_TEST(touch_guard_shutdown, asks_the_whole_question_at_the_default_text_size) {
+  pbl_test_assert_str_eq(s_question, "Do you want to shut down?");
+}
+
+PBL_TEST(touch_guard_shutdown, shortens_the_question_only_where_large_text_would_cut_it) {
+  s_content_size = PreferredContentSizeDefault + 1;
+  prv_shutdown_cb(nullptr);
+  pbl_test_assert_str_eq(s_question, (PBL_DISPLAY_HEIGHT < 200) ? "Shut down?"
+                                                                : "Do you want to shut down?");
 }
