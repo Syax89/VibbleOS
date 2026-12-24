@@ -30,6 +30,10 @@ On `main`; not tried on a real watch.
 
 ### Changed
 
+- App download errors say what happened and what to do, and Health details say
+  why a figure is missing (new texts in English only).
+- Right swipe goes back in Weather; clearer detected workout and alarm deletion
+  screens.
 - Auto-dismiss of notifications in Quiet Time, off by default here (upstream PR 2989).
 - Call audio route menu on touch watches; hands-free calls and iOS Call Back
   are off in the standard builds (upstream PR 3429).
@@ -40,6 +44,8 @@ On `main`; not tried on a real watch.
 
 ### Fixed
 
+- Dark theme legibility of the factory reset, notification group header and
+  download errors; shutdown and Auto-Lock texts that were cut off.
 - 42 emoji that showed as boxes (upstream PR 3412).
 - Last notification page with only the time on round screens
   (upstream PR 3486).
