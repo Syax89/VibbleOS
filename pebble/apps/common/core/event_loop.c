@@ -147,16 +147,22 @@ bool launcher_popups_are_blocked(void) {
 // got processed between the timer firing and Main waking up to do the kill.
 static bool s_force_quit_was_cancelled = false;
 
-#ifdef CONFIG_TOUCH
-#define TOUCH_HOLD_MS                800
-#define TOUCH_HOLD_TOLERANCE_PX      20
-#define TOUCH_HOLD_NOTICE_TIMEOUT_MS 3000
-#define TOUCH_HOLD_NOTICE_ACTION_LEN 24
+// The watchface long press needs the normal shell, which the recovery and SDK shells lack.
+#if defined(CONFIG_TOUCH) && !defined(CONFIG_SHELL_SDK) && !defined(CONFIG_SHELL_RECOVERY)
+#define TOUCH_HOLD_SUPPORTED
+#endif
 
+#ifdef CONFIG_TOUCH
 //! Whether the current contact moved or formed a gesture.
 static bool s_touch_contact_engaged;
 // The current touch is kept from lighting the backlight, but still extends a lit one.
 static bool s_touch_extends_light;
+
+#ifdef TOUCH_HOLD_SUPPORTED
+#define TOUCH_HOLD_MS                800
+#define TOUCH_HOLD_TOLERANCE_PX      20
+#define TOUCH_HOLD_NOTICE_TIMEOUT_MS 3000
+#define TOUCH_HOLD_NOTICE_ACTION_LEN 24
 
 static bool s_touch_hold_pending;
 static int16_t s_touch_hold_x;
@@ -292,6 +298,7 @@ static void prv_touch_hold_handle(const TouchEvent *touch) {
       break;
   }
 }
+#endif // TOUCH_HOLD_SUPPORTED
 
 static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
   GSize app_size;
@@ -340,8 +347,10 @@ static struct pbl_wire_subscriber s_motion_backlight_subscriber = {
 #ifdef CONFIG_TOUCH
 static void prv_touch_raw(void *data, void *context) {
   TouchEvent touch = touch_event_unpack(data);
+#ifdef TOUCH_HOLD_SUPPORTED
   // Observe the watchface hold gesture without consuming or altering the touch flow.
   prv_touch_hold_handle(&touch);
+#endif
   // Raw touches only navigate (and hold the backlight) while the
   // interaction session is active; unarmed contact on the idle watchface
   // stays fully inert. Release on liftoff ungated so the refcount can't
@@ -506,7 +515,7 @@ void launcher_handle_button(void *data) {
   struct button_event e = button_event_unpack(data);
   ButtonId button_id = e.id;
   const bool watchface_running = app_manager_is_watchface_running();
-#ifdef CONFIG_TOUCH
+#ifdef TOUCH_HOLD_SUPPORTED
   if (e.down) {
     prv_touch_hold_cancel();
   }
