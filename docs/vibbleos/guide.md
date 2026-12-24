@@ -163,8 +163,9 @@ is a change: before, the sensor ran for every manual workout.
   the time below it. A dash with *No data available* before the first reading,
   after a restart or after 24 hours without one; *SpO2 off* while SpO2 is off.
 - There is no history and no on-demand measurement. It is not a medical device.
-- Usability check: the new page has not yet been seen in the emulator or on a
-  watch. **A real reading has never been seen.**
+- Usability check: the three states were seen in Italian in the emulator, the
+  percentage with a made-up test value. **A real reading has never been seen**,
+  and the page was not tried on a watch.
 
 ## Shake to close
 
