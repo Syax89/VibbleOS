@@ -208,10 +208,31 @@ static void prv_als_prime_release_callback(struct pbl_work *work) {
   pbl_mutex_unlock(&s_mutex);
 }
 
+//! Whether the ambient light sensor can change what the backlight does now:
+//! it gates a wake only while the ambient sensor is on, and ramps the
+//! brightness only while Dynamic Backlight is on. With the backlight off, or
+//! with both of those off, priming it only wastes power.
+static bool prv_als_is_needed(void) {
+  if (!backlight_is_enabled()) {
+    return false;
+  }
+  if (backlight_is_ambient_sensor_enabled()) {
+    return true;
+  }
+#if defined(CONFIG_DYNAMIC_BACKLIGHT) && defined(CONFIG_SHELL_PREFS)
+  return backlight_get_dynamic_mode() != BacklightDynamicMode_Off;
+#else
+  return false;
+#endif
+}
+
 //! Open or extend an "interaction window" during which the W1160 is held in
 //! continuous-sampling mode. Call from any wake-event-y entry point before
 //! consulting ALS. Caller must hold s_mutex.
 static void prv_als_prime_for_interaction(void) {
+  if (!prv_als_is_needed()) {
+    return;
+  }
   if (!s_als_primed) {
     if (s_current_brightness == 0) {
       s_als_cached_ticks = 0;

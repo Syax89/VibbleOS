@@ -85,13 +85,23 @@ bool backlight_is_motion_enabled(void) {
 static uint32_t s_als_raw;
 static int s_als_read_ret;
 static uint32_t s_als_compensation_gain;
+static uint32_t s_als_read_calls;
+static uint32_t s_als_prime_calls;
 
 int pbl_als_read(const struct pbl_als *als, uint32_t *level) {
+  ++s_als_read_calls;
   if (s_als_read_ret != 0) {
     return s_als_read_ret;
   }
   *level = s_als_raw;
   return 0;
+}
+
+void pbl_als_prime(const struct pbl_als *als) {
+  ++s_als_prime_calls;
+}
+
+void pbl_als_release(const struct pbl_als *als) {
 }
 
 uint32_t als_compensation_correct(uint32_t raw_level) {
@@ -220,6 +230,8 @@ PBL_TEST_SETUP(light) {
   s_als_raw = 0;
   s_als_read_ret = 0;
   s_als_compensation_gain = 1;
+  s_als_read_calls = 0;
+  s_als_prime_calls = 0;
   prv_set_schedule(false, 6, 18);
 }
 
@@ -296,6 +308,50 @@ PBL_TEST(light, ambient_gate_blocks_bright_room) {
 
   light_enable_interaction();
   check_off();
+}
+
+PBL_TEST(light, no_als_prime_when_backlight_is_off) {
+  s_backlight_enabled = false;
+  s_ambient_sensor_enabled = true;
+
+  light_button_pressed();
+  check_off();
+  pbl_test_assert_eq(s_als_prime_calls, 0);
+  pbl_test_assert_eq(s_als_read_calls, 0);
+
+  light_button_released();
+  light_enable_interaction();
+  check_off();
+  pbl_test_assert_eq(s_als_prime_calls, 0);
+  pbl_test_assert_eq(s_als_read_calls, 0);
+}
+
+PBL_TEST(light, no_als_prime_when_ambient_sensor_is_off) {
+  s_backlight_enabled = true;
+  s_ambient_sensor_enabled = false;
+
+  light_button_pressed();
+  check_on();
+  pbl_test_assert_eq(s_als_prime_calls, 0);
+  pbl_test_assert_eq(s_als_read_calls, 0);
+
+  light_button_released();
+  check_on_timed_and_consume();
+  pbl_test_assert_eq(s_als_prime_calls, 0);
+  pbl_test_assert_eq(s_als_read_calls, 0);
+}
+
+PBL_TEST(light, als_primes_when_ambient_sensor_is_on) {
+  s_backlight_enabled = true;
+  s_ambient_sensor_enabled = true;
+
+  light_button_pressed();
+  check_on();
+  pbl_test_assert_eq(s_als_prime_calls, 1);
+  pbl_test_assert(s_als_read_calls > 0);
+
+  light_button_released();
+  check_on_timed_and_consume();
 }
 
 PBL_TEST(light, light_enable) {
