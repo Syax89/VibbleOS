@@ -398,3 +398,12 @@ void shell_prefs_set_dark_mode(DarkMode mode);
 
 void shell_prefs_get_dark_mode_schedule(DarkModeSchedule *schedule_out);
 void shell_prefs_set_dark_mode_schedule(const DarkModeSchedule *schedule);
+
+//! Watchface Saver manual switch: supporting watchfaces stop animating and update at most once
+//! a minute. Off by default.
+bool shell_prefs_get_watchface_saver_pause_animations(void);
+void shell_prefs_set_watchface_saver_pause_animations(bool enabled);
+
+//! Turns the saver on at 20% battery or less, and off while charging. Off by default.
+bool shell_prefs_get_watchface_saver_at_low_battery(void);
+void shell_prefs_set_watchface_saver_at_low_battery(bool enabled);

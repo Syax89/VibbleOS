@@ -3,6 +3,7 @@
 
 #include "dark_mode_updater.h"
 #include "prefs_sync.h"
+#include "watchface_saver_updater.h"
 
 #include <errno.h>
 
@@ -374,6 +375,12 @@ static GColor s_theme_highlight_color = GColorVividCerulean;
 static uint8_t s_dark_mode = DarkModeOff;
 #define DEFAULT_DARK_MODE_SCHEDULE {.from_hour = 19, .from_minute = 0, .to_hour = 7, .to_minute = 0}
 static DarkModeSchedule s_dark_mode_schedule = DEFAULT_DARK_MODE_SCHEDULE;
+
+#define PREF_KEY_WATCHFACE_SAVER_PAUSE_ANIMATIONS "watchfaceSaverPauseAnimations"
+#define PREF_KEY_WATCHFACE_SAVER_AT_LOW_BATTERY   "watchfaceSaverAtLowBattery"
+
+static bool s_watchface_saver_pause_animations = false;
+static bool s_watchface_saver_at_low_battery = false;
 
 #define PREF_KEY_MENU_SCROLL_WRAP_AROUND    "menuScrollWrapAround"
 #define PREF_KEY_MENU_SCROLL_VIBE_BEHAVIOR  "menuScrollVibeBehavior"
@@ -1191,6 +1198,18 @@ static bool prv_set_s_dark_mode_schedule(DarkModeSchedule *schedule) {
   }
   s_dark_mode_schedule = *schedule;
   dark_mode_updater_prefs_changed();
+  return true;
+}
+
+static bool prv_set_s_watchface_saver_pause_animations(bool *enabled) {
+  s_watchface_saver_pause_animations = *enabled;
+  watchface_saver_updater_prefs_changed();
+  return true;
+}
+
+static bool prv_set_s_watchface_saver_at_low_battery(bool *enabled) {
+  s_watchface_saver_at_low_battery = *enabled;
+  watchface_saver_updater_prefs_changed();
   return true;
 }
 
@@ -2743,4 +2762,20 @@ void shell_prefs_set_dark_mode_schedule(const DarkModeSchedule *schedule) {
   if (schedule) {
     prv_pref_set(PREF_KEY_DARK_MODE_SCHEDULE, schedule, sizeof(*schedule));
   }
+}
+
+bool shell_prefs_get_watchface_saver_pause_animations(void) {
+  return s_watchface_saver_pause_animations;
+}
+
+void shell_prefs_set_watchface_saver_pause_animations(bool enabled) {
+  prv_pref_set(PREF_KEY_WATCHFACE_SAVER_PAUSE_ANIMATIONS, &enabled, sizeof(enabled));
+}
+
+bool shell_prefs_get_watchface_saver_at_low_battery(void) {
+  return s_watchface_saver_at_low_battery;
+}
+
+void shell_prefs_set_watchface_saver_at_low_battery(bool enabled) {
+  prv_pref_set(PREF_KEY_WATCHFACE_SAVER_AT_LOW_BATTERY, &enabled, sizeof(enabled));
 }

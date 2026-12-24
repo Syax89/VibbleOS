@@ -58,6 +58,7 @@ FAKE_VOID_FUNC(activity_set_enabled, bool);
 FAKE_VALUE_FUNC(bool, activity_start_tracking, bool);
 FAKE_VALUE_FUNC(bool, activity_stop_tracking);
 FAKE_VOID_FUNC(dark_mode_updater_prefs_changed);
+FAKE_VOID_FUNC(watchface_saver_updater_prefs_changed);
 FAKE_VOID_FUNC(main_work_call, pbl_work_call_fn_t, void *);
 FAKE_VALUE_FUNC(PreferredContentSize, system_theme_convert_host_content_size_to_runtime_platform,
                 PreferredContentSize);
@@ -129,6 +130,7 @@ FAKE_VOID_FUNC(app_install_enumerate_entries, AppInstallEnumerateCb, void *);
   FAKE(activity_start_tracking)                                    \
   FAKE(activity_stop_tracking)                                     \
   FAKE(dark_mode_updater_prefs_changed)                            \
+  FAKE(watchface_saver_updater_prefs_changed)                      \
   FAKE(main_work_call)                                             \
   FAKE(system_theme_convert_host_content_size_to_runtime_platform) \
   FAKE(app_install_get_id_for_uuid)                                \
@@ -582,6 +584,32 @@ PBL_TEST(shell_prefs, dark_mode) {
   pbl_test_assert_eq(shell_prefs_get_dark_mode(), DarkModeSunset);
   shell_prefs_set_dark_mode(DarkModeCount);
   pbl_test_assert_eq(shell_prefs_get_dark_mode(), DarkModeOff);
+}
+
+PBL_TEST(shell_prefs, watchface_saver) {
+  pbl_test_assert(!shell_prefs_get_watchface_saver_pause_animations());
+  pbl_test_assert(!shell_prefs_get_watchface_saver_at_low_battery());
+
+  shell_prefs_set_watchface_saver_pause_animations(true);
+  pbl_test_assert(shell_prefs_get_watchface_saver_pause_animations());
+  pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 1);
+  shell_prefs_set_watchface_saver_pause_animations(false);
+  pbl_test_assert(!shell_prefs_get_watchface_saver_pause_animations());
+  pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 2);
+
+  shell_prefs_set_watchface_saver_at_low_battery(true);
+  pbl_test_assert(shell_prefs_get_watchface_saver_at_low_battery());
+  pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 3);
+  shell_prefs_set_watchface_saver_at_low_battery(false);
+  pbl_test_assert(!shell_prefs_get_watchface_saver_at_low_battery());
+  pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 4);
+
+  // A write from the phone updates the pref and notifies the updater too
+  const bool on = true;
+  prv_from_phone("watchfaceSaverPauseAnimations", &on, sizeof(on));
+  pbl_test_assert(shell_prefs_get_watchface_saver_pause_animations());
+  pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 5);
+  shell_prefs_set_watchface_saver_pause_animations(false);
 }
 
 PBL_TEST(shell_prefs, charge_limit) {

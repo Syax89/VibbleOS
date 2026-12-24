@@ -24,6 +24,7 @@
 // Stubs
 ////////////////////////////////////////////////////////////////
 #include <stubs_dark_mode_updater.h>
+#include <stubs_watchface_saver_updater.h>
 
 extern void shell_prefs_init(void);
 

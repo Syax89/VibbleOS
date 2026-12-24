@@ -51,6 +51,12 @@ pebble_unit_test(test_dark_mode_updater
     CONFIG_BACKLIGHT_HAS_COLOR
 )
 
+pebble_unit_test(test_watchface_saver_updater
+  SOURCES
+    pebble/apps/normal/shell/normal/watchface_saver_updater.c
+    pebble/apps/common/shell/watchface_saver.c
+)
+
 pebble_unit_test(test_shell_prefs
   MODULES settings
   SOURCES
