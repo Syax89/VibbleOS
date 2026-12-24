@@ -129,7 +129,8 @@ by one on the watch.
 - Music integration test waits for the position (upstream PR 2556).
 - `pblprog-sifli` programmer documentation (upstream PR 3126).
 - VibbleOS guides, contribution rules and pull request template.
-- VibbleOS logo in the README and a security policy of its own.
+- VibbleOS header and emulator screenshots in the README, and a security policy
+  of its own.
 - Guides to install on a Pebble Time 2, go back to the official firmware and
   use the new features.
 - Guide to battery and power saving settings.

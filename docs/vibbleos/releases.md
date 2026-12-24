@@ -2,21 +2,25 @@
 
 ## Version numbers
 
-VibbleOS has its own release number, separate from PebbleOS: 1.0, 1.1, 2.0 and
-so on. The number to look at is the *Firmware* line in *Settings > System >
-Information*: `VibbleOS 1.0`.
+VibbleOS has its own release number, separate from PebbleOS, in three parts:
+1.0.0, 1.0.1, 1.1.0, 2.0.0 and so on. The number to look at is the *Firmware*
+line in *Settings > System > Information*: `VibbleOS 1.0.0`.
+
+**No release is published yet.** 1.0.0 is in preparation: it waits for a try on a
+real watch.
 
 The *Recovery* line and the phone app may show the technical number instead,
-which is the git tag `vX.Y.Z-vibbleN.M`, for example `v5.0.0-vibble1.0`:
+which is the git tag `vX.Y.Z-vibbleN.M.P`, for example `v5.0.0-vibble1.0.0`:
 
 | Part | Meaning |
 | --- | --- |
 | `5.0.0` | Number that apps and the phone app compare, so it must not go backwards |
-| `1.0` | VibbleOS release number |
+| `1.0.0` | VibbleOS release number |
 
 VibbleOS uses its own 5.x line, above the official 4.48.3, so that the official
 server does not offer to replace it. On 24 December 2026 the public endpoint
-offered nothing for `v5.0.0-vibble1.0`. It is not a claim about which official
+offered nothing for `v5.0.0-vibble1.0`, the earlier two part form of the number;
+it was not asked again for `1.0.0`. It is not a claim about which official
 release is included. If the official numbers ever reach 5, raise ours.
 
 ## Updating a watch
@@ -33,7 +37,8 @@ on the official server, and it has no setting for another source.
 4. Check the *Firmware* line in *Settings > System > Information*.
 
 The only files needed are that one and, for Italian,
-`VibbleOS-<number>-italiano.pbl`, opened the same way. The watch then lists the
+`VibbleOS-<number>-italiano.pbl`, opened the same way. Its licence is in
+`VibbleOS-<number>-italiano-LICENSE.txt`. The watch then lists the
 language as `it_CH`. This is on purpose: the phone app replaces a pack labelled
 `it_IT` with the official one.
 
@@ -49,11 +54,14 @@ VibbleOS release.
 Only the maintainer does this: pushing the tag publishes the release.
 
 1. Merge into `main` and wait for its checks to pass.
-2. Pick the numbers, then create an annotated tag and push it:
+2. Try that exact code on a watch, including the way back to the official
+   firmware. This has not been done for 1.0.0.
+3. Pick the numbers, then create an annotated tag on a commit of `main` and push
+   it:
 
 ```shell
-git tag -a v5.0.0-vibble1.0 -m "VibbleOS 1.0" origin/main
-git push origin v5.0.0-vibble1.0
+git tag -a v5.0.0-vibble1.0.0 -m "VibbleOS 1.0.0" origin/main
+git push origin v5.0.0-vibble1.0.0
 ```
 
 The `VibbleOS release` workflow runs the unit tests, builds both firmware slots

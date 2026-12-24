@@ -1,21 +1,28 @@
-<h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/vibbleos/images/ritmo-dark-theme.svg">
-    <img alt="VibbleOS" src="docs/vibbleos/images/ritmo-light-theme.svg" width="360">
-  </picture>
-</h1>
+![VibbleOS, independent firmware for Pebble Time 2](docs/vibbleos/images/header.png)
 
-VibbleOS is a community fork of [PebbleOS](https://github.com/coredevices/PebbleOS),
-the operating system of Pebble smartwatches, **open to vibecoding**: building
-features by asking AI agents to write the code. Its reference watch is the
-Pebble Time 2.
+VibbleOS is an independent community fork of
+[PebbleOS](https://github.com/coredevices/PebbleOS) for the Pebble Time 2, **open
+to vibecoding**: building features by asking AI agents to write the code. Among
+the additions: skip the next alarm without changing your schedule, dismiss a
+notification with two wrist shakes, or read your last blood oxygen (SpO2) value
+in Health.
 
-It is an independent fork, not affiliated with or endorsed by Core Devices.
+It is not affiliated with or endorsed by Core Devices.
+[Apache-2.0 license](LICENSE).
+
+**Version 1.0.0 is in preparation and is not released yet.** It has not been
+tried on a watch.
 
 > [!WARNING]
 > Firmware can leave a watch unable to start. Read the
-> [status of each feature](docs/vibbleos/features.md) before you flash
+> [status of each feature](docs/vibbleos/features.md) and the
+> [installation and recovery guide](docs/vibbleos/install.md) before you flash
 > anything: "it compiles" is not "it works on a watch".
+
+![Emulator screens: skip next alarm, shake to close, blood oxygen with no data, watchface saver settings](docs/vibbleos/images/screens.png)
+
+*Emulator screenshots with the Italian language pack, some with options switched
+on. No watchface is known to support Watchface Saver yet.*
 
 ## Start here
 

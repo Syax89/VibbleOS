@@ -9,6 +9,13 @@ The battery percentage is shown in the app list, on the *Settings* row. It may
 read slightly differently from earlier versions, because its timing now keeps
 fractions of a second.
 
+## Small savings built in
+
+Nothing to set. Read in the code at `53195dd10`, not measured: the fast Bluetooth
+mode after connecting and reconnecting lasts 10 seconds instead of 30, the
+activity service and the heart rate sensor skip writes that change nothing, and
+the light sensor is left off when the backlight cannot use it.
+
 ## Backlight
 
 The backlight is the main thing you can control: *Settings > Display >

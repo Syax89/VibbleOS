@@ -109,7 +109,7 @@ says how to use it.
 | [Tall menu items are drawn](guide.md#more-fixes) | Menus in apps | On | Tests | Not seen on a screen |
 | [Minute history](guide.md#more-fixes) from the middle of a minute | Health data for apps | On | Tests | None recorded |
 | [Vibration strength for apps](guide.md#more-fixes) | SDK | On | Build | Never tried on a watch |
-| [VibbleOS version number](guide.md#version-number-and-updates), and [manual updates](releases.md) | *Settings > System > Information* | On in release builds | Tests, emulator | Update from a phone never tried; no release published |
+| [VibbleOS version number](guide.md#version-number-and-updates), and [manual updates](releases.md) | *Settings > System > Information* | On in release builds | Tests; emulator with the earlier two part number | Update from a phone never tried; no release published |
 | [Watchface Saver API](guide.md#watchface-saver): apps can tell when the saver is active | SDK revision 126 | On for apps; the settings are Off | Tests | No watchface known to use it |
 | [Bluetooth accessories for apps](../sdk/ble_central.md), such as heart rate straps | SDK | Not in the standard firmware | Tests | Needs `CONFIG_BT_CENTRAL`, which no board sets |
 
@@ -120,7 +120,8 @@ says how to use it.
 | Backlight LED write skipped when the color is unchanged | Internal, no effect on use | On | Targeted tests | Saving not measured |
 | Usage statistics: Bluetooth timers and once-a-second watchfaces counted correctly | Internal, no effect on use | On | Tests | None recorded |
 | [Two small battery savings](guide.md#more-fixes): light sensor and incoming app messages | Internal | On | Tests | Saving not measured |
-| [Driver fixes](guide.md#more-fixes): sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests (for the charger, Bluetooth and battery parts; the rest has no test of its own) | Never tried on a watch; no saving measured |
+| [Driver fixes](guide.md#more-fixes): screen, speaker, motor, sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests for some parts; the others have no test of their own | Never tried on a watch; no saving measured |
+| [Small power savings](guide.md#more-fixes): shorter fast Bluetooth mode after connecting, fewer writes | Internal | On | Tests in part | Saving not measured |
 | Compass heading in the emulator | `qemu_pebble` apps | Emulator only | Tests | Not tried in the emulator here |
 | Test resource snapshots: script and check | Test workflow | On | Tests | None recorded |
 | Music position log | Diagnostic log | On | Build | None recorded |
@@ -128,7 +129,7 @@ says how to use it.
 | [Rust driver classes](../samples/rust/index.md) | Rust code | Not in the standard firmware | Tests and build for the C parts | Rust part not built |
 | RAM error check on PAC55xx | Another development board | Not on Time 2 | Not built | None recorded |
 | [`pblprog-sifli` programmer documentation](../programmers/pblprog_sifli.md) | Documentation | Not firmware | Site not built | None recorded |
-| Experimental release for Pebble Time 2 | `.github/workflows/vibbleos-release.yml` | Runs only on a `v*-vibble*` tag | Never run | No release is published |
+| Experimental release for Pebble Time 2 | `.github/workflows/vibbleos-release.yml` | Runs only on a `v*-vibble*` tag | Never run on GitHub; dry run on a computer | No release is published |
 
 The firmware is in English; the optional Italian pack translates it. Related pages:
 [install and go back](install.md), [battery and power saving](battery.md),
@@ -168,6 +169,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Charge limit | upstream PR 1156, watch menu by VibbleOS | Shashvat Prabhu |
 | Flags at a line end | VibbleOS | VibbleOS |
 | Driver fixes | VibbleOS | VibbleOS |
+| Small power savings | VibbleOS | VibbleOS |
 | Compass read timing | upstream commit 70ad674c8 | Gerard Marull-Paretas |
 | Gauge and statistics fixes | VibbleOS (upstream reports 3473, 3474, 3475) | VibbleOS |
 | Skip the next alarm | VibbleOS (upstream report 939) | VibbleOS |
@@ -207,7 +209,8 @@ page and shake to close, up to `30cde3993`, passed on two separate branches.
 The two together with the final Italian texts, up to `eb94cd365` and including
 the developer shell fix, and the new blood oxygen page, up to `53d47f625`,
 passed too, and so did the blood oxygen card that replaced that page, at
-`075bb6af3`, and the driver fixes, at `21e0e52dc`.
+`075bb6af3`, and the driver fixes, at `21e0e52dc`, and the second round of driver
+fixes with the three part version number, at `53195dd10`.
 
 ## Test log
 
@@ -265,6 +268,14 @@ PebbleOS.
   Pebble Time 2, developer shell for three models; tests, 698 of 698, passed. On
   GitHub the tests and builds passed, except three macOS native builds that were
   cancelled. Nothing tried on a watch.
+- Second round of driver fixes, small power savings and version 1.0.0
+  (`53195dd10`): firmware and recovery firmware built for Pebble Time 2,
+  developer shell for three models; tests, 699 of 699, passed. A dry run of the
+  release built both slots, the merged file and the Italian pack. On GitHub the
+  tests, firmware, recovery, emulator, app SDK, network and Nix checks passed;
+  the display driver sample did not link (fixed afterwards in `52122b5c3`, one
+  build setting that leaves the Time 2 firmware unchanged) and two macOS native
+  builds did not start. Nothing tried on a watch.
 - First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
   Pebble Time 2 and reported to work without problems in a first use. Features
   were not checked one by one, so their status stays as listed. Calls, touch,

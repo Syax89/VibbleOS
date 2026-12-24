@@ -381,6 +381,19 @@ Nothing to enable. None of these was tried on a watch.
   the watch asks again later.
 - **Battery safety:** the discharge current limit is written again after an
   interrupted write, and standby is decided on the up to date battery state.
+- **Speaker:** a sound that starts at volume zero stays silent, and is heard
+  from where it has got to if you raise the volume while it plays.
+- **Buttons and backlight:** the light no longer turns off early with all four
+  buttons and a finger held, and a button held during startup no longer sends a
+  stray release.
+- **Screen:** after a lost or failed frame it should no longer stay stuck or show
+  old rows, and a rotation change during a frame should no longer mirror it.
+- **Motor and motion sensors:** they recover better from a failed command or
+  calibration.
+- **Bluetooth power saving:** the fast mode after connecting and reconnecting
+  lasts 10 seconds instead of 30. A refused power saving request is tried again,
+  and another device failing to connect no longer restarts advertising. The
+  saving was not measured.
 - **For app developers:** vibration patterns can set the strength of each pulse
   (SDK revision 125). Never tried on a watch.
 
@@ -464,8 +477,9 @@ The pack starts from the community translation in
 ## Version number and updates
 
 - Where: the *Firmware* line in *Settings > System > Information* reads
-  `VibbleOS 1.0` on a release build tagged for that number. A build you make
+  `VibbleOS 1.0.0` on a release build tagged for that number. A build you make
   without a release tag shows its technical version instead.
+- 1.0.0 is in preparation and not released yet.
 - **Updates are manual.** The watch does not update itself from VibbleOS: you
-  download the `.pbz` file and open it with the Pebble app. No release is
-  published yet. See [Releases and updates](releases.md).
+  download the `.pbz` file and open it with the Pebble app. See
+  [Releases and updates](releases.md).

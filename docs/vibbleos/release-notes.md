@@ -2,11 +2,11 @@
 orphan: true
 ---
 
-# VibbleOS 1.0: first release
+# VibbleOS 1.0.0: first release
 
-> **Draft, not published.** Planned tag: `v5.0.0-vibble1.0`. Before publishing:
-> check this text against the tagged commit, fill in the test result, and remove
-> this block.
+> **Draft, not published.** Planned tag: `v5.0.0-vibble1.0.0`. Before
+> publishing: try the build on a watch, check this text against the tagged
+> commit, update the test result, and remove this block.
 
 **Experimental firmware, for the Pebble Time 2 only.** A bad firmware can leave a
 watch unable to start. Install it only if you can do without the watch for a
@@ -41,8 +41,13 @@ VibbleOS adds, among other things:
 - **Italian:** an optional language pack that you can remove.
 - **Fixes:** the last word of a dictation, apps that could no longer send
   messages to the phone, tall menu items, the compass, battery percentage timing
-  and more, including how sensors, backlight, touch, Bluetooth and battery
-  recover from errors.
+  and more, including how screen, motor, sensors, backlight, touch, Bluetooth
+  and battery recover from errors.
+- **Speaker:** a sound that starts at volume zero is heard if you raise the
+  volume while it plays.
+- **Small power savings, not measured:** the fast Bluetooth mode after
+  connecting and reconnecting lasts 10 seconds instead of 30, and some writes
+  that changed nothing are skipped.
 - **For developers:** vibration strength, microphone gain, blood oxygen readings,
   a *Watchface Saver* API and, in special builds only, Bluetooth accessories.
   *Watchface Saver* (in *Settings > Display*, off by default) is groundwork: no
@@ -58,13 +63,14 @@ How to use each one is in the
 - **Heart rate in workouts.** A workout started by hand no longer measures your
   heart rate unless you ask for it. To have it, turn on *Settings > Health >
   Health Tracking*, then *HR During Activity*. The sensor then uses more battery.
-- **Version number.** *Settings > System > Information* reads `VibbleOS 1.0`.
+- **Version number.** *Settings > System > Information* reads `VibbleOS 1.0.0`.
 - **Updates are manual.** For a later release, download its `.pbz` file and open
   it with the Pebble app. The watch does not update itself from VibbleOS
   ([releases and updates](https://github.com/Syax89/VibbleOS/blob/main/docs/vibbleos/releases.md)).
 
 Not included: phone calls on the watch and the *Call* app, which are
-experimental.
+experimental, and the trials on deeper power saving (clock, deep sleep, power
+rails and watchdog).
 
 ## Not tried on a watch
 
@@ -74,7 +80,8 @@ checked one by one there. In particular:
 
 - the charge limit on a real charger;
 - the compass, dictation with a real microphone and vibration strength;
-- the fixes for sensor, Bluetooth and battery errors;
+- the fixes for screen, speaker, buttons, motor, sensor, Bluetooth and battery
+  errors;
 - skipping an alarm and heart rate in workouts;
 - Privacy Lock with calls, alarms and Auto-Lock;
 - shake to close on a wrist;
@@ -86,16 +93,18 @@ checked one by one there. In particular:
 - updating by opening the file from the phone, and going back to the official
   firmware.
 
-Automated tests: [result for the released commit].
+Automated tests: 699 of 699 passed on the computer at `53195dd10`, the code of
+the candidate build. A dry run built both firmware slots, the merged `.pbz` file
+and the Italian pack; nothing was published.
 
 ## Install
 
 1. First download the official file, so that you can go back:
    `normal_obelix_pvt_v4.48.3.pbz` from the
    [PebbleOS releases](https://github.com/coredevices/PebbleOS/releases).
-2. Download `VibbleOS-[number]-time2.pbz` from the
+2. Download `VibbleOS-1.0.0-time2.pbz` from the
    [VibbleOS releases](https://github.com/Syax89/VibbleOS/releases).
-3. Charge the watch and the phone.
+3. Update the Pebble app (2.0 or newer) and charge the watch and the phone.
 4. In the Pebble app turn on *Settings > Show debug options*, then in *Devices*
    tap your watch, *Firmware Update Debug > Sideload FW*, and choose the VibbleOS
    file.
@@ -106,7 +115,7 @@ The app may offer the official firmware again. Do not accept it if you want to
 keep VibbleOS: leave automatic firmware updates off and turn on *Disable FW
 update notifications* in the watch settings of the app.
 
-**Italian, optional:** open `VibbleOS-[number]-italiano.pbl` with the Pebble app,
+**Italian, optional:** open `VibbleOS-1.0.0-italiano.pbl` with the Pebble app,
 then choose it on the watch in *Settings > Display > Language*. To go back,
 choose *English*. *System > Information* shows the language as `it_CH`: this is
 on purpose, so that the app does not replace the pack with another Italian one.
@@ -116,10 +125,10 @@ Full steps:
 
 ## Go back to the official firmware
 
-Follow the same install steps and choose the official file. If the watch does not
-start, follow the
+Follow the same install steps and choose the official file. If after the restart
+the watch still shows VibbleOS, or if it does not start, follow the
 [recovery steps](https://github.com/Syax89/VibbleOS/blob/main/docs/vibbleos/install.md#if-the-watch-does-not-start).
-Neither has been tried with VibbleOS.
+None of this has been tried on a watch.
 
 ## In breve, in italiano
 
@@ -129,8 +138,12 @@ l'orologio inutilizzabile: installalo solo se puoi farne a meno per un po'.
 - **Novità:** salti solo la prossima sveglia; sveglia graduale; limite di carica
   all'80% o 90% (spento di serie); blocco tasti; meno tocchi accidentali; tema
   scuro dal tramonto all'alba; pacchetto italiano facoltativo; nuovo logo di
-  avvio; numero di versione proprio, `VibbleOS 1.0`; varie correzioni, anche a
-  sensori, retroilluminazione, tocco, Bluetooth e batteria.
+  avvio; numero di versione proprio, `VibbleOS 1.0.0`; varie correzioni, anche a
+  schermo, motore, sensori, retroilluminazione, tocco, Bluetooth e batteria.
+- **Altoparlante:** un suono partito a volume zero si sente se alzi il volume
+  mentre suona.
+- **Piccoli risparmi, non misurati:** il Bluetooth veloce dopo il collegamento
+  dura 10 secondi invece di 30 e si saltano alcune scritture inutili.
 - **Blocco privacy** (spento di serie, in *Impostazioni > Sistema > Blocco
   tasti*): a orologio bloccato le notifiche non compaiono. **Non è sicurezza:**
   non c'è un PIN, il riavvio sblocca, chiamate e sveglie compaiono.
@@ -154,5 +167,8 @@ l'orologio inutilizzabile: installalo solo se puoi farne a meno per un po'.
   VibbleOS. Nell'app Pebble usa *Sideload FW*
   ([guida](https://github.com/Syax89/VibbleOS/blob/main/docs/vibbleos/install.md),
   in inglese).
-- **Tornare indietro:** stessi passi, con il file ufficiale. Non accettare
-  l'aggiornamento ufficiale proposto dall'app se vuoi restare su VibbleOS.
+- **Tornare indietro:** stessi passi, con il file ufficiale. Se dopo il riavvio
+  vedi ancora VibbleOS, entra nel recupero a mano e installa il file ufficiale
+  ([passi](https://github.com/Syax89/VibbleOS/blob/main/docs/vibbleos/install.md#if-the-watch-does-not-start)).
+- **Aggiornamento ufficiale:** non accettarlo, se l'app lo propone e vuoi
+  restare su VibbleOS.

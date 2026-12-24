@@ -12,7 +12,9 @@ the official firmware has not been tried yet**.
 
 ## Get the two files
 
-No VibbleOS release is published yet, so you build the file yourself.
+No VibbleOS release is published yet (1.0.0 is in preparation), so you build the
+file yourself. A build made without a release tag shows its technical version on
+the watch, not `VibbleOS 1.0.0`.
 
 **VibbleOS.** Set up the tools as in
 [Getting started](../getting_started/index.md), but clone VibbleOS:
@@ -47,7 +49,8 @@ install VibbleOS.
 1. Copy both files to the phone paired with the watch.
 2. Charge the watch and the phone. Note the current version, shown on the watch
    in *Settings > System > Information*.
-3. In the Pebble app turn on *Settings > Show debug options*.
+3. Update the Pebble app to version 2.0 or newer, then turn on *Settings > Show
+   debug options*.
 4. In *Devices*, tap your watch, then *Firmware Update Debug > Sideload FW*, and
    choose the VibbleOS file.
 5. Keep the app open and the watch close until it restarts, then check the
@@ -64,16 +67,28 @@ download the newer `.pbz` file and open it with the Pebble app:
 
 ## Go back to the official firmware
 
-If the watch works, follow the same steps and choose the official file.
+If the watch works, follow the same steps and choose the official file. From
+reading the code of the firmware and the app, not tried on a watch:
+
+- With app 2.0 or newer the watch first restarts into recovery mode, and the app
+  goes on from there by itself.
+- The watch keeps two copies of the firmware. **If after the restart it still
+  shows VibbleOS**, enter recovery mode by hand with the steps below and install
+  the official file.
 
 ## If the watch does not start
+
+Use these steps also when it keeps starting VibbleOS although you installed the
+official file. Once in recovery mode, the installed firmware is no longer used:
+you have to install one, official or VibbleOS, before the watch works again.
 
 1. **Restart:** hold *Back* for 15 seconds.
 2. **Recovery mode:** hold *Back*, *Up* and *Select* together until the QR code
    screen appears.
 3. In the Pebble app, forget the watch in *Devices*, and remove it from the
    phone's Bluetooth settings too.
-4. In *Devices*, tap *+*, pair the watch again and accept the update.
+4. In *Devices*, tap *+*, pair the watch again and accept the update, or install
+   the official file.
 
 These steps come from the official help pages on
 [recovery mode](https://help.repebble.com/en/articles/14489518-recovery-sos-mode)
