@@ -6,6 +6,7 @@
 
 #include <fake_pebble_tasks.h>
 #include <fake_work.h>
+#include <pbl/analytics/analytics.h>
 #include <pbl_test.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/services/tick_timer.h>
@@ -14,6 +15,27 @@
 static int s_ticks;
 static time_t s_now;
 static time_t s_tick_time;
+static bool s_watchface_running;
+static uint32_t s_second_metric;
+
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_collector, analytics);
+
+bool app_manager_is_watchface_running(void) {
+  return s_watchface_running;
+}
+
+void sys_pbl_analytics_set_unsigned(enum pbl_analytics_key key, uint32_t value) {
+  pbl_test_assert_eq(key, PBL_ANALYTICS_KEY(app_tick_timer_second_subscribed));
+  s_second_metric = value;
+}
+
+static uint32_t prv_heartbeat_seconds(void) {
+  s_second_metric = UINT32_MAX;
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_collector, analytics, c) {
+    c->collect();
+  }
+  return s_second_metric;
+}
 
 void pbl_wire_publish(struct pbl_wire_channel *subscribers, void *data) {
   pbl_test_assert_ptr_eq(subscribers, &tick_timer_chan);
@@ -50,6 +72,7 @@ PBL_TEST_SETUP(tick_timer) {
   s_ticks = 0;
   s_now = 1000000;
   s_tick_time = 0;
+  s_watchface_running = true;
   stub_pebble_tasks_set_current(PebbleTask_App);
 }
 
@@ -137,4 +160,21 @@ PBL_TEST(tick_timer, ticks_on_each_boundary) {
   tick_timer_remove_subscriber(PebbleTask_Main);
   pbl_test_assert(!prv_ticking_seconds());
   pbl_test_assert(!prv_ticking_minutes());
+}
+
+PBL_TEST(tick_timer, heartbeat_reports_a_watchface_ticking_seconds) {
+  tick_timer_add_subscriber(PebbleTask_App);
+  sys_tick_timer_subscribe(SECOND_UNIT);
+  // Every heartbeat, not only the one of the subscription
+  pbl_test_assert_eq(prv_heartbeat_seconds(), 1);
+  pbl_test_assert_eq(prv_heartbeat_seconds(), 1);
+
+  s_watchface_running = false;
+  pbl_test_assert_eq(prv_heartbeat_seconds(), 0);
+  s_watchface_running = true;
+
+  // An exit without unsubscribing
+  tick_timer_process_cleanup(PebbleTask_App);
+  pbl_test_assert_eq(prv_heartbeat_seconds(), 0);
+  tick_timer_remove_subscriber(PebbleTask_App);
 }
