@@ -533,12 +533,12 @@ static void prv_update_state(void *force_update) {
                  (s_last_battery_charge_state.is_charging || (pct < ALWAYS_UPDATE_PCT)))) {
     // Keep the periodic battery status out of the default flash log level while still
     // publishing the wire update.
-    PBL_LOG_DEBUG("Percent: %" PRIu8 ", V: %" PRId32 " mV, I: %" PRId32
-                  " uA, "
-                  "T: %" PRId32 " mC, charging: %s, plugged: %s",
-                  s_last_battery_charge_state.pct, constants.voltage_mv, constants.current_ua,
-                  constants.temp_mc, s_last_battery_charge_state.is_charging ? "yes" : "no",
-                  s_last_battery_charge_state.is_plugged ? "yes" : "no");
+    PBL_LOG_DBG("Percent: %" PRIu8 ", V: %" PRId32 " mV, I: %" PRId32
+                " uA, "
+                "T: %" PRId32 " mC, charging: %s, plugged: %s",
+                s_last_battery_charge_state.pct, constants.voltage_mv, constants.current_ua,
+                constants.temp_mc, s_last_battery_charge_state.is_charging ? "yes" : "no",
+                s_last_battery_charge_state.is_plugged ? "yes" : "no");
     pbl_wire_publish(&battery_state_chan, nullptr);
     s_last_log = now;
   }
