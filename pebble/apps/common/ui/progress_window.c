@@ -130,10 +130,11 @@ static void prv_schedule_progress_failure_animation(ProgressWindow *data, uint32
     };
 #if CONFIG_GRAPHICS_DRAW_FORMAT_1BIT
     peek_layer_set_icon_with_invert(peek_layer, &timeline_res, system_theme_is_dark_mode());
-    peek_layer_set_text_color(peek_layer, system_theme_get_fg_color());
 #else
     peek_layer_set_icon(peek_layer, &timeline_res);
 #endif
+    // Black text is too faint on the dark grey of the dark theme
+    peek_layer_set_text_color(peek_layer, system_theme_get_fg_color());
     peek_layer_set_title(peek_layer, message);
     peek_layer_set_background_color(
         peek_layer,
