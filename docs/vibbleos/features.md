@@ -29,7 +29,7 @@ to `c1a1bb315`, passed.
 | Smart alarm fixes | A smart alarm with activity tracking off rings at its set time; reloading no longer repeats or skips an occurrence | upstream PR 3112 | Justin Sunseri | Unit tested; to be tried in the emulator before relying on it |
 | Full caller name | The incoming call screen shows the whole name when it fits, instead of initials; names up to 63 bytes are kept | upstream PR 3368 | Will Garza | Unit tested; visual check still to do |
 | Launcher memory fix | Keeping the app list open while notifications arrive no longer restarts the watch | upstream PR 3488 | Angel Lopez | Unit tested |
-| Stray touch protection | An accidental tap or swipe no longer shuts down, clears the notification history, cancels an app download or answers or ends a call | VibbleOS | VibbleOS | Unit tested; not tried in the emulator or on a watch |
+| Stray touch protection | An accidental tap or swipe no longer shuts down, clears the notification history, cancels an app download or answers or ends a call | VibbleOS | VibbleOS | Emulator (shutdown, clear history, app download, calls); not tried on a watch |
 
 ### Under the hood
 
@@ -199,21 +199,24 @@ was tried in the emulator or on a watch, except where an entry says so.
 
 ### Stray touch protection
 
-From reading the code at `c1a1bb315`.
+From reading the code at `c1a1bb315`. The shutdown, clear history, download and
+call screens were also tried in the emulator with injected taps, swipes and button
+presses.
 
 - Where: on touch watches such as Time 2, with touch navigation on. No setting of
   its own.
 - *Settings > System > Shut Down* and *Clear All* in Notifications: by touch,
   only a tap on the check icon on the right confirms. A tap elsewhere or a left
   swipe does nothing; a right swipe still cancels. Buttons work as before.
-- App download: while it runs, taps and swipes do nothing; use Back to cancel.
-  Once it has finished or failed, touch works as before.
+- App download: while it runs, taps and swipes do nothing; Back, Up or Select
+  cancels. Once it has finished or failed, touch works as before.
 - Incoming, outgoing and active calls: only a tap on an icon on the right acts,
   including the X that ends the call. Swipes do nothing. Buttons work as before.
 - Missed call notice: a right swipe still closes it, as Back does.
 - Ringing alarm: unchanged, buttons only.
-- Limits: nothing on screen says that a tap or swipe was ignored. None of this
-  was tried in the emulator or on a watch, so the size of the touch areas is
+- Limits: nothing on screen says that a tap or swipe was ignored. The missed call
+  notice, the ringing alarm and touch after a download ends were not tried in the
+  emulator. Nothing was tried on a watch, so how easy the icons are to hit is
   still to be checked.
 
 ## Adding an entry

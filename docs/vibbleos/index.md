@@ -55,6 +55,8 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 - {doc}`design/Standard`: the graphic and interaction standard for anything on
   screen. It states the intended look and behavior; it does not say that the
   current code already does all of it.
+- {doc}`design/Review-notes`: findings and proposed wording from the visual
+  review that are not on `main` yet.
 - {doc}`../getting_started/index`: installing the tools. Where it says to clone
   the PebbleOS repository, clone VibbleOS instead.
 
@@ -63,4 +65,5 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 
 features.md
 design/Standard.md
+design/Review-notes.md
 ```
