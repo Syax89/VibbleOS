@@ -23,6 +23,10 @@ void notification_window_handle_reminder(ReminderEventType type, Uuid *id);
 
 void notification_window_handle_dnd_event(bool is_active);
 
+//! Hide the modal notification window when the privacy lock engages. The
+//! notification stays in history; new ones are skipped while privacy is on.
+void notification_window_handle_privacy_lock(bool locked);
+
 void notification_window_add_notification_by_id(Uuid *id);
 
 void notification_window_focus_notification(Uuid *id, bool animated);

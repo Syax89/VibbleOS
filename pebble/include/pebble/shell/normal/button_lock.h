@@ -28,6 +28,10 @@
 
 bool button_lock_is_locked(void);
 
+//! Whether the privacy lock is on and the watch is locked: notifications stay
+//! in history but are neither shown nor allowed to vibrate or light the screen.
+bool button_lock_privacy_is_active(void);
+
 //! Engage the lock. Does nothing without an unlock gesture, since the lock
 //! could never be released. Must run on Main.
 void button_lock_engage(void);

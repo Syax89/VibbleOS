@@ -7,3 +7,6 @@
 
 PBL_WEAK void notification_window_handle_reminder(ReminderEventType type, Uuid *id) {
 }
+
+PBL_WEAK void notification_window_handle_privacy_lock(bool locked) {
+}

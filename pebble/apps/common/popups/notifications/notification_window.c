@@ -58,6 +58,7 @@
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/shell/normal/button_lock.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/action_button.h>
 #include <pebble/ui/app_window_stack.h>
@@ -1860,6 +1861,11 @@ static void prv_handle_notification_added_common(Uuid *id, NotificationType type
     return;
   }
 
+  if (button_lock_privacy_is_active()) {
+    prv_log_notification_vibe("skipped: hidden by privacy lock", id);
+    return;
+  }
+
   if (type == NotificationMobile && alerts_preferences_get_notification_respect_phone_silence() &&
       prv_notification_is_phone_silent(id)) {
     prv_log_notification_vibe("skipped: silenced on the phone", id);
@@ -2034,6 +2040,17 @@ void notification_window_handle_dnd_event(bool is_active) {
     // Re-schedule the window pop timer after leaving DND mode
     prv_refresh_pop_timer(&s_notification_window_data);
   }
+}
+
+void notification_window_handle_privacy_lock(bool locked) {
+  if (!locked || !s_in_use) {
+    return;
+  }
+  NotificationWindowData *data = &s_notification_window_data;
+  if (!data->is_modal) {
+    return;
+  }
+  prv_pop_notification_window(data);
 }
 
 // This function is only used by the notifications_app.

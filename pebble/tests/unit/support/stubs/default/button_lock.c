@@ -9,5 +9,9 @@ bool PBL_WEAK button_lock_is_locked(void) {
   return false;
 }
 
+bool PBL_WEAK button_lock_privacy_is_active(void) {
+  return false;
+}
+
 void PBL_WEAK button_lock_handle_prefs_changed(void) {
 }

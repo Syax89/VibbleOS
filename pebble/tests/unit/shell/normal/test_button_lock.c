@@ -41,9 +41,24 @@ static uint32_t s_pref_auto_ms;
 static bool s_pref_auto_paused;
 static ButtonLockAutoScope s_pref_auto_scope;
 static bool s_pref_auto_not_charging;
+static bool s_pref_privacy;
 
 uint32_t shell_prefs_get_button_lock_auto_ms(void) {
   return s_pref_auto_ms;
+}
+
+bool shell_prefs_get_button_lock_privacy(void) {
+  return s_pref_privacy;
+}
+
+void shell_prefs_set_button_lock_privacy(bool enabled) {
+  s_pref_privacy = enabled;
+}
+
+static bool s_privacy_lock_hidden;
+
+void notification_window_handle_privacy_lock(bool locked) {
+  s_privacy_lock_hidden = locked;
 }
 
 bool shell_prefs_get_button_lock_auto_paused(void) {
@@ -255,6 +270,8 @@ PBL_TEST_SETUP(button_lock) {
   s_pref_auto_paused = false;
   s_pref_auto_scope = ButtonLockAutoScopeBoth;
   s_pref_auto_not_charging = true;
+  s_pref_privacy = false;
+  s_privacy_lock_hidden = false;
   s_is_plugged = false;
   s_workout_ongoing = false;
   prv_unbind_all();
@@ -598,6 +615,64 @@ PBL_TEST(button_lock, rebinding_the_last_gesture_releases_the_lock) {
 
 // Auto-lock
 ///////////////////////////////////////////////////////////////////////////////
+
+PBL_TEST(button_lock, privacy_lock_hides_active_notification_when_locking) {
+  s_pref_privacy = true;
+  button_lock_engage();
+
+  pbl_test_assert(button_lock_is_locked());
+  pbl_test_assert(button_lock_privacy_is_active());
+  pbl_test_assert(s_privacy_lock_hidden);
+
+  prv_unlock();
+  pbl_test_assert(!button_lock_privacy_is_active());
+}
+
+PBL_TEST(button_lock, privacy_lock_off_does_not_touch_notifications) {
+  button_lock_engage();
+
+  pbl_test_assert(!button_lock_privacy_is_active());
+  pbl_test_assert(!s_privacy_lock_hidden);
+}
+
+PBL_TEST(button_lock, privacy_lock_auto_lock_not_postponed_by_a_notification) {
+  s_pref_auto_ms = 30000;
+  s_pref_privacy = true;
+  prv_activity();
+
+  // The notification is on top and focused, but the privacy lock hides it anyway.
+  s_modal_enabled = true;
+  s_modal_properties = ModalProperty_Exists;
+  s_modal_top_focused_priority = ModalPriorityNotification;
+  prv_expire_auto_lock();
+
+  pbl_test_assert(button_lock_is_locked());
+  pbl_test_assert(s_privacy_lock_hidden);
+}
+
+PBL_TEST(button_lock, privacy_lock_auto_lock_still_postponed_by_an_alarm) {
+  s_pref_auto_ms = 30000;
+  s_pref_privacy = true;
+  prv_activity();
+
+  s_modal_enabled = true;
+  s_modal_properties = ModalProperty_Exists;
+  s_modal_top_focused_priority = ModalPriorityAlarm;
+  prv_expire_auto_lock();
+
+  pbl_test_assert(!button_lock_is_locked());
+  pbl_test_assert(!s_privacy_lock_hidden);
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, removing_the_last_gesture_turns_privacy_lock_off) {
+  s_pref_privacy = true;
+  prv_unbind_all();
+  button_lock_handle_prefs_changed();
+  prv_invoke_kernel_cb();
+
+  pbl_test_assert(!shell_prefs_get_button_lock_privacy());
+}
 
 PBL_TEST(button_lock, auto_lock_off_by_default) {
   prv_activity();

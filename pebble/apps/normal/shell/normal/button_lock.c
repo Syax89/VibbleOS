@@ -12,6 +12,7 @@
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/popups/notifications/notification_window.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/shell/normal/button_lock.h>
 #include <pebble/shell/normal/quick_launch.h>
@@ -247,6 +248,11 @@ static void prv_set_locked(bool locked) {
 #endif
 
   if (s_locked) {
+    if (shell_prefs_get_button_lock_privacy()) {
+      // Drop a notification that is already on screen before the lock toast and
+      // its vibration; history keeps it for after unlocking.
+      notification_window_handle_privacy_lock(true);
+    }
     vibes_short_pulse();
   } else {
     vibes_double_pulse();
@@ -324,7 +330,15 @@ static bool prv_auto_lock_postponed(void) {
     return true;
   }
   // Never lock the user out of a focused modal, e.g. an alarm or an incoming call.
-  return modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused);
+  // With the privacy lock a notification does not count: it is hidden once locked.
+  if (modal_manager_get_enabled() &&
+      !(modal_manager_get_properties() & ModalProperty_Unfocused)) {
+    const bool only_a_notification =
+        shell_prefs_get_button_lock_privacy() &&
+        modal_manager_get_top_focused_priority() == ModalPriorityNotification;
+    return !only_a_notification;
+  }
+  return false;
 }
 
 static bool prv_auto_lock_can_engage(void) {
@@ -371,11 +385,17 @@ void button_lock_handle_charger_change(bool is_plugged) {
 }
 
 static void prv_prefs_changed_cb(void *data) {
-  if (s_locked && !button_lock_has_unlock_gesture()) {
+  if (!button_lock_has_unlock_gesture()) {
     // The unlock gesture just went away, so nothing could release the lock.
-    prv_stop_hold();
-    prv_set_locked(false);
-    return;
+    if (s_locked) {
+      prv_stop_hold();
+      prv_set_locked(false);
+    }
+    // The privacy lock is useless without a way to unlock; turn it off rather
+    // than leave it enabled but hidden.
+    if (shell_prefs_get_button_lock_privacy()) {
+      shell_prefs_set_button_lock_privacy(false);
+    }
   }
   prv_auto_lock_update();
 }
@@ -395,6 +415,10 @@ void button_lock_disarm_auto_lock_for_test(void) {
 
 bool button_lock_is_locked(void) {
   return s_locked;
+}
+
+bool button_lock_privacy_is_active(void) {
+  return s_locked && shell_prefs_get_button_lock_privacy();
 }
 
 bool button_lock_handle_button(ButtonId button_id, bool is_down) {
