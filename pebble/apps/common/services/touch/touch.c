@@ -79,7 +79,13 @@ static void prv_update_sensor(void) {
       return;
     }
   } else {
-    (void)pbl_touch_disable(TOUCH);
+    ret = pbl_touch_disable(TOUCH);
+    if (ret != 0) {
+      // Keep believing the sensor is still on so the next update tries again, and do not
+      // leave a silently awake chip behind.
+      PBL_LOG_WRN("Touch: could not disable the touchscreen (%d)", ret);
+      return;
+    }
   }
 
   s_sensor_enabled = enable;

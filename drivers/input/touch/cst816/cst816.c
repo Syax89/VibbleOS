@@ -431,8 +431,6 @@ static int prv_sleep(const struct pbl_touch_cst816 *cst, bool awake) {
   struct pbl_touch_cst816_state *state = cst->state;
   int ret;
 
-  state->enabled = false;
-
   ret = pbl_intc_disable(&cst->irq);
   if (ret != 0) {
     return ret;
@@ -442,11 +440,20 @@ static int prv_sleep(const struct pbl_touch_cst816 *cst, bool awake) {
   if (!awake) {
     ret = prv_hw_reset(cst, CST816_POR_DELAY_TIME_MS);
     if (ret != 0) {
+      (void)pbl_intc_enable(&cst->irq);
       return ret;
     }
   }
 
-  return prv_write(cst, CST816_POWER_MODE_REG, CST816_POWER_MODE_SLEEP);
+  ret = prv_write(cst, CST816_POWER_MODE_REG, CST816_POWER_MODE_SLEEP);
+  if (ret != 0) {
+    // The chip is still awake: let the interrupt path keep working so touch is not lost.
+    (void)pbl_intc_enable(&cst->irq);
+    return ret;
+  }
+
+  state->enabled = false;
+  return 0;
 }
 
 static int prv_init(const struct pbl_touch *touch) {
