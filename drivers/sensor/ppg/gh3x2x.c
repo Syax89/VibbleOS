@@ -601,6 +601,12 @@ static void prv_irq_work(void *data) {
   ret = prv_wakeup(gh);
   if (ret != 0) {
     PBL_LOG_ERR("Wakeup failed (%d)", ret);
+    // Acknowledge the interrupt even when waking failed: the line is edge-falling, and a status
+    // left pending would keep it low with no further edge to bring us back.
+    const int clear_ret = prv_write(gh, GH3X2X_INT_STATUS, GH3X2X_INT_ALL);
+    if (clear_ret != 0) {
+      PBL_LOG_ERR("Interrupt clear failed (%d)", clear_ret);
+    }
     pbl_sensor_unlock(&gh->sensor);
     return;
   }
