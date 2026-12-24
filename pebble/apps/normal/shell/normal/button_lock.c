@@ -23,6 +23,8 @@
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 
+#include <stdio.h>
+
 #ifdef CONFIG_TOUCH
 #include <pebble/services/touch/touch.h>
 #endif
@@ -33,6 +35,10 @@
 
 #define BUTTON_MASK(id)              (1 << (id))
 #define BUTTON_LOCK_POPUP_TIMEOUT_MS (1800)
+#ifdef CONFIG_TOUCH
+//! The lock popup carries two lines to read.
+#define BUTTON_LOCK_LOCKED_POPUP_TIMEOUT_MS (3000)
+#endif
 
 typedef struct {
   //! The buttons held for the gesture.
@@ -182,6 +188,27 @@ static ModalPriority prv_hint_priority(void) {
   return (top > ModalPriorityAlert) ? top : ModalPriorityAlert;
 }
 
+//! Tells the user that the watch is now locked.
+static void prv_push_locked_popup(void) {
+#ifdef CONFIG_TOUCH
+  // Say that touch is off too, and how to get out
+  const ButtonLockGesture *gesture = prv_first_unlock_gesture();
+  SimpleDialog *simple_dialog = simple_dialog_create("ButtonLock");
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  char text[160];
+  snprintf(text, sizeof(text), "%s\n%s", pbl_i18n_get("Buttons and touch locked", dialog),
+           gesture ? pbl_i18n_get(gesture->hint, dialog) : "");
+  dialog_set_text(dialog, text);
+  dialog_set_icon(dialog, RESOURCE_ID_BUTTON_LOCK);
+  dialog_set_timeout(dialog, BUTTON_LOCK_LOCKED_POPUP_TIMEOUT_MS);
+  pbl_i18n_free_all(dialog);
+  simple_dialog_set_fit_text(simple_dialog);
+  simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ModalPriorityAlert));
+#else
+  prv_push_popup(pbl_i18n_noop("Buttons Locked"), nullptr, ModalPriorityAlert);
+#endif
+}
+
 static void prv_show_hint_popup(void) {
   const ButtonLockGesture *gesture = prv_first_unlock_gesture();
   if (s_hint_dialog || !gesture) {
@@ -229,8 +256,11 @@ static void prv_set_locked(bool locked) {
   // Alert: above notifications/calls so the feedback is visible over them, but
   // below BT pairing and alarms, which must never be hidden by a lock toast the
   // user did not ask for.
-  prv_push_popup(s_locked ? pbl_i18n_noop("Buttons Locked") : pbl_i18n_noop("Buttons Unlocked"),
-                 nullptr, ModalPriorityAlert);
+  if (s_locked) {
+    prv_push_locked_popup();
+  } else {
+    prv_push_popup(pbl_i18n_noop("Buttons Unlocked"), nullptr, ModalPriorityAlert);
+  }
 
   prv_auto_lock_update();
 }

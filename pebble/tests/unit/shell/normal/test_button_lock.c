@@ -3,6 +3,9 @@
 
 #include <pbl/util/size.h>
 
+#include <stdio.h>
+#include <string.h>
+
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/apps/system_app_ids.h>
@@ -153,6 +156,7 @@ static DialogCallbacks s_dialog_callbacks;
 
 FAKE_VALUE_FUNC(SimpleDialog *, simple_dialog_create, const char *);
 FAKE_VOID_FUNC(dialog_set_text, Dialog *, const char *);
+FAKE_VOID_FUNC(dialog_set_timeout, Dialog *, uint32_t);
 FAKE_VOID_FUNC(dialog_pop, Dialog *);
 FAKE_VALUE_FUNC(WindowStack *, modal_manager_get_window_stack, ModalPriority);
 
@@ -163,8 +167,16 @@ FAKE_VALUE_FUNC(WindowStack *, modal_manager_get_window_stack, ModalPriority);
   FAKE(vibes_double_pulse)            \
   FAKE(simple_dialog_create)          \
   FAKE(dialog_set_text)               \
+  FAKE(dialog_set_timeout)            \
   FAKE(dialog_pop)                    \
   FAKE(modal_manager_get_window_stack)
+
+//! The popup text, copied since it may be composed on the stack.
+static char s_dialog_text[160];
+
+static void prv_copy_dialog_text(Dialog *dialog, const char *text) {
+  strncpy(s_dialog_text, text, sizeof(s_dialog_text) - 1);
+}
 
 void dialog_set_callbacks(Dialog *dialog, const DialogCallbacks *callbacks,
                           void *callback_context) {
@@ -265,6 +277,8 @@ PBL_TEST_SETUP(button_lock) {
   FAKES(RESET_FAKE);
   FFF_RESET_HISTORY();
   simple_dialog_create_fake.return_val = &s_dialog_storage;
+  memset(s_dialog_text, 0, sizeof(s_dialog_text));
+  dialog_set_text_fake.custom_fake = prv_copy_dialog_text;
   s_modal_top_focused_priority = ModalPriorityInvalid;
 }
 
@@ -277,7 +291,7 @@ PBL_TEST(button_lock, engage_locks) {
   pbl_test_assert(button_lock_is_locked());
   pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
   pbl_test_assert(!s_touch_enabled);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons and touch locked\nHold Center to unlock");
   // Popups must outrank notifications/calls, but stay below pairing/alarms.
   pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 }
@@ -319,7 +333,7 @@ PBL_TEST(button_lock, unlock_by_holding_the_bound_button) {
   pbl_test_assert(!button_lock_is_locked());
   pbl_test_assert_eq(vibes_double_pulse_fake.call_count, 1);
   pbl_test_assert(s_touch_enabled);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons Unlocked");
   pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 
   // The DOWN was swallowed, so its UP must be too.
@@ -441,7 +455,7 @@ PBL_TEST(button_lock, locked_swallows_input_and_hints) {
   pbl_test_assert(prv_press(BUTTON_ID_UP));
   pbl_test_assert(prv_release(BUTTON_ID_UP));
   pbl_test_assert_eq(simple_dialog_create_fake.call_count, 1);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Center to unlock");
+  pbl_test_assert_str_eq(s_dialog_text, "Hold Center to unlock");
 
   // Hint popup is not re-created while still on screen.
   pbl_test_assert(prv_press(BUTTON_ID_DOWN));
@@ -465,14 +479,14 @@ PBL_TEST(button_lock, hint_names_the_first_bound_gesture) {
 
   prv_press(BUTTON_ID_SELECT);
   prv_release(BUTTON_ID_SELECT);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Back + Up to unlock");
+  pbl_test_assert_str_eq(s_dialog_text, "Hold Back + Up to unlock");
 
   // Hold gestures come first.
   prv_bind_hold(BUTTON_ID_BACK);
   s_dialog_callbacks.unload(nullptr);
   prv_press(BUTTON_ID_SELECT);
   prv_release(BUTTON_ID_SELECT);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Back to unlock");
+  pbl_test_assert_str_eq(s_dialog_text, "Hold Back to unlock");
 }
 
 PBL_TEST(button_lock, hint_rises_above_an_interrupting_modal) {
@@ -486,7 +500,7 @@ PBL_TEST(button_lock, hint_rises_above_an_interrupting_modal) {
 
   pbl_test_assert(prv_press(BUTTON_ID_UP));
   pbl_test_assert(prv_release(BUTTON_ID_UP));
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Center to unlock");
+  pbl_test_assert_str_eq(s_dialog_text, "Hold Center to unlock");
   pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlarm);
 }
 
@@ -511,12 +525,12 @@ PBL_TEST(button_lock, lock_toasts_stay_at_alert) {
   // The lock/unlock feedback must never cover an alarm.
   button_lock_engage();
   pbl_test_assert(button_lock_is_locked());
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons and touch locked\nHold Center to unlock");
   pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 
   prv_unlock();
   pbl_test_assert(!button_lock_is_locked());
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons Unlocked");
   pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 }
 
@@ -562,7 +576,7 @@ PBL_TEST(button_lock, unlock_while_hint_visible_pops_it) {
   prv_unlock();
   pbl_test_assert(!button_lock_is_locked());
   pbl_test_assert_eq(dialog_pop_fake.call_count, 1);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons Unlocked");
 }
 
 PBL_TEST(button_lock, rebinding_the_last_gesture_releases_the_lock) {
@@ -579,7 +593,7 @@ PBL_TEST(button_lock, rebinding_the_last_gesture_releases_the_lock) {
   button_lock_handle_prefs_changed();
   prv_invoke_kernel_cb();
   pbl_test_assert(!button_lock_is_locked());
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons Unlocked");
 }
 
 // Auto-lock
@@ -600,7 +614,7 @@ PBL_TEST(button_lock, auto_lock_engages_after_idle) {
   pbl_test_assert(button_lock_is_locked());
   pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
   pbl_test_assert(!s_touch_enabled);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons and touch locked\nHold Center to unlock");
 }
 
 PBL_TEST(button_lock, auto_lock_needs_an_unlock_gesture) {
@@ -803,7 +817,9 @@ PBL_TEST(button_lock, each_combo_locks_and_unlocks) {
     pbl_test_assert_eq(fake_work_timeout_ms(&s_hold_timer), 2000);
     prv_complete_hold();
     pbl_test_assert(button_lock_is_locked());
-    pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
+    char locked_text[64];
+    snprintf(locked_text, sizeof(locked_text), "Buttons and touch locked\n%s", s_combos[i].hint);
+    pbl_test_assert_str_eq(s_dialog_text, locked_text);
 
     // The first button's DOWN was delivered, so its UP must be too.
     pbl_test_assert(!prv_release(s_combos[i].first));
@@ -812,7 +828,7 @@ PBL_TEST(button_lock, each_combo_locks_and_unlocks) {
     // Pressing anything else while locked names the combo.
     s_dialog_callbacks.unload(nullptr);
     prv_press(s_combos[i].other);
-    pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, s_combos[i].hint);
+    pbl_test_assert_str_eq(s_dialog_text, s_combos[i].hint);
     prv_release(s_combos[i].other);
 
     prv_press(s_combos[i].first);
@@ -831,7 +847,7 @@ PBL_TEST(button_lock, combo_unlocks_a_quick_launch_lock) {
   // The Quick Launch gesture is named first.
   prv_press(BUTTON_ID_UP);
   prv_release(BUTTON_ID_UP);
-  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Center to unlock");
+  pbl_test_assert_str_eq(s_dialog_text, "Hold Center to unlock");
 
   prv_toggle_with_combo();
   pbl_test_assert(!button_lock_is_locked());
@@ -913,4 +929,14 @@ PBL_TEST(button_lock, auto_lock_with_only_the_combo) {
 
   prv_toggle_with_combo();
   pbl_test_assert(!button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, locked_popup_names_touch_and_the_configured_gesture) {
+  prv_unbind_all();
+  s_pref_combo = ButtonLockComboBackDown;
+  button_lock_engage();
+
+  pbl_test_assert_str_eq(s_dialog_text, "Buttons and touch locked\nHold Back + Down to unlock");
+  // Two lines to read, so it stays up longer than the other popups
+  pbl_test_assert_eq(dialog_set_timeout_fake.arg1_val, 3000);
 }
