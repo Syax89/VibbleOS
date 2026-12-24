@@ -154,19 +154,21 @@ is a change: before, the sensor ran for every manual workout.
 
 ## Blood oxygen on the watch
 
-- Where: *Health >* the heart rate card *>* Select, then Down to the last page,
-  marked by the turquoise octagon with lungs.
+- Where: a card of its own in *Health*, marked by the turquoise octagon with
+  lungs. It is listed only while *SpO2* is on: from the first card press Up
+  twice, or Down twice after opening Health from the launcher.
 - Steps: first turn on *Settings > Health > Health Tracking*, then *SpO2*. Both
   are off by default. Wear the watch and keep still: a reading is taken every 10,
   30 or 60 minutes, as set in *SpO2 Monitoring*.
 - What the wearer sees: the last reading as a big percentage, with *SpO2* and
   the time below it. A dash with *SpO2 · No data* before the first reading,
-  after a restart or after 24 hours without one. While SpO2 is off the page says
-  *SpO2 off*, with *Settings > Health* below it to show where to turn it on.
+  after a restart or after 24 hours without one. Select does nothing on this
+  card. While SpO2 is off there is no card.
 - There is no history and no on-demand measurement. It is not a medical device.
-- Usability check: the three states were seen in Italian in the emulator, the
-  percentage with a made-up test value. **A real reading has never been seen**,
-  and the page was not tried on a watch.
+- Usability check: the card without a reading and the order of the cards were
+  seen in Italian in the emulator; the percentage only in the automated screen
+  tests. **A real reading has never been seen**, and the card was not tried on a
+  watch.
 
 ## Shake to close
 

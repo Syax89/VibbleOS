@@ -66,10 +66,6 @@ typedef struct HealthDetailChart {
 
 typedef void (*HealthDetailHeaderDrawCallback)(GContext *ctx, const GRect *bounds, void *context);
 
-//! Draws the last page of the card; @p bg_color is the page background
-typedef void (*HealthDetailPageDrawCallback)(GContext *ctx, const GRect *bounds, GColor bg_color,
-                                             void *context);
-
 //! A page of its own drawn ahead of everything else (a hero page)
 typedef struct HealthDetailHeader {
   int16_t height;
@@ -93,10 +89,6 @@ typedef struct HealthDetailCardConfig {
   bool show_week_chart;
   const HealthDetailChart *chart;   //!< Optional, NULL for none
   const HealthDetailHeader *header; //!< Optional, NULL for none
-  //! Optional block on a page of its own after everything else, NULL for none
-  const HealthDetailHeading *last_page;
-  //! Optional custom drawing of the last page, NULL for none
-  HealthDetailPageDrawCallback last_page_draw;
   void *data;
 } HealthDetailCardConfig;
 
@@ -130,8 +122,6 @@ typedef struct HealthDetailCard {
 
   HealthDetailChart chart;   //!< No chart when draw is NULL
   HealthDetailHeader header; //!< No header when draw is NULL
-  const HealthDetailHeading *last_page;
-  HealthDetailPageDrawCallback last_page_draw;
 
   //! A button page turn feeds the paper a step at a time, printing each new strip
   AppTimer *feed_timer;

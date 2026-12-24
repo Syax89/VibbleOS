@@ -53,6 +53,14 @@ void health_data_destroy(HealthData *health_data) {
   app_free(health_data);
 }
 
+static void prv_update_spo2(HealthData *health_data) {
+  activity_get_metric(ActivityMetricSpO2Percent, 1, &health_data->spo2_percent);
+  int32_t spo2_last_updated = 0;
+  activity_get_metric(ActivityMetricSpO2UpdatedTimeUTC, 1, &spo2_last_updated);
+  health_data->spo2_last_updated =
+      spo2_last_updated ? pbl_time_from_low32(spo2_last_updated, pbl_realtime()) : 0;
+}
+
 void health_data_update_quick(HealthData *health_data) {
   const time_t now = pbl_realtime();
   struct pbl_tm local_tm;
@@ -71,18 +79,15 @@ void health_data_update_quick(HealthData *health_data) {
   // 0 means no reading yet
   health_data->hr_last_updated =
       hr_last_updated ? pbl_time_from_low32(hr_last_updated, pbl_realtime()) : 0;
+
+  // The blood oxygen card can be opened right away
+  prv_update_spo2(health_data);
 }
 
 static void prv_update_hr_zone_minutes(HealthData *health_data) {
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &health_data->hr_zone1_minutes);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &health_data->hr_zone2_minutes);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &health_data->hr_zone3_minutes);
-
-  activity_get_metric(ActivityMetricSpO2Percent, 1, &health_data->spo2_percent);
-  int32_t spo2_last_updated = 0;
-  activity_get_metric(ActivityMetricSpO2UpdatedTimeUTC, 1, &spo2_last_updated);
-  health_data->spo2_last_updated =
-      spo2_last_updated ? pbl_time_from_low32(spo2_last_updated, pbl_realtime()) : 0;
 }
 
 void health_data_update(HealthData *health_data) {
@@ -149,6 +154,7 @@ void health_data_update(HealthData *health_data) {
   //! HR related data
   health_data_update_current_bpm(health_data);
   prv_update_hr_zone_minutes(health_data);
+  prv_update_spo2(health_data);
 }
 
 void health_data_update_step_derived_metrics(HealthData *health_data) {

@@ -6,6 +6,9 @@
 #include "activity_summary_card.h"
 #include "hr_summary_card.h"
 #include "sleep_summary_card.h"
+#ifdef CONFIG_SERVICE_HRM
+#include "spo2_summary_card.h"
+#endif
 
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
@@ -24,6 +27,7 @@ typedef enum {
   Card_ActivitySummary,
 #ifdef CONFIG_SERVICE_HRM
   Card_HrSummary,
+  Card_Spo2Summary,
 #endif
   Card_SleepSummary,
   CardCount
@@ -51,6 +55,7 @@ static Layer *(*s_card_view_create[CardCount])(HealthData *health_data) = {
   [Card_ActivitySummary] = health_activity_summary_card_create,
 #ifdef CONFIG_SERVICE_HRM
   [Card_HrSummary] = health_hr_summary_card_create,
+  [Card_Spo2Summary] = health_spo2_summary_card_create,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_create,
 };
@@ -59,6 +64,7 @@ static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
   [Card_ActivitySummary] = health_activity_summary_card_select_click_handler,
 #ifdef CONFIG_SERVICE_HRM
   [Card_HrSummary] = health_hr_summary_card_select_click_handler,
+  [Card_Spo2Summary] = health_spo2_summary_card_select_click_handler,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_select_click_handler,
 };
@@ -67,6 +73,7 @@ static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
   [Card_ActivitySummary] = health_activity_summary_card_get_bg_color,
 #ifdef CONFIG_SERVICE_HRM
   [Card_HrSummary] = health_hr_summary_card_get_bg_color,
+  [Card_Spo2Summary] = health_spo2_summary_card_get_bg_color,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_get_bg_color,
 };
@@ -75,6 +82,7 @@ static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
   [Card_ActivitySummary] = health_activity_summary_show_select_indicator,
 #ifdef CONFIG_SERVICE_HRM
   [Card_HrSummary] = health_hr_summary_show_select_indicator,
+  [Card_Spo2Summary] = health_spo2_summary_show_select_indicator,
 #endif
   [Card_SleepSummary] = health_sleep_summary_show_select_indicator,
 };
@@ -83,28 +91,55 @@ static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
 // Private Functions
 //
 
-static int prv_get_next_card_idx(Card current, bool up) {
-  const int direction = up ? 1 : -1;
-  int next = current + direction;
+//! The cards in the order the Up button goes through them. Returns how many there are.
+static int prv_get_card_order(Card order[CardCount]) {
+  int count = 0;
+  order[count++] = Card_ActivitySummary;
 
-// Skip over the HR card if we don't support it
 #ifdef CONFIG_SERVICE_HRM
-  if (next == Card_HrSummary && !activity_is_hrm_present()) {
-    next = next + direction;
-  }
-  // if heart rate is diabled, change the order of cards to Activity <-> Sleep <-> HR
-  else if (activity_is_hrm_present() && !activity_prefs_heart_rate_is_enabled()) {
-    if (current == Card_ActivitySummary) {
-      next = up ? Card_SleepSummary : BACK_TO_WATCHFACE;
-    } else if (current == Card_SleepSummary) {
-      next = up ? Card_HrSummary : Card_ActivitySummary;
-    } else if (current == Card_HrSummary) {
-      next = up ? CardCount : Card_SleepSummary;
+  const bool has_hrm = activity_is_hrm_present();
+  const bool hr_enabled = has_hrm && activity_prefs_heart_rate_is_enabled();
+  const bool spo2_enabled = has_hrm && activity_prefs_spo2_is_enabled();
+
+  if (hr_enabled) {
+    order[count++] = Card_HrSummary;
+    if (spo2_enabled) {
+      order[count++] = Card_Spo2Summary;
+    }
+    order[count++] = Card_SleepSummary;
+  } else {
+    order[count++] = Card_SleepSummary;
+    if (spo2_enabled) {
+      order[count++] = Card_Spo2Summary;
+    }
+    // With heart rate disabled its card comes last
+    if (has_hrm) {
+      order[count++] = Card_HrSummary;
     }
   }
+#else
+  order[count++] = Card_SleepSummary;
 #endif
 
-  return next;
+  return count;
+}
+
+//! The card above or below @p current, BACK_TO_WATCHFACE below the first one and CardCount
+//! above the last one
+static int prv_get_next_card_idx(Card current, bool up) {
+  Card order[CardCount];
+  const int count = prv_get_card_order(order);
+
+  int position = 0;
+  while ((position < count - 1) && (order[position] != current)) {
+    position++;
+  }
+  position += up ? 1 : -1;
+
+  if (position < 0) {
+    return BACK_TO_WATCHFACE;
+  }
+  return (position < count) ? (int)order[position] : CardCount;
 }
 
 static Card prv_get_last_card_idx(void) {
@@ -418,6 +453,7 @@ void health_card_view_destroy(HealthCardView *health_card_view) {
   health_activity_summary_card_destroy(health_card_view->card_layers[Card_ActivitySummary]);
 #ifdef CONFIG_SERVICE_HRM
   health_hr_summary_card_destroy(health_card_view->card_layers[Card_HrSummary]);
+  health_spo2_summary_card_destroy(health_card_view->card_layers[Card_Spo2Summary]);
 #endif
   health_sleep_summary_card_destroy(health_card_view->card_layers[Card_SleepSummary]);
   // destroy self

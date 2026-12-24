@@ -16,7 +16,7 @@ by one on the watch.
   app.
 - Privacy Lock, off by default: no notification pop-ups while the watch is locked
   (upstream report 1429). It is not security; calls and alarms still show.
-- Blood oxygen on the watch: the last reading in the Health app heart rate detail.
+- Blood oxygen on the watch: the last reading on a Health app card of its own, shown while SpO2 is on.
   Measuring stays off by default, and no real reading has been seen yet.
 - Shake to close, off by default: two wrist shakes close a notification pop-up.
   Not tried on a wrist.

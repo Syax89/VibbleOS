@@ -9,7 +9,6 @@
 #include <apps/normal/system/health/data.h>
 #include <apps/normal/system/health/detail_card.h>
 #include <apps/normal/system/health/hr_detail_card.h>
-#include <fake_rtc.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 
@@ -20,14 +19,9 @@ static GTextContext s_ctx;
 static FrameBuffer s_fb;
 static bool s_clock_24h;
 static bool s_hrm_enabled;
-static bool s_spo2_enabled;
 
 bool activity_prefs_heart_rate_is_enabled(void) {
   return s_hrm_enabled;
-}
-
-bool activity_prefs_spo2_is_enabled(void) {
-  return s_spo2_enabled;
 }
 
 GContext *graphics_context_get_current_context(void) {
@@ -62,7 +56,6 @@ PBL_TEST_SETUP(health_hr_detail_card) {
 
   s_clock_24h = false;
   s_hrm_enabled = true;
-  s_spo2_enabled = false;
   memset(s_today_bpm, 0, sizeof(s_today_bpm));
   s_today = (HealthHrChartData){};
 }
@@ -188,34 +181,6 @@ PBL_TEST(health_hr_detail_card, render_zero_zones) {
   prv_fill_today_bpm();
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&(HealthData){});
   prv_show_zones(card);
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
-}
-
-//! The blood oxygen page is the last one, after the zones
-static void prv_show_spo2(HealthDetailCard *card) {
-  scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -2 * PBL_DISPLAY_HEIGHT), false);
-  window_render(&card->window, &s_ctx.gcontext);
-}
-
-PBL_TEST(health_hr_detail_card, render_spo2) {
-  s_spo2_enabled = true;
-  fake_rtc_init(0, 100000);
-  HealthData health_data = {
-    .spo2_percent = 97,
-    .spo2_last_updated = 100000 - 600,
-  };
-  prv_show_spo2((HealthDetailCard *)prv_create_card_and_render(&health_data));
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
-}
-
-PBL_TEST(health_hr_detail_card, render_spo2_no_data) {
-  s_spo2_enabled = true;
-  prv_show_spo2((HealthDetailCard *)prv_create_card_and_render(&(HealthData){}));
-  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
-}
-
-PBL_TEST(health_hr_detail_card, render_spo2_off) {
-  prv_show_spo2((HealthDetailCard *)prv_create_card_and_render(&(HealthData){}));
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 

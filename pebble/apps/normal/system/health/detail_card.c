@@ -79,7 +79,7 @@
 #define PRINT_TICKS_PER_STEP (4)
 #define PAGE_DOT_RADIUS      (2)
 #define PAGE_DOT_SPACING     (9)
-#define MAX_NUM_PAGES        (5)
+#define MAX_NUM_PAGES        (4)
 
 //! How a zone row is laid out: its label and value on one line, its bar below them
 typedef struct ZoneRowStyle {
@@ -95,7 +95,6 @@ typedef enum HealthDetailPage {
   HealthDetailPage_Chart,
   HealthDetailPage_Summary,
   HealthDetailPage_Zones,
-  HealthDetailPage_Last,
 } HealthDetailPage;
 
 typedef struct HealthDetailPages {
@@ -349,9 +348,6 @@ static HealthDetailPages prv_get_pages(const HealthDetailCard *detail_card) {
   }
   if (pages.count == 0) {
     pages.pages[pages.count++] = HealthDetailPage_Summary;
-  }
-  if (detail_card->last_page || detail_card->last_page_draw) {
-    pages.pages[pages.count++] = HealthDetailPage_Last;
   }
   return pages;
 }
@@ -626,17 +622,6 @@ static void prv_draw_page(HealthDetailCard *detail_card, GContext *ctx,
     case HealthDetailPage_Zones:
       prv_draw_zones_page(detail_card, ctx, page, pages->zones_captioned);
       break;
-    case HealthDetailPage_Last: {
-      if (detail_card->last_page_draw) {
-        const GRect bounds = detail_card->window.layer.bounds;
-        const GRect page_rect = GRect(0, page * bounds.size.h, bounds.size.w, bounds.size.h);
-        detail_card->last_page_draw(ctx, &page_rect, detail_card->bg_color, detail_card->data);
-      } else {
-        const GRect rect = prv_page_content_rect(detail_card, page, BLOCK_HEADING_HEIGHT);
-        prv_draw_heading(detail_card, ctx, detail_card->last_page, &rect);
-      }
-      break;
-    }
   }
 }
 
@@ -877,8 +862,6 @@ static void prv_configure(HealthDetailCard *detail_card, const HealthDetailCardC
   if (config->header) {
     detail_card->header = *config->header;
   }
-  detail_card->last_page = config->last_page;
-  detail_card->last_page_draw = config->last_page_draw;
   if (config->data) {
     detail_card->data = config->data;
   }

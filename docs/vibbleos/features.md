@@ -95,7 +95,7 @@ says how to use it.
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate** | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
-| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): the last reading and its time | Health app heart rate detail, last page | Page shown; SpO2 measuring is Off | Tests, emulator (percentage with a made-up value) | A real reading never seen; kept until restart; not a medical reading |
+| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): the last reading and its time | A card of its own in the Health app | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; kept until restart; not a medical reading |
 
 ### Apps and SDK
 
