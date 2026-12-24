@@ -7,12 +7,16 @@ each item to {doc}`../features` when its change lands.
 ## Design changes: remaining limits
 
 Reported for the candidate build with the design corrections (`57b3173a3`). The
-final visual verdict is still pending.
+final visual verdict is still pending, only for the contrast of the download
+messages on the dark theme of Emery.
 
 - "Tracking off" on activity rarely appears.
 - The Health summary card still shows a dash.
-- Italian text is tight on Flint, the small black and white screen.
+- "0M" was seen only in tests.
+- Italian text is tight on Flint, the small black and white screen; the proposed
+  label there is "Luce".
 - The new texts are in English only.
+- Round screens and the JavaScript error were not evaluated.
 
 ## Proposed wording
 
