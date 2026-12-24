@@ -32,6 +32,8 @@ typedef struct HealthDetailHeading {
   char *primary_value;
   char *secondary_label;
   char *secondary_value;
+  //! The primary value is a message rather than a figure: drawn in the label font, which fits it
+  bool primary_value_is_message;
   GColor fill_color;
   GColor outline_color;
 } HealthDetailHeading;

@@ -13,7 +13,7 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/platform.h>
-#include <pebble/graphics/fonts/codepoint.h>
+#include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/shell/system_theme.h>
 
@@ -35,19 +35,40 @@ static void prv_draw_chart(GContext *ctx, const GRect *bounds, void *context) {
   health_hr_chart_draw(ctx, bounds, &card_data->chart);
 }
 
-static void prv_set_range_value(char *buffer, const size_t buffer_size, const HealthHrChart *chart,
-                                void *i18n_owner) {
+//! Says why there is no figure, in place of one
+static void prv_set_missing_value(HealthDetailHeading *heading, const size_t buffer_size,
+                                  void *i18n_owner) {
+  const char *message = activity_prefs_heart_rate_is_enabled()
+                            ? pbl_i18n_get("No data available", i18n_owner)
+                            : pbl_i18n_get("Tracking off", i18n_owner);
+  strncpy(heading->primary_value, message, buffer_size - 1);
+  heading->primary_value_is_message = true;
+}
+
+static void prv_set_range_value(HealthDetailHeading *heading, const size_t buffer_size,
+                                const HealthHrChart *chart, void *i18n_owner) {
   if (chart->latest_minute < 0) {
-    strncpy(buffer, EN_DASH, buffer_size);
+    prv_set_missing_value(heading, buffer_size, i18n_owner);
     return;
   }
   /// Range of heart rate readings, e.g. "52–104 BPM"
-  snprintf(buffer, buffer_size, pbl_i18n_get("%d–%d BPM", i18n_owner), chart->min_bpm,
-           chart->max_bpm);
+  snprintf(heading->primary_value, buffer_size, pbl_i18n_get("%d–%d BPM", i18n_owner),
+           chart->min_bpm, chart->max_bpm);
 }
 
-static void prv_set_zone(HealthDetailZone *zone, int32_t minutes, int32_t *max_progress,
-                         const size_t buffer_size, const char *zone_label, void *i18n_owner) {
+//! Zones are counted in minutes, so no time at all reads "0M" rather than the formatter's "0H"
+static void prv_format_zone_time(char *buffer, const size_t buffer_size, const int32_t seconds,
+                                 void *i18n_owner) {
+  if (seconds == 0) {
+    snprintf(buffer, buffer_size, pbl_i18n_get("%dM", i18n_owner), 0);
+    return;
+  }
+  health_util_format_hours_and_minutes(buffer, buffer_size, seconds, i18n_owner);
+}
+
+static void prv_set_zone(HealthDetailZone *zone, int32_t minutes, bool measured,
+                         int32_t *max_progress, const size_t buffer_size, const char *zone_label,
+                         void *i18n_owner) {
   *zone = (HealthDetailZone){
     .label = app_zalloc_check(buffer_size),
     .value = app_zalloc_check(buffer_size),
@@ -56,23 +77,13 @@ static void prv_set_zone(HealthDetailZone *zone, int32_t minutes, int32_t *max_p
   };
 
   strncpy(zone->label, pbl_i18n_get(zone_label, i18n_owner), buffer_size - 1);
-  if (zone->progress) {
-    health_util_format_hours_and_minutes(zone->value, buffer_size, zone->progress, i18n_owner);
+  if (measured) {
+    prv_format_zone_time(zone->value, buffer_size, zone->progress, i18n_owner);
   }
 
   if (zone->progress > *max_progress) {
     *max_progress = zone->progress;
   }
-}
-
-static void prv_set_heading_value(char *buffer, const size_t buffer_size, const int32_t zone_time_s,
-                                  void *i18n_owner) {
-  if (zone_time_s == 0) {
-    strncpy(buffer, EN_DASH, buffer_size);
-    return;
-  }
-
-  health_util_format_hours_and_minutes(buffer, buffer_size, zone_time_s, i18n_owner);
 }
 
 Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChartData *today) {
@@ -87,16 +98,19 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
 
   const size_t buffer_size = 32;
 
-  prv_set_zone(&card_data->zones[card_data->num_zones++], zone1_minutes, &max_progress, buffer_size,
-               pbl_i18n_noop("Fat Burn"), card_data);
-
-  prv_set_zone(&card_data->zones[card_data->num_zones++], zone2_minutes, &max_progress, buffer_size,
-               pbl_i18n_noop("Endurance"), card_data);
-
-  prv_set_zone(&card_data->zones[card_data->num_zones++], zone3_minutes, &max_progress, buffer_size,
-               pbl_i18n_noop("Performance"), card_data);
-
   health_hr_chart_init(&card_data->chart, today);
+
+  // With time in a zone or a reading today, a zone without time is a real zero
+  const bool measured = (zone_time_minutes > 0) || (card_data->chart.latest_minute >= 0);
+
+  prv_set_zone(&card_data->zones[card_data->num_zones++], zone1_minutes, measured, &max_progress,
+               buffer_size, pbl_i18n_noop("Fat Burn"), card_data);
+
+  prv_set_zone(&card_data->zones[card_data->num_zones++], zone2_minutes, measured, &max_progress,
+               buffer_size, pbl_i18n_noop("Endurance"), card_data);
+
+  prv_set_zone(&card_data->zones[card_data->num_zones++], zone3_minutes, measured, &max_progress,
+               buffer_size, pbl_i18n_noop("Performance"), card_data);
 
   HealthDetailHeading *range_heading = &card_data->headings[card_data->num_headings++];
   *range_heading = (HealthDetailHeading){
@@ -107,7 +121,7 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
     .fill_color = HEALTH_HR_CHART_BG_COLOR,
     .outline_color = GColorClear,
   };
-  prv_set_range_value(range_heading->primary_value, buffer_size, &card_data->chart, card_data);
+  prv_set_range_value(range_heading, buffer_size, &card_data->chart, card_data);
 
   HealthDetailHeading *heading = &card_data->headings[card_data->num_headings++];
 
@@ -119,8 +133,12 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
     .outline_color = PBL_IF_COLOR_ELSE(GColorClear, GColorBlack),
   };
 
-  prv_set_heading_value(heading->primary_value, buffer_size, (zone_time_minutes * PBL_SEC_PER_MIN),
-                        card_data);
+  if (measured) {
+    prv_format_zone_time(heading->primary_value, buffer_size, zone_time_minutes * PBL_SEC_PER_MIN,
+                         card_data);
+  } else {
+    prv_set_missing_value(heading, buffer_size, card_data);
+  }
 
   const HealthDetailChart chart = {
     .height = CHART_HEIGHT,

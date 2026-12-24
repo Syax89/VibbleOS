@@ -18,6 +18,11 @@
 static GTextContext s_ctx;
 static FrameBuffer s_fb;
 static bool s_clock_24h;
+static bool s_hrm_enabled;
+
+bool activity_prefs_heart_rate_is_enabled(void) {
+  return s_hrm_enabled;
+}
 
 GContext *graphics_context_get_current_context(void) {
   return &s_ctx.gcontext;
@@ -50,6 +55,7 @@ PBL_TEST_SETUP(health_hr_detail_card) {
   content_indicator_init_buffer(buffer);
 
   s_clock_24h = false;
+  s_hrm_enabled = true;
   memset(s_today_bpm, 0, sizeof(s_today_bpm));
   s_today = (HealthHrChartData){};
 }
@@ -161,5 +167,32 @@ PBL_TEST(health_hr_detail_card, render_chart_just_after_midnight) {
     .num_minutes = 25,
   };
   prv_create_card_and_render(&(HealthData){});
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_hr_detail_card, render_no_data_zones) {
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&(HealthData){});
+  prv_show_zones(card);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_hr_detail_card, render_zero_zones) {
+  // Readings but no time in any zone: each is a measured zero
+  prv_fill_today_bpm();
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&(HealthData){});
+  prv_show_zones(card);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_hr_detail_card, render_tracking_off) {
+  s_hrm_enabled = false;
+  prv_create_card_and_render(&(HealthData){});
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_hr_detail_card, render_tracking_off_zones) {
+  s_hrm_enabled = false;
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&(HealthData){});
+  prv_show_zones(card);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

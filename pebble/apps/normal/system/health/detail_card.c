@@ -138,7 +138,10 @@ static void prv_draw_heading(HealthDetailCard *detail_card, GContext *ctx,
   GRect value_rect = label_rect;
   value_rect.origin.y += value_rect_y_padding;
 
-  graphics_draw_text(ctx, heading->primary_value, detail_card->heading_value_font, value_rect,
+  const GFont primary_value_font = heading->primary_value_is_message
+                                       ? detail_card->heading_label_font
+                                       : detail_card->heading_value_font;
+  graphics_draw_text(ctx, heading->primary_value, primary_value_font, value_rect,
                      GTextOverflowModeWordWrap, GTextAlignmentCenter, nullptr);
 
   if (!heading->secondary_label) {
