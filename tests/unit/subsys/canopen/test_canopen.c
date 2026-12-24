@@ -602,10 +602,11 @@ PBL_TEST(canopen, error_behavior) {
 
 static void prv_sync_window(void) {
   ct_nmt(0x01);
-  ct_sdo_write(0x1007, 0, 1000U, 4U);
+  // Wide, so that a loaded host still answers the on-time SYNCs below within it.
+  ct_sdo_write(0x1007, 0, 100000U, 4U);
 
   // A late control loop: the synchronous TPDOs due are dropped.
-  s_sync_spin_us = 3000U;
+  s_sync_spin_us = 200000U;
   ct_clear();
   ct_rx(0x080U, 0U);
   ct_rx(0x080U, 0U);
