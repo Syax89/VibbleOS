@@ -33,6 +33,9 @@ PBL_LOG_MODULE_DEFINE(service_voice, CONFIG_SERVICE_VOICE_LOG_LEVEL);
 
 #define TIMEOUT_SESSION_SETUP  (8000)
 #define TIMEOUT_SESSION_RESULT (15000)
+//! How long the microphone keeps running after a stop request: people press Select on their last
+//! syllable, and the samples still queued when the microphone stops are lost.
+#define STOP_TAIL_MS           (300)
 
 // Buffer size
 #define MAX_ENCODED_FRAME_SIZE (200)
@@ -61,6 +64,11 @@ static void prv_session_setup_timeout(struct pbl_work *work);
 static void prv_session_result_timeout(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_setup_timeout, prv_session_setup_timeout);
 static PBL_DELAYED_WORK_DEFINE(s_result_timeout, prv_session_result_timeout);
+
+//! A stop was asked for while recording and the tail is still being captured
+static bool s_stop_requested;
+static void prv_stop_tail_elapsed(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_stop_tail, prv_stop_tail_elapsed);
 
 // Session generation & teardown guards to mitigate race conditions between explicit cancel
 // and timeout callbacks executing on the timer thread.
@@ -154,8 +162,16 @@ static void prv_teardown_session(void) {
   voice_endpoint_set_fast_link(false);
 }
 
+static void prv_clear_stop_request(void) {
+  if (s_stop_requested) {
+    s_stop_requested = false;
+    pbl_delayed_work_cancel(&s_stop_tail);
+  }
+}
+
 static void prv_stop_recording(void) {
   PBL_LOG_DBG("prv_stop_recording called - stopping mic and audio endpoint transfer");
+  prv_clear_stop_request();
 
   // First, set state to non-recording to prevent any new audio processing
   s_state = SessionState_WaitForSessionResult;
@@ -174,6 +190,7 @@ static void prv_stop_recording(void) {
 
 static void prv_cancel_recording(void) {
   PBL_LOG_DBG("prv_cancel_recording called - cancelling mic and audio endpoint transfer");
+  prv_clear_stop_request();
   mic_manager_release(MicClientVoiceDictation);
   prv_release_encoder();
 
@@ -189,6 +206,7 @@ static void prv_cancel_early_session(void) {
 }
 
 static void prv_reset(void) {
+  prv_clear_stop_request();
   prv_release_encoder();
   s_state = SessionState_Idle;
   s_session_id = AUDIO_ENDPOINT_SESSION_INVALID_ID;
@@ -209,6 +227,20 @@ static void prv_start_result_timeout(void) {
   pbl_delayed_work_cancel(&s_setup_timeout);
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_result_timeout,
                               PBL_MSEC(TIMEOUT_SESSION_RESULT));
+}
+
+//! Expects s_lock is held by caller
+static void prv_finish_requested_stop(void) {
+  prv_stop_recording();
+  prv_start_result_timeout();
+}
+
+static void prv_stop_tail_elapsed(struct pbl_work *work) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if (s_stop_requested && s_state == SessionState_Recording) {
+    prv_finish_requested_stop();
+  }
+  pbl_mutex_unlock(&s_lock);
 }
 
 static void prv_audio_transfer_stopped_handler(AudioEndpointSessionId session_id) {
@@ -505,9 +537,11 @@ void voice_stop_dictation(VoiceSessionId session_id) {
     return;
   }
 
-  s_state = SessionState_WaitForSessionResult;
-  prv_stop_recording();
-  prv_start_result_timeout();
+  // The recording is stopped after a short tail, on SysWorkq like the audio itself
+  if (!s_stop_requested) {
+    s_stop_requested = true;
+    pbl_delayed_work_reschedule(&pbl_sys_workq, &s_stop_tail, PBL_MSEC(STOP_TAIL_MS));
+  }
 
 unlock:
   pbl_mutex_unlock(&s_lock);
@@ -657,6 +691,11 @@ static bool prv_handle_dictation_nlp_result_common(VoiceEndpointResult result,
                                                    bool app_initiated, Uuid *app_uuid) {
   if (s_state == SessionState_Idle) {
     return false;
+  }
+
+  // The phone may answer while the tail of a stopped recording is still being captured
+  if (s_stop_requested && s_state == SessionState_Recording) {
+    prv_finish_requested_stop();
   }
 
   // stop timer before changing state variable

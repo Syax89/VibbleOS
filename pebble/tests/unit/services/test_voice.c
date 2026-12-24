@@ -32,6 +32,7 @@
 
 #define TIMEOUT_SESSION_SETUP  (8000)
 #define TIMEOUT_SESSION_RESULT (15000)
+#define STOP_TAIL_MS           (300)
 
 #define AUDIO_SESSION_ID (0x2211)
 
@@ -201,12 +202,19 @@ static void prv_start_recording(void) {
   pbl_test_assert_eq(event.status, VoiceStatusSuccess);
 }
 
+// Stops the recording and lets the tail after the stop request run out.
+static void prv_stop_and_finish_tail(void) {
+  voice_stop_dictation(s_session_id);
+  pbl_test_assert_eq(prv_timeout_ms(), STOP_TAIL_MS);
+  prv_fire_timeout();
+}
+
 // Stops the recording: the session waits for the result and the result timeout is running.
 static void prv_wait_for_result(void) {
   prv_start_recording();
   s_notify_count = 0;
 
-  voice_stop_dictation(s_session_id);
+  prv_stop_and_finish_tail();
   pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
   pbl_test_assert(prv_timeout_is_scheduled());
@@ -465,11 +473,17 @@ PBL_TEST(voice, audio_frames_are_encoded_and_sent) {
   handler(s_frame_buffer, voice_speex_get_frame_size(), context);
   pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 1);
 
-  // Audio arriving after the recording stopped is dropped
+  // The tail after a stop request is still sent
   s_encoded_size = 42;
   voice_stop_dictation(s_session_id);
   handler(s_frame_buffer, voice_speex_get_frame_size(), context);
-  pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 1);
+  pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 2);
+  pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 0);
+
+  // Audio arriving after the recording stopped is dropped
+  prv_fire_timeout();
+  handler(s_frame_buffer, voice_speex_get_frame_size(), context);
+  pbl_test_assert_eq(audio_endpoint_add_frame_fake.call_count, 2);
 }
 
 PBL_TEST(voice, speech_is_reported) {
@@ -500,7 +514,7 @@ PBL_TEST(voice, end_of_speech_is_reported) {
 
   // Once the recording stopped, the detector is gone and audio is not looked at
   speech_end_deinit_fake.call_count = 0;
-  voice_stop_dictation(s_session_id);
+  prv_stop_and_finish_tail();
   pbl_test_assert_eq(speech_end_deinit_fake.call_count, 1);
   handler(s_frame_buffer, voice_speex_get_frame_size(), nullptr);
   pbl_test_assert_eq(speech_end_process_fake.call_count, 2);
@@ -527,6 +541,31 @@ PBL_TEST(voice, phone_stops_transfer_while_recording) {
   // Repeated stops are ignored
   s_audio_stopped_cb(AUDIO_SESSION_ID);
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+}
+
+PBL_TEST(voice, stopping_twice_keeps_one_tail) {
+  prv_start_recording();
+  voice_stop_dictation(s_session_id);
+  const int arm_calls = s_fake_work_num_arm_calls;
+
+  voice_stop_dictation(s_session_id);
+  pbl_test_assert_eq(s_fake_work_num_arm_calls, arm_calls);
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 0);
+
+  prv_fire_timeout();
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+  pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
+  pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_RESULT);
+}
+
+PBL_TEST(voice, cancel_during_the_tail) {
+  prv_start_recording();
+  voice_stop_dictation(s_session_id);
+
+  voice_cancel_dictation(s_session_id);
+  pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
+  pbl_test_assert(!prv_timeout_is_scheduled());
+  prv_assert_idle();
 }
 
 PBL_TEST(voice, stop_before_recording_cancels_session) {
@@ -793,7 +832,7 @@ PBL_TEST(voice, service_retry_ignored_while_recording) {
 
   // The recording carries on as before
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 0);
-  voice_stop_dictation(s_session_id);
+  prv_stop_and_finish_tail();
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
   pbl_test_assert(prv_timeout_is_scheduled());
   pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_RESULT);
