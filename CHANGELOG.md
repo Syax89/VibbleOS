@@ -72,4 +72,5 @@ by one on the watch.
 - VibbleOS guides, contribution rules and pull request template.
 - Guides to install on a Pebble Time 2, go back to the official firmware and
   use the new features.
+- Guide to battery and power saving settings.
 - Graphic and interaction standard (`docs/vibbleos/design/`).

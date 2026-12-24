@@ -52,6 +52,7 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 
 - [Install on a Pebble Time 2](install.md), and how to go back.
 - [Using the new features](guide.md): where each one is and what it does.
+- [Battery and power saving](battery.md): the settings that matter.
 - `AGENTS.md`: the guide for AI agents (code map, commands, safety rules).
 - `CONTRIBUTING.md`: how to send a change.
 - [Graphic and interaction standard](design/Standard.md): the graphic and interaction standard for anything on
@@ -67,6 +68,7 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 
 install.md
 guide.md
+battery.md
 features.md
 design/Standard.md
 design/Review-notes.md

@@ -206,7 +206,7 @@ nor the JavaScript error were evaluated. There is nothing to enable.
   manual choice. Swipe right cancels the countdown.
 - **Alarm:** when dismissing deletes the alarm, "Alarm Deleted" shows a shredder
   instead of the star.
-- **Known limits:** see {doc}`design/Review-notes`, which also covers Italian on
+- **Known limits:** see the [visual review notes](design/Review-notes.md), which also covers Italian on
   small screens.
 
 ## Stray touch protection
