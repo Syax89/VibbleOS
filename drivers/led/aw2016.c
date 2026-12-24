@@ -129,9 +129,10 @@ static int prv_write_color(const struct pbl_led_aw2016 *dev, uint32_t rgb_color,
   return prv_write_registers(dev, regs, PBL_ARRAY_SIZE(regs));
 }
 
-// Tells a chip that lost its configuration apart from a fault downstream of it
-static void prv_verify_registers(const struct pbl_led_aw2016 *dev, const uint8_t (*regs)[2],
-                                 size_t count) {
+// Tells a chip that lost its configuration apart from a fault downstream of it. A register
+// that reads back wrong is written once more; a failed read stops the check at once.
+static int prv_verify_registers(const struct pbl_led_aw2016 *dev, const uint8_t (*regs)[2],
+                                size_t count) {
   for (size_t i = 0; i < count; i++) {
     uint8_t val = 0U;
     int ret;
@@ -139,19 +140,45 @@ static void prv_verify_registers(const struct pbl_led_aw2016 *dev, const uint8_t
     ret = prv_read_register(dev, regs[i][0], &val);
     if (ret != 0) {
       PBL_LOG_ERR("Read of 0x%02x failed (%d)", regs[i][0], ret);
-    } else if (val != regs[i][1]) {
-      PBL_LOG_WRN("0x%02x reads 0x%02x, wrote 0x%02x", regs[i][0], val, regs[i][1]);
+      return ret;
+    }
+
+    if (val == regs[i][1]) {
+      continue;
+    }
+
+    PBL_LOG_WRN("0x%02x reads 0x%02x, wrote 0x%02x; writing again", regs[i][0], val, regs[i][1]);
+    ret = prv_write_register(dev, regs[i][0], regs[i][1]);
+    if (ret != 0) {
+      return ret;
+    }
+
+    ret = prv_read_register(dev, regs[i][0], &val);
+    if (ret != 0) {
+      PBL_LOG_ERR("Read of 0x%02x failed (%d)", regs[i][0], ret);
+      return ret;
+    }
+    if (val != regs[i][1]) {
+      PBL_LOG_ERR("0x%02x still reads 0x%02x, wrote 0x%02x", regs[i][0], val, regs[i][1]);
+      return -EIO;
     }
   }
+
+  return 0;
 }
 
-static void prv_verify(const struct pbl_led_aw2016 *dev, uint32_t rgb_color, uint8_t brightness) {
+static int prv_verify(const struct pbl_led_aw2016 *dev, uint32_t rgb_color, uint8_t brightness) {
   uint8_t regs[3][2];
+  int ret;
 
   prv_color_regs(regs, rgb_color, brightness);
 
-  prv_verify_registers(dev, s_config, PBL_ARRAY_SIZE(s_config));
-  prv_verify_registers(dev, regs, PBL_ARRAY_SIZE(regs));
+  ret = prv_verify_registers(dev, s_config, PBL_ARRAY_SIZE(s_config));
+  if (ret != 0) {
+    return ret;
+  }
+
+  return prv_verify_registers(dev, regs, PBL_ARRAY_SIZE(regs));
 }
 
 int pbl_led_aw2016_init(const struct pbl_device *d) {
@@ -197,8 +224,18 @@ static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_c
   dev->state->enabled = true;
 
   ret = prv_write_color(dev, rgb_color, brightness);
-  if (ret == 0) {
-    prv_verify(dev, rgb_color, brightness);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_verify(dev, rgb_color, brightness);
+  if (ret != 0) {
+    // Leave the chip in a known off state so the next attempt starts from prv_enable() again.
+    const int disable_ret = prv_write_register(
+        dev, AW2016_REG_GCR1, AW2016_REG_GCR1_CHGDIS_DIS | AW2016_REG_GCR1_CHIPEN_DIS);
+    if (disable_ret == 0) {
+      dev->state->enabled = false;
+    }
   }
 
   return ret;
