@@ -32,7 +32,7 @@ says how to use it.
 | [Dictation keeps the last word](guide.md#more-fixes): records 0.3 s after you stop | Dictation | On | Tests | Never tried with a real microphone |
 | [Missing emoji](guide.md#missing-emoji): 42 emoji no longer show as boxes | Message text | On | Tests | Rendering not checked on a screen |
 | [No lone timestamp](guide.md#no-lone-timestamp-on-round-cards) on a last page | Round watches only, not Time 2 | On | Tests | Not checked on round hardware |
-| [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator, watch (Time 2) | In 1.0.0 the wrist movement that lights the screen can also close it; walking or gestures may too |
+| [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator, watch (Time 2) | In 1.0.0 the wrist movement that lights the screen can also close it (changed on `main`, not released or tried on a wrist); walking or gestures may too |
 
 ### Calls
 
@@ -281,6 +281,9 @@ PebbleOS.
   was found to also close a notification with *Shake to Close* on. The release
   workflow then passed on GitHub at `8495c4700` and published the files, which
   have not been installed on a watch.
+- Shake to close and the screen light (`cc05b82d5`, after 1.0.0): firmware,
+  recovery firmware and developer shell built; tests, 699 of 699, passed. Not
+  tried on a wrist.
 - First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
   Pebble Time 2 and reported to work without problems in a first use. Features
   were not checked one by one, so their status stays as listed. Calls, touch,

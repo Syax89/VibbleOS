@@ -183,8 +183,12 @@ is a change: before, the sensor ran for every manual workout.
   dismissed on the phone and stays in *Notifications*. Calls, alarms and the
   actions menu are not affected.
 - **Known limit in 1.0.0:** the wrist movement that lights the screen can also
-  close the pop-up. If that happens, leave the option off. A fix is planned for
-  1.0.1.
+  close the pop-up. If that happens, leave the option off.
+- **Changed on `main` for 1.0.1, not released yet:** a movement that turns the
+  screen on does not count. Once the screen is lit, two shakes within 1.5 seconds
+  are needed. If the screen stays off (bright surroundings or motion backlight
+  off), two shakes still close the pop-up, so there the wrist turn may still
+  count. Not tried on a wrist.
 - Shakes in the first 1.5 seconds after a notification shows are ignored, to
   limit accidental closing. *Settings > System > Debugging > Motion Sensitivity*
   changes how hard the shake must be.

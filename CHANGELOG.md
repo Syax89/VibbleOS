@@ -3,6 +3,13 @@
 Changes VibbleOS adds on top of PebbleOS, newest first. Authors and test status
 of each are in [the feature list](docs/vibbleos/features.md).
 
+## Unreleased
+
+### Fixed
+
+- Shake to close: the wrist movement that lights the screen no longer counts
+  towards closing a notification. Not tried on a wrist.
+
 ## 1.0.0 (24 December 2026)
 
 [Experimental pre-release](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0), tag

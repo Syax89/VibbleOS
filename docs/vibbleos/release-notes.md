@@ -77,7 +77,8 @@ rails and watchdog).
 
 **Shake to close and the screen light.** The wrist movement that lights the
 screen can also close the notification, before you have read it. If that happens,
-leave *Shake to Close* off (it is off by default). A fix is planned for 1.0.1.
+leave *Shake to Close* off (it is off by default). A change for 1.0.1 is on
+`main`; it is not in 1.0.0 and has not been tried on a wrist.
 
 ## Tried and not tried
 
