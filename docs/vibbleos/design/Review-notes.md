@@ -4,17 +4,6 @@ Findings and wording from the VibbleOS visual review, on emulator captures of
 candidate builds. **Nothing on this page describes what `main` does today.** Move
 each item to {doc}`../features` when its change lands.
 
-## Larger emoji font (upstream PR 2505)
-
-Seen on an Emery candidate build (`d81cb936f`), not on a watch.
-
-- Single emoji are readable.
-- Emoji sequences are only partly supported: a family shows as separate people,
-  the rainbow flag splits in two, both national flags tried show a generic
-  symbol, and a keycap shows as the plain digit 1.
-- There is no equivalent capture without the change, so these limits are not
-  attributed to it.
-
 ## Proposed wording
 
 Proposals only: none of these strings is in the code because of this review.
@@ -48,3 +37,8 @@ checked on black and white and round screens before the strings are final.
 "Per mittente", "Opzioni luce" and "Tramonto–alba". The dash in the last one
 still has to be checked on screen, as does the room left for titles and
 selection buttons.
+
+### Call audio menu title
+
+The pending design changes write the title as "Call Audio". `main` shows
+"Call audio", and so does the guide: update the guide when those changes land.
