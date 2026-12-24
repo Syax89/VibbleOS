@@ -25,9 +25,14 @@ config CLK_SF32LB52_PMUC_LRC10_CAL_GATE_CYCLES
 config CLK_SF32LB52_PMUC_LRC10_CAL_PERIOD_S
     int "LRC10 calibration period (seconds)"
     range 10 3600
+    default 300 if VIBBLE_POWER_EXPERIMENTS
     default 60
     help
       Time between LRC10 measurements, which follow its drift with
       temperature.
+
+      Experimental: with VIBBLE_POWER_EXPERIMENTS the default is 300 s,
+      so the crystal and the low-power domain stay on for gates less often,
+      at the cost of following temperature drift more slowly.
 
 endif # CLK_SF32LB52_PMUC
