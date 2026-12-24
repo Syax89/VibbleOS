@@ -38,6 +38,7 @@ struct pbl_charger_npm1300_config {
 struct pbl_charger_npm1300_data {
   const struct pbl_charger_npm1300 *chg;
   uint32_t dischg_limit_ma;
+  bool vbus_present;
   struct pbl_delayed_work debounce_timer;
 };
 

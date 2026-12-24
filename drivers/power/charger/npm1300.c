@@ -271,9 +271,19 @@ static void prv_handle_charge_state_change(struct pbl_work *work) {
   ret = prv_vbus_present(chg, &present);
   if (ret != 0) {
     PBL_LOG_ERR("VBUS status read failed (%d)", ret);
+    pbl_charger_report_online_changed(&chg->charger);
+    return;
   }
 
   PBL_LOG_DBG("VBUS %s", present ? "present" : "absent");
+
+  // End of charge and other charger events share this debounce with VBUS changes. Only a real
+  // change of VBUS is a connection change: otherwise the event loop wakes the screen and
+  // refreshes everything for nothing.
+  if (present == data->vbus_present) {
+    return;
+  }
+  data->vbus_present = present;
 
   if (present && chg->cfg.vbus_current_lim0 != 0U) {
     ret = prv_set_vbus_current_lim0(chg);
@@ -442,6 +452,13 @@ static int prv_init(const struct pbl_charger *charger) {
   if (ret != 0) {
     PBL_LOG_ERR("Could not enable the interrupt (%d)", ret);
     return ret;
+  }
+
+  // Remember the VBUS state the events are compared with. A cable already present at boot is
+  // reported as a change once it goes away.
+  if (prv_vbus_present(chg, &chg->data->vbus_present) != 0) {
+    PBL_LOG_WRN("Could not read the initial VBUS state");
+    chg->data->vbus_present = false;
   }
 
   return 0;
