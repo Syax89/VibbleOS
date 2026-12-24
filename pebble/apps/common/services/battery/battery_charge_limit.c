@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Shashvat Prabhu */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/kernel/reboot.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/testing.h>
@@ -67,6 +68,18 @@ void battery_charge_limit_evaluate(PreciseBatteryChargeState state) {
     prv_schedule_recheck();
   }
 }
+
+// The charger keeps its state while the watch restarts or is off: leave it charging
+static void prv_release(enum pbl_sys_off_mode mode, void *user_data) {
+  if (s_limit_active) {
+    prv_set_limit_active(false);
+  }
+}
+
+PBL_SYS_OFF_HANDLER_DEFINE(charge_limit_restart, PBL_SYS_OFF_RESTART_PREPARE,
+                           PBL_SYS_OFF_PRIO_DEFAULT, prv_release, nullptr);
+PBL_SYS_OFF_HANDLER_DEFINE(charge_limit_power_off, PBL_SYS_OFF_POWER_OFF_PREPARE,
+                           PBL_SYS_OFF_PRIO_DEFAULT, prv_release, nullptr);
 
 bool battery_charge_limit_is_active(void) {
   return s_limit_active;

@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <fake_work.h>
+#include <pbl/kernel/reboot.h>
 #include <pbl_test.h>
 #include <pebble/services/battery/battery_charge_limit.h>
 
@@ -32,6 +33,16 @@ static PreciseBatteryChargeState prv_state(uint8_t pct, bool plugged) {
     .is_plugged = plugged,
     .is_charging = plugged,
   };
+}
+
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_sys_off_handler, sys_off);
+
+static void prv_sys_off(enum pbl_sys_off_mode mode) {
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_sys_off_handler, sys_off, h) {
+    if (h->mode == mode) {
+      h->handler(mode, h->user_data);
+    }
+  }
 }
 
 // Tests
@@ -138,4 +149,17 @@ PBL_TEST(battery_charge_limit, reasserts_while_active) {
   s_charge_enabled = true;
   battery_charge_limit_evaluate(prv_state(80, true));
   pbl_test_assert(!s_charge_enabled);
+}
+
+PBL_TEST(battery_charge_limit, restart_and_power_off_leave_the_charger_on) {
+  const enum pbl_sys_off_mode modes[] = {PBL_SYS_OFF_RESTART_PREPARE,
+                                         PBL_SYS_OFF_POWER_OFF_PREPARE};
+  for (int i = 0; i < 2; i++) {
+    battery_charge_limit_evaluate(prv_state(80, true));
+    pbl_test_assert(!s_charge_enabled);
+
+    prv_sys_off(modes[i]);
+    pbl_test_assert(s_charge_enabled);
+    pbl_test_assert(!battery_charge_limit_is_active());
+  }
 }

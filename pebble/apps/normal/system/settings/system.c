@@ -32,6 +32,8 @@
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
+#include <pebble/services/battery/battery_charge_limit.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/bluetooth/local_id.h>
@@ -173,6 +175,9 @@ typedef enum {
   SystemMenuItemInformation,
   SystemMenuItemCertification,
   SystemMenuItemStationaryToggle,
+#ifdef CONFIG_CHARGER
+  SystemMenuItemChargeLimit,
+#endif
   SystemMenuItemButtonLock,
   SystemMenuItemDebugging,
   SystemMenuItemShutDown,
@@ -184,11 +189,57 @@ static const char *s_item_titles[SystemMenuItem_Count] = {
   [SystemMenuItemInformation] = pbl_i18n_noop("Information"),
   [SystemMenuItemCertification] = pbl_i18n_noop("Certification"),
   [SystemMenuItemStationaryToggle] = pbl_i18n_noop("Stand-By Mode"),
+#ifdef CONFIG_CHARGER
+  [SystemMenuItemChargeLimit] = pbl_i18n_noop("Charge Limit"),
+#endif
   [SystemMenuItemButtonLock] = pbl_i18n_noop("Button Lock"),
   [SystemMenuItemDebugging] = pbl_i18n_noop("Debugging"),
   [SystemMenuItemShutDown] = pbl_i18n_noop("Shut Down"),
   [SystemMenuItemFactoryReset] = pbl_i18n_noop("Factory Reset"),
 };
+
+// Charge Limit
+/////////////////////////////
+
+#ifdef CONFIG_CHARGER
+// The phone may set any level in range: the watch offers these
+static const uint8_t s_charge_limit_values[] = {CHARGE_LIMIT_PCT_OFF, 80, 90};
+
+static const char *s_charge_limit_labels[] = {
+  pbl_i18n_noop("Off"),
+  pbl_i18n_noop("80%"),
+  pbl_i18n_noop("90%"),
+};
+
+static int prv_charge_limit_get_selection_index(void) {
+  const uint8_t pct = shell_prefs_get_charge_limit_pct();
+  if (pct == CHARGE_LIMIT_PCT_OFF) {
+    return 0;
+  }
+  return (pct <= 85) ? 1 : 2;
+}
+
+static void prv_charge_limit_menu_select(OptionMenu *option_menu, int selection, void *context) {
+  shell_prefs_set_charge_limit_pct(s_charge_limit_values[selection]);
+  // Apply it now rather than at the next change of the battery
+  battery_state_force_update();
+  settings_menu_reload_data(SettingsMenuItemSystem);
+  settings_menu_mark_dirty(SettingsMenuItemSystem);
+  app_window_stack_remove(&option_menu->window, true /* animated */);
+}
+
+static void prv_charge_limit_menu_push(SettingsSystemData *data) {
+  const OptionMenuCallbacks callbacks = {
+    .select = prv_charge_limit_menu_select,
+  };
+  const char *title =
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("CHARGE LIMIT"), pbl_i18n_noop("Charge Limit"));
+  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
+                            prv_charge_limit_get_selection_index(), &callbacks,
+                            PBL_ARRAY_SIZE(s_charge_limit_labels), true /* icons_enabled */,
+                            s_charge_limit_labels, data);
+}
+#endif
 
 // Button Lock Settings
 /////////////////////////////
@@ -1661,8 +1712,23 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
                             uint16_t row, bool selected) {
   SettingsSystemData *data = (SettingsSystemData *)context;
   const char *subtitle = nullptr;
+#ifdef CONFIG_CHARGER
+  char charge_limit[8];
+#endif
   PBL_ASSERTN(row < SystemMenuItem_Count);
   switch (row) {
+#ifdef CONFIG_CHARGER
+    case SystemMenuItemChargeLimit: {
+      const uint8_t pct = shell_prefs_get_charge_limit_pct();
+      if (pct == CHARGE_LIMIT_PCT_OFF) {
+        subtitle = pbl_i18n_get("Off", data);
+      } else {
+        snprintf(charge_limit, sizeof(charge_limit), "%u%%", (unsigned int)pct);
+        subtitle = charge_limit;
+      }
+      break;
+    }
+#endif
     case SystemMenuItemStationaryToggle:
       subtitle = stationary_get_enabled() ? pbl_i18n_get("On", data) : pbl_i18n_get("Off", data);
       break;
@@ -1696,6 +1762,11 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
     case SystemMenuItemStationaryToggle:
       stationary_set_enabled(!stationary_get_enabled());
       break;
+#ifdef CONFIG_CHARGER
+    case SystemMenuItemChargeLimit:
+      prv_charge_limit_menu_push(data);
+      break;
+#endif
     case SystemMenuItemButtonLock:
       prv_button_lock_submenu_push();
       break;
