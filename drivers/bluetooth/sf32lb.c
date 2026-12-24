@@ -26,6 +26,8 @@
 PBL_LOG_MODULE_DEFINE(driver_bt_hci_sf32lb, CONFIG_DRIVER_BT_HCI_LOG_LEVEL);
 
 #define TX_TIMEOUT_MS 100U
+/* A controller that never acknowledges a transmission must not keep the system awake forever */
+#define TX_BUSY_TIMEOUT_MS 1000U
 
 #define H4_EVT_HDR_LEN 2U
 #define H4_ACL_HDR_LEN 4U
@@ -310,6 +312,24 @@ static void prv_mbox_rx(const struct pbl_mbox_client *cl, const void *msg) {
   pbl_irq_unlock();
 }
 
+static void prv_tx_timeout(struct pbl_work *work) {
+  struct pbl_bt_hci_sf32lb_state *state =
+      PBL_CONTAINER_OF(work, struct pbl_bt_hci_sf32lb_state, tx_timeout.work);
+  bool stuck = false;
+
+  pbl_irq_lock();
+  /* If another transmission rescheduled the timeout while this one was queued, leave it be. */
+  if (state->busy && !pbl_delayed_work_is_pending(&state->tx_timeout)) {
+    prv_set_busy(state, false);
+    stuck = true;
+  }
+  pbl_irq_unlock();
+
+  if (stuck) {
+    PBL_LOG_ERR("Controller did not acknowledge TX; no longer blocking idle");
+  }
+}
+
 static void prv_mbox_tx_done(const struct pbl_mbox_client *cl, const void *msg, int ret) {
   struct pbl_bt_hci_sf32lb_state *state = PBL_CONTAINER_OF(cl, struct pbl_bt_hci_sf32lb_state, cl);
   const struct pbl_bt_hci_sf32lb *sf = state->sf;
@@ -317,10 +337,13 @@ static void prv_mbox_tx_done(const struct pbl_mbox_client *cl, const void *msg, 
 
   pbl_irq_lock();
   if (ring_used(tx->rd_idx, tx->wr_idx, (uint32_t)tx->size) == 0U) {
+    (void)pbl_delayed_work_cancel(&state->tx_timeout);
     prv_set_busy(state, false);
   } else {
     // The LCPU took the doorbell before draining the ring
     (void)pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+    (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &state->tx_timeout,
+                                      PBL_MSEC(TX_BUSY_TIMEOUT_MS));
   }
   pbl_irq_unlock();
 }
@@ -495,6 +518,7 @@ static int prv_close(const struct pbl_bt_hci *hci) {
 #ifdef CONFIG_BT_HCI_SF32LB_SCO
   pbl_bt_hci_sf32lb__sco_event(sf, 0x10U, nullptr, 0U);
 #endif
+  (void)pbl_delayed_work_cancel(&sf->state->tx_timeout);
   prv_set_busy(sf->state, false);
   pbl_irq_unlock();
 
@@ -596,6 +620,8 @@ static int prv_tx_end(const struct pbl_bt_hci *hci) {
 
   pbl_irq_lock();
   prv_set_busy(state, true);
+  (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &state->tx_timeout,
+                                    PBL_MSEC(TX_BUSY_TIMEOUT_MS));
   pbl_irq_unlock();
 
   (void)pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
@@ -623,6 +649,7 @@ int pbl_bt_hci_sf32lb_init(const struct pbl_device *dev) {
   }
 
   state->sf = sf;
+  pbl_delayed_work_init(&state->tx_timeout, prv_tx_timeout);
   state->cl = (struct pbl_mbox_client){
     .rx_callback = prv_mbox_rx,
     .tx_done = prv_mbox_tx_done,

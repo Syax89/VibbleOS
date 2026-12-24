@@ -10,7 +10,10 @@
 #include <pbl/kernel/idle.h>
 #include <pbl/util/bits.h>
 
+#include <fake_work.h>
 #include <pbl_test.h>
+
+struct pbl_workq pbl_sys_workq;
 
 /* Where the LCPU ROM of the SF32LB52 keeps things, in its SRAM region */
 #define RX_RING   0x2800U
@@ -345,6 +348,7 @@ static int prv_send_audio(uint8_t len, uint8_t fill) {
 }
 
 PBL_TEST_SETUP(bt_hci_sf32lb) {
+  fake_work_cleanup();
   memset(s_sram.bytes, 0xa5, sizeof(s_sram.bytes));
   memset(s_ipc.bytes, 0, sizeof(s_ipc.bytes));
   s_sram_region = (struct pbl_mem_region){.base = (uintptr_t)s_sram.bytes, .size = SRAM_SIZE};
@@ -375,6 +379,7 @@ PBL_TEST_TEARDOWN(bt_hci_sf32lb) {
   prv_disconnected();
   pbl_test_assert_eq(s_sram_users, 0);
   pbl_test_assert_eq(pbl_bt_hci_close(BT), 0);
+  fake_work_cleanup();
   /* Left running, idle */
   pbl_test_assert_eq(s_starts, 1);
   pbl_test_assert_eq(s_idle_blocks, 0);
@@ -760,4 +765,43 @@ PBL_TEST(bt_hci_sf32lb, a_reset_of_the_controller_ends_the_audio) {
   pbl_test_assert_eq(prv_ring(DOWNLINK)->wr_idx, 0);
   prv_ring_doorbell(CHAN_AUDIO_RX);
   pbl_test_assert_eq(s_rx_len, 0);
+}
+
+PBL_TEST(bt_hci_sf32lb, completion_cancels_the_tx_timeout) {
+  const uint8_t cmd[] = {0x03U, 0x0cU, 0x00U};
+  uint8_t got[8];
+
+  pbl_test_assert_eq(prv_send(0x01U, cmd, sizeof(cmd)), 0);
+  pbl_test_assert_eq(s_idle_blocks, 1);
+  struct pbl_delayed_work *work = fake_work_get_next();
+  pbl_test_assert(work != nullptr);
+  pbl_test_assert_eq(fake_work_timeout_ms(work), 1000);
+
+  pbl_test_assert_eq(prv_lcpu_read(got, sizeof(got)), 4);
+  s_clients[CHAN_TX]->tx_done(s_clients[CHAN_TX], nullptr, 0);
+  pbl_test_assert_eq(s_idle_blocks, 0);
+  pbl_test_assert(fake_work_get_next() == nullptr);
+}
+
+PBL_TEST(bt_hci_sf32lb, lost_tx_completion_clears_busy_after_a_timeout) {
+  const uint8_t cmd[] = {0x03U, 0x0cU, 0x00U};
+  uint8_t got[8];
+
+  pbl_test_assert_eq(prv_send(0x01U, cmd, sizeof(cmd)), 0);
+  pbl_test_assert_eq(s_idle_blocks, 1);
+  struct pbl_delayed_work *work = fake_work_get_next();
+  pbl_test_assert(work != nullptr);
+  pbl_test_assert_eq(fake_work_timeout_ms(work), 1000);
+
+  /* The packet stays where it is until the controller takes it. */
+  pbl_test_assert_eq(prv_lcpu_read(got, sizeof(got)), 4);
+  pbl_test_assert(memcmp(&got[1], cmd, sizeof(cmd)) == 0);
+
+  fake_work_fire(work);
+  pbl_test_assert_eq(s_idle_blocks, 0);
+  pbl_test_assert(fake_work_get_next() == nullptr);
+
+  /* A late completion does not release the idle state twice. */
+  s_clients[CHAN_TX]->tx_done(s_clients[CHAN_TX], nullptr, 0);
+  pbl_test_assert_eq(s_idle_blocks, 0);
 }

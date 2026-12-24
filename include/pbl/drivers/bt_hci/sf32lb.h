@@ -9,6 +9,7 @@
 #include <pbl/drivers/bt_hci/driver.h>
 #include <pbl/drivers/mbox.h>
 #include <pbl/drivers/remoteproc.h>
+#include <pbl/kernel/work.h>
 
 /**
  * @defgroup drivers_bt_hci_sf32lb SiFli SF32LB LCPU
@@ -49,6 +50,7 @@ struct pbl_bt_hci_sf32lb_state {
   bool pkt_done;
   volatile uint32_t rx_pending;
   bool busy;
+  struct pbl_delayed_work tx_timeout;
   uint8_t tx_type;
   uint16_t tx_left;
   uint8_t sco_tx[3U + 255U];
