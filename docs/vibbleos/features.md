@@ -209,9 +209,10 @@ was tried in the emulator or on a watch, except where an entry says so.
 
 From reading the code and from emulator captures (`4d0f7aadf`).
 
-- Where: notifications and timeline cards on rectangular screens such as Time 2.
-  No setting. Round screens are unchanged.
-- Steps: press Down (or swipe) as usual.
+- Where: notification pop-ups and notification cards in Notifications (including
+  groups), on rectangular screens such as Time 2. No setting. Round screens are
+  unchanged.
+- Steps: press Down, or swipe up, as usual.
 - What the wearer sees: the banner of the next notification peeks in at the
   bottom with a down arrow. When the current one fits on the screen, it shows
   without scrolling, and one press of Down opens the next.
@@ -221,8 +222,10 @@ From reading the code and from emulator captures (`4d0f7aadf`).
 
 From emulator captures (`d81cb936f`).
 
-- Where: the largest text size (*Settings > Display > Text Size*). No setting of
-  its own.
+- Where: notifications with *Settings > Display > Text Size > Larger*, while
+  *Settings > Notifications > Text Size* is *Same as System* (the default). If
+  the wearer changed the latter, that choice applies to notifications instead.
+- Steps: nothing to enable; choose that text size and open a notification.
 - What the wearer sees: in large text, many emoji are now as big as the words.
   Colored and Pebble-style emoji stay at 28 pt next to the new 36 pt ones; both
   are readable.
@@ -240,12 +243,14 @@ From emulator captures (`d81cb936f`).
 From reading the code at `d81cb936f`. It is **not in the standard firmware**.
 
 - Where: *Call* in the app list, only in builds with
-  `CONFIG_EXPERIMENTAL_FEATURES`. It also needs *Settings > System > Debugging >
-  Hands-free Calls*.
-- Steps: pick a favourite or *Dialpad*, type the number, choose *Review*, then
-  confirm with *Call*. Back or a right swipe goes back.
-- What the wearer sees: the number to check before anything is dialled, then the
-  call screen with "Dialing...".
+  `CONFIG_EXPERIMENTAL_FEATURES`. *Settings > System > Debugging > Hands-free
+  Calls* is off at first: turn it on, or the app only asks to enable it.
+- Steps: pick a favourite, which opens the confirmation directly, or choose
+  *Dialpad*, type the number and choose *Review*. Then confirm with *Call*. Back
+  or a right swipe goes back.
+- What the wearer sees: the number to check before anything is dialled. The
+  *Call* button appears after "Connecting..." ("No connection" if the phone does
+  not answer), then the call screen shows "Dialing...".
 - Open points: no call has been tried, on a phone or on a watch.
 
 ### Stray touch protection
