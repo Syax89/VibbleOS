@@ -34,9 +34,8 @@ static int prv_power_off(const struct pbl_panel_jdi_mip *jdi) {
     }
 
     jdi->state->powered = false;
+    jdi->state->off_ms = pbl_uptime_ms();
   }
-
-  jdi->state->off_ms = pbl_uptime_ms();
 
   return 0;
 }
@@ -45,7 +44,8 @@ int pbl_panel_jdi_mip_init(const struct pbl_device *dev) {
   const struct pbl_panel_jdi_mip *jdi =
       PBL_CONTAINER_OF(dev, const struct pbl_panel_jdi_mip, panel.dev);
 
-  jdi->state->off_ms = pbl_uptime_ms();
+  // No panel has been switched off yet: the off-time applies only after a real power-off.
+  jdi->state->off_ms = 0U;
 
   return 0;
 }
@@ -59,7 +59,7 @@ static int prv_prepare(const struct pbl_panel *panel) {
     return 0;
   }
 
-  if (off < OFF_TIME_MS) {
+  if (jdi->state->off_ms != 0U && off < OFF_TIME_MS) {
     pbl_busy_wait_us((OFF_TIME_MS - (uint32_t)off) * 1000U);
   }
 
