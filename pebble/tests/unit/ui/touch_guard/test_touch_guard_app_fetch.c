@@ -2,11 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 // The app fetch screen: while the app downloads no touch cancels it, though the buttons still do.
-// Once it is over, touch and buttons close the screen as before.
+// Once it is over, touch and buttons close the screen as before. Also what it says when it fails.
 
 #include "touch_guard.h"
 
 #include <stdlib.h>
+
+#include <pbl/util/size.h>
+#include <pebble/apps/system/timeline/peek_layer.h>
 
 // App under test
 /////////////////////
@@ -20,6 +23,12 @@ static void *s_user_data;
 static int s_cancel_count;
 static int s_close_count;
 static bool s_previous_error;
+static const char *s_failure_message;
+
+void progress_window_set_result_failure(ProgressWindow *window, uint32_t timeline_res,
+                                        const char *message, uint32_t delay) {
+  s_failure_message = message;
+}
 
 void app_state_set_user_data(void *data) {
   s_user_data = data;
@@ -156,4 +165,27 @@ PBL_TEST(touch_guard_app_fetch, closes_as_before_on_an_earlier_failure) {
   s_previous_error = true;
   handle_init();
   prv_check_screen_closes_as_before();
+}
+
+PBL_TEST(touch_guard_app_fetch, names_the_cause_and_what_to_do) {
+  static const struct {
+    AppFetchResult result;
+    const char *message;
+  } s_cases[] = {
+    {AppFetchResultTimeoutError, "No phone reply\nCheck phone"},
+    {AppFetchResultPhoneBusy, "Phone busy\nTry later"},
+    {AppFetchResultUUIDInvalid, "App not found\nCheck phone"},
+    {AppFetchResultPutBytesFailure, "Transfer failed\nTry again"},
+    {AppFetchResultNoData, "Offline\nCheck network"},
+    {AppFetchResultNoBluetooth, "Disconnected\nCheck Bluetooth"},
+    {AppFetchResultIncompatibleJSFailure, "Incompatible JS\nCheck app"},
+    {AppFetchResultGeneralFailure, "Install failed\nTry again"},
+  };
+  handle_init();
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_cases); i++) {
+    prv_fetch_event(AppFetchEventTypeError, s_cases[i].result);
+    pbl_test_assert_str_eq(s_failure_message, s_cases[i].message);
+    // A longer message is cut off
+    pbl_test_assert(strlen(s_failure_message) < MAX_PEEK_LAYER_TEXT_LEN);
+  }
 }

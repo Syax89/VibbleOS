@@ -104,11 +104,12 @@ static void prv_remote_comm_session_changed(void *event_data, void *context) {
 
 static void prv_set_progress_failure(AppFetchUIData *data) {
   uint32_t icon;
+  // The result has room for two lines: what happened, then what to do about it
   const char *message;
   switch (data->result) {
     case AppFetchResultNoBluetooth:
       icon = TIMELINE_RESOURCE_WATCH_DISCONNECTED;
-      message = pbl_i18n_get("Not connected", data);
+      message = pbl_i18n_get("Disconnected\nCheck Bluetooth", data);
       // Subscribe to the BT remote app connect event
       pbl_wire_unsubscribe(&data->connect_subscriber);
       data->connect_subscriber = (struct pbl_wire_subscriber){
@@ -119,37 +120,32 @@ static void prv_set_progress_failure(AppFetchUIData *data) {
       break;
     case AppFetchResultNoData:
       icon = TIMELINE_RESOURCE_CHECK_INTERNET_CONNECTION;
-#if PBL_ROUND
-      // TODO: peek layer should do its own line wrapping
-      message = pbl_i18n_get("No internet\nconnection", data);
-#else
-      message = pbl_i18n_get("No internet connection", data);
-#endif
+      message = pbl_i18n_get("Offline\nCheck network", data);
       break;
     case AppFetchResultIncompatibleJSFailure:
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
-      message = pbl_i18n_get("Incompatible JS", data);
+      message = pbl_i18n_get("Incompatible JS\nCheck app", data);
       break;
     case AppFetchResultTimeoutError:
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
-      message = pbl_i18n_get("Phone not responding", data);
+      message = pbl_i18n_get("No phone reply\nCheck phone", data);
       break;
     case AppFetchResultPhoneBusy:
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
-      message = pbl_i18n_get("Phone is busy", data);
+      message = pbl_i18n_get("Phone busy\nTry later", data);
       break;
     case AppFetchResultUUIDInvalid:
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
-      message = pbl_i18n_get("Not found on phone", data);
+      message = pbl_i18n_get("App not found\nCheck phone", data);
       break;
     case AppFetchResultPutBytesFailure:
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
-      message = pbl_i18n_get("Transfer failed", data);
+      message = pbl_i18n_get("Transfer failed\nTry again", data);
       break;
     case AppFetchResultGeneralFailure:
     default:
       icon = TIMELINE_RESOURCE_GENERIC_WARNING;
-      message = pbl_i18n_get("Failed", data);
+      message = pbl_i18n_get("Install failed\nTry again", data);
       break;
   }
 
