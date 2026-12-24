@@ -286,6 +286,16 @@ bool workout_service_is_workout_type_supported(ActivitySessionType type) {
          type == ActivitySessionType_Open;
 }
 
+#ifdef CONFIG_SERVICE_HRM
+// ---------------------------------------------------------------------------------------
+static void prv_unsubscribe_hrm(void) {
+  if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF) {
+    sys_hrm_manager_unsubscribe(s_workout_data.hrm_session);
+    s_workout_data.hrm_session = HRM_INVALID_SESSION_REF;
+  }
+}
+#endif // CONFIG_SERVICE_HRM
+
 // ---------------------------------------------------------------------------------------
 PBL_T_STATIC void prv_abandon_workout_timer_callback(void *unused) {
   workout_service_stop_workout();
@@ -320,6 +330,12 @@ PBL_T_STATIC void prv_workout_timer_cb(struct pbl_work *work) {
       prv_reset_hr_data();
     }
   }
+#ifdef CONFIG_SERVICE_HRM
+  // "HR During Activity" can be turned off while a workout runs in the background.
+  if (!activity_prefs_hrm_activity_tracking_is_enabled()) {
+    prv_unsubscribe_hrm();
+  }
+#endif // CONFIG_SERVICE_HRM
   prv_unlock();
 }
 
@@ -402,8 +418,13 @@ void workout_service_frontend_opened(void) {
   prv_lock();
   {
 #ifdef CONFIG_SERVICE_HRM
-    s_workout_data.hrm_session =
-        sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
+    // The sensor runs continuously for a workout only while "HR During Activity" is on.
+    if (activity_prefs_hrm_activity_tracking_is_enabled()) {
+      s_workout_data.hrm_session =
+          sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
+    } else {
+      prv_unsubscribe_hrm();
+    }
 #endif // CONFIG_SERVICE_HRM
     s_workout_data.frontend_last_opened_ts = time_get_uptime_seconds();
     prv_put_event(WorkoutEvent_FrontendOpened);
@@ -420,7 +441,9 @@ void workout_service_frontend_closed(void) {
 #ifdef CONFIG_SERVICE_HRM
     int32_t hr_time_left;
 
-    if (workout_service_is_workout_ongoing()) {
+    if (!activity_prefs_hrm_activity_tracking_is_enabled()) {
+      hr_time_left = 0;
+    } else if (workout_service_is_workout_ongoing()) {
       // The workout app can be closed without stopping the workout. In this scenario keep
       // collecting HR data until so much time has passed that it is assumed the user has forgotten
       // about the workout
@@ -447,10 +470,9 @@ void workout_service_frontend_closed(void) {
       // Still some time left. Set a subscription with an expiration
       s_workout_data.hrm_session =
           sys_hrm_manager_app_subscribe(app_get_app_id(), 1, hr_time_left, HRMFeature_BPM);
-    } else if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF) {
+    } else {
       // No time left. Kill the subscription
-      sys_hrm_manager_unsubscribe(s_workout_data.hrm_session);
-      s_workout_data.hrm_session = HRM_INVALID_SESSION_REF;
+      prv_unsubscribe_hrm();
     }
 #endif // CONFIG_SERVICE_HRM
 
@@ -506,12 +528,16 @@ bool workout_service_start_workout(ActivitySessionType type) {
     activity_algorithm_enable_activity_tracking(false /* disable */);
 
 #ifdef CONFIG_SERVICE_HRM
-    // Ensure an unbounded 1-second subscription: a previous workout in the same app session may
-    // have set a recovery expiration or already expired/unsubscribed.
-    if (s_workout_data.hrm_session == HRM_INVALID_SESSION_REF ||
-        !sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1, 0)) {
-      s_workout_data.hrm_session =
-          sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
+    if (activity_prefs_hrm_activity_tracking_is_enabled()) {
+      // Ensure an unbounded 1-second subscription: a previous workout in the same app session may
+      // have set a recovery expiration or already expired/unsubscribed.
+      if (s_workout_data.hrm_session == HRM_INVALID_SESSION_REF ||
+          !sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1, 0)) {
+        s_workout_data.hrm_session =
+            sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
+      }
+    } else {
+      prv_unsubscribe_hrm();
     }
     // Switch the HR algorithm to a motion-tuned model for this workout type. Auto activity tracking
     // is disabled above, so there's no competing scene source while the workout runs.
