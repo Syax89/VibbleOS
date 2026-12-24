@@ -2029,7 +2029,7 @@ msgid "HR Monitoring"
 msgstr "Monitoraggio FC ❤"
 
 msgid "SpO2 Monitoring"
-msgstr "Monitoraggio SpO₂"
+msgstr "Monitoraggio SpO2"
 
 msgid "Health Tracking"
 msgstr "Monitora salute"
@@ -2041,7 +2041,7 @@ msgid "HR During Activity"
 msgstr "FC ❤ durante attività"
 
 msgid "SpO2"
-msgstr "SpO₂"
+msgstr "SpO2"
 
 msgid "Allow All Notifications"
 msgstr "Tutte le notifiche"
