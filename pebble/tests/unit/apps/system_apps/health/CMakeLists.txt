@@ -451,4 +451,5 @@ pebble_unit_test(test_health_spo2_detail_card
     pebble/apps/common/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
+  TEST_IMAGES
 )

@@ -9,4 +9,5 @@ pebble_unit_test(test_settings_firmware_version
 pebble_unit_test(test_settings_menu_order
   SOURCES
     pebble/apps/normal/system/settings/menu.c
+  OVERRIDES nimble_ble
 )

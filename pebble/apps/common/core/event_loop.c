@@ -208,7 +208,10 @@ static void prv_copy_short_action_name(const char *src, char *dst, size_t dst_le
   if (dst_len == 0) {
     return;
   }
-  size_t len = strnlen(src, dst_len - 1);
+  size_t len = strlen(src);
+  if (len > dst_len - 1) {
+    len = dst_len - 1;
+  }
   while ((len > 0) && (((uint8_t)src[len] & 0xC0) == 0x80)) {
     len--;
   }

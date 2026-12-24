@@ -941,6 +941,7 @@ PBL_TEST(event_loop, comm_session) {
 static void prv_enable_touch_hold(void) {
   prv_run_calls(nullptr, 0);
   app_manager_is_watchface_running_fake.return_val = true;
+  touch_service_is_globally_enabled_fake.return_val = true;
   quick_launch_touch_hold_is_enabled_fake.return_val = true;
   quick_launch_touch_hold_get_app_fake.return_val = APP_ID_LAUNCHER_MENU;
   modal_manager_get_enabled_fake.return_val = false;

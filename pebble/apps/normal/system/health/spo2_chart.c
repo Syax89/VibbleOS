@@ -17,6 +17,7 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/text/text.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/time.h>
 #include <pebble/shell/system_theme.h>
 
 #define BAR_COLOR  PBL_IF_COLOR_ELSE(GColorTiffanyBlue, GColorBlack)
