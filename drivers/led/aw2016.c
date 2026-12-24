@@ -205,6 +205,9 @@ static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_c
   int ret;
 
   if (brightness == 0U) {
+    if (!dev->state->enabled) {
+      return 0;
+    }
     ret = prv_write_register(dev, AW2016_REG_GCR1,
                              AW2016_REG_GCR1_CHGDIS_DIS | AW2016_REG_GCR1_CHIPEN_DIS);
     if (ret == 0) {

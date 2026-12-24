@@ -517,15 +517,26 @@ static void prv_change_brightness(uint8_t new_brightness) {
   }
 #endif
 #ifdef CONFIG_BACKLIGHT
-  int ret = pbl_backlight_set_brightness(BACKLIGHT, scaled_brightness);
+  const int ret = pbl_backlight_set_brightness(BACKLIGHT, scaled_brightness);
 #else
-  int ret = 0;
+  const int ret = 0;
 #endif
 #ifdef CONFIG_ALS
   if (turning_off) {
     pbl_als_resume(ALS);
+  } else if (turning_on && ret != 0) {
+    // The backlight did not turn on: undo the suspend from the failed edge, or the light
+    // sensor would stay suspended with s_current_brightness still at zero.
+    pbl_als_resume(ALS);
   }
 #endif
+
+  if (ret != 0) {
+    // Keep the last brightness we actually achieved so the next wake or fade retries.
+    PBL_LOG_WRN("Could not set the backlight to %u (%d)", (unsigned)new_brightness, ret);
+    return;
+  }
+
   s_current_brightness = new_brightness;
 
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
@@ -533,15 +544,10 @@ static void prv_change_brightness(uint8_t new_brightness) {
   // intensity; follow up with the app override (or default white) so the
   // LED reflects the current color request for this state change.
   const int color_ret = prv_apply_rgb_color();
-  if (ret == 0) {
-    ret = color_ret;
+  if (color_ret != 0) {
+    PBL_LOG_WRN("Could not set the backlight color (%d)", color_ret);
   }
 #endif
-
-  // Only when turning on, not on every step of a fade
-  if (turning_on && ret != 0) {
-    PBL_LOG_WRN("Could not turn the backlight on (%d)", ret);
-  }
 }
 
 //! Hardware backlight level a given intensity would produce.
@@ -636,7 +642,10 @@ static void prv_change_state(BacklightState new_state) {
     // short-circuit. Re-apply the driver state so the hardware is brought back
     // in sync if it has drifted from what the firmware believes.
 #ifdef CONFIG_BACKLIGHT
-    (void)pbl_backlight_refresh(BACKLIGHT);
+    const int refresh_ret = pbl_backlight_refresh(BACKLIGHT);
+    if (refresh_ret != 0) {
+      PBL_LOG_WRN("Could not refresh the backlight (%d)", refresh_ret);
+    }
 #endif
   }
 
