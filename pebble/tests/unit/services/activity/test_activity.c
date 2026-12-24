@@ -655,8 +655,8 @@ bool activity_algorithm_get_minute_history(HealthMinuteData *minute_data, uint32
   // Return the data now
   uint32_t num_records_requested = *num_records;
 
-  // Start on next minute boundary
-  *utc_start = PBL_DIV_ROUND_UP(*utc_start, PBL_SEC_PER_MIN) * PBL_SEC_PER_MIN;
+  // Index by whole minutes from the start of the minute containing *utc_start
+  *utc_start = (*utc_start / PBL_SEC_PER_MIN) * PBL_SEC_PER_MIN;
 
   int num_records_returned;
   time_t record_start_time = *utc_start;
@@ -1772,6 +1772,29 @@ PBL_TEST(activity, get_minute_history) {
 
     // Advance another minute.
     pbl_realtime_set(utc_sec + (i * PBL_SEC_PER_MIN));
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// A start in the middle of a minute asks from the start of that minute
+PBL_TEST(activity, get_minute_history_mid_minute_start) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  const uint32_t exp_num_records = 10;
+  HealthMinuteData minutes[exp_num_records];
+  time_t minute_start = pbl_realtime() - ((ALG_MINUTES_PER_FILE_RECORD * 2) * PBL_SEC_PER_MIN);
+  minute_start -= minute_start % PBL_SEC_PER_MIN;
+  time_t utc_start = minute_start + 30;
+  const time_t exp_utc_start = minute_start;
+
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  uint32_t num_records = exp_num_records;
+  pbl_test_assert(activity_get_minute_history(minutes, &num_records, &utc_start));
+  pbl_test_assert_eq(num_records, exp_num_records);
+  pbl_test_assert_eq(utc_start, exp_utc_start);
+  for (uint32_t i = 0; i < num_records; i++) {
+    pbl_test_assert_eq(minutes[i].steps, (exp_utc_start + i * PBL_SEC_PER_MIN) % 255);
   }
 }
 

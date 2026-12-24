@@ -976,8 +976,8 @@ bool activity_get_sessions(uint32_t *session_entries, ActivitySession *sessions)
  * @param[out] minute_data Array filled with one record per minute.
  * @param[in,out] num_records On entry, capacity of @p minute_data. On exit, number of records
  * written, missing minutes included (marked with @c is_invalid).
- * @param[in,out] utc_start On entry, UTC time of the first requested minute. On exit, UTC time
- * of the first returned minute.
+ * @param[in,out] utc_start On entry, UTC time of the first requested minute, rounded down to the
+ * start of its minute. On exit, UTC time of the first returned minute.
  * @return true on success, false on failure.
  */
 bool activity_get_minute_history(HealthMinuteData *minute_data, uint32_t *num_records,
