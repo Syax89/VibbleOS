@@ -80,6 +80,7 @@ says how to use it.
 | --- | --- | --- | --- | --- |
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | English only; the summary card still shows a dash |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
+| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): the last reading and its time | Health app heart rate detail, last page | Shown; SpO2 measuring is Off | Tests | Last reading only, forgotten on restart; not a medical reading |
 
 ### Apps and SDK
 

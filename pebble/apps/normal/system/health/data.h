@@ -54,6 +54,9 @@ typedef struct HealthData {
   int32_t hr_zone1_minutes;
   int32_t hr_zone2_minutes;
   int32_t hr_zone3_minutes;
+
+  int32_t spo2_percent;     //!< Last blood oxygen reading, in percent, 0 if none
+  time_t spo2_last_updated; //!< Time of the last blood oxygen reading, 0 if none
 } HealthData;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

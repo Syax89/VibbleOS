@@ -141,6 +141,12 @@ void activity_metrics_prv_get_metric_info(ActivityMetric metric, ActivityMetricI
       info->settings_key = ActivitySettingsKeyHeartRateZone3Minutes;
       info->has_history = false;
       break;
+    case ActivityMetricSpO2Percent:
+      info->value_p = &state->spo2.latest_percent;
+      break;
+    case ActivityMetricSpO2UpdatedTimeUTC:
+      info->value_u32p = &state->spo2.latest_time_utc;
+      break;
     case ActivityMetricNumMetrics:
       pbl_panic();
       break;

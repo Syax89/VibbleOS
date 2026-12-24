@@ -6,6 +6,7 @@
 #include "detail_card.h"
 #include "hr_chart.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
@@ -15,6 +16,7 @@
 #include <pebble/applib/platform.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_util.h>
+#include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>
 
 typedef struct HealthHrDetailCard {
@@ -25,10 +27,17 @@ typedef struct HealthHrDetailCard {
   HealthDetailZone zones[MAX_NUM_ZONES];
 
   HealthHrChart chart;
+
+  HealthDetailHeading spo2;
+  char spo2_value[32];
+  char spo2_time[32];
 } HealthHrDetailCardData;
 
 #define DEFAULT_MAX_PROGRESS (10 * PBL_SEC_PER_MIN)
 #define CHART_HEIGHT         ((PBL_DISPLAY_HEIGHT * 2) / 5)
+
+//! A blood oxygen reading older than this is not shown
+#define SPO2_MAX_AGE_SEC     (PBL_SEC_PER_DAY)
 
 static void prv_draw_chart(GContext *ctx, const GRect *bounds, void *context) {
   HealthHrDetailCardData *card_data = context;
@@ -84,6 +93,39 @@ static void prv_set_zone(HealthDetailZone *zone, int32_t minutes, bool measured,
   if (zone->progress > *max_progress) {
     *max_progress = zone->progress;
   }
+}
+
+//! Last blood oxygen reading and when it was taken, or why there is none
+static void prv_set_spo2(HealthHrDetailCardData *card_data, const HealthData *health_data) {
+  HealthDetailHeading *heading = &card_data->spo2;
+  *heading = (HealthDetailHeading){
+    .primary_value = card_data->spo2_value,
+    .fill_color = PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorWhite),
+    .outline_color = PBL_IF_COLOR_ELSE(GColorClear, GColorBlack),
+  };
+
+  const bool enabled = activity_prefs_spo2_is_enabled();
+  const time_t last_updated = health_data->spo2_last_updated;
+  if (enabled && (health_data->spo2_percent > 0) && (last_updated > 0) &&
+      (pbl_realtime() - last_updated < SPO2_MAX_AGE_SEC)) {
+    // The name Settings uses, the same in every language
+    heading->primary_label = "SpO2";
+    snprintf(card_data->spo2_value, sizeof(card_data->spo2_value), "%" PRId32 "%%",
+             health_data->spo2_percent);
+    /// Heading above the time of the last blood oxygen reading
+    heading->secondary_label = (char *)pbl_i18n_get("TIME", card_data);
+    clock_copy_time_string_timestamp(card_data->spo2_time, sizeof(card_data->spo2_time),
+                                     last_updated);
+    heading->secondary_value = card_data->spo2_time;
+    return;
+  }
+
+  /// Heading above the reason why there is no blood oxygen reading
+  heading->primary_label = (char *)pbl_i18n_get("BLOOD OXYGEN", card_data);
+  const char *message = enabled ? pbl_i18n_get("No data available", card_data)
+                                : pbl_i18n_get("Tracking off", card_data);
+  strncpy(card_data->spo2_value, message, sizeof(card_data->spo2_value) - 1);
+  heading->primary_value_is_message = true;
 }
 
 Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChartData *today) {
@@ -147,6 +189,8 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
     .context = card_data,
   };
 
+  prv_set_spo2(card_data, health_data);
+
   const HealthDetailCardConfig config = {
     .num_headings = card_data->num_headings,
     .headings = card_data->headings,
@@ -155,6 +199,7 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
     .num_zones = card_data->num_zones,
     .zones = card_data->zones,
     .chart = &chart,
+    .last_page = &card_data->spo2,
     .data = card_data,
   };
 

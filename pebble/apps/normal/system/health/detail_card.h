@@ -89,6 +89,8 @@ typedef struct HealthDetailCardConfig {
   bool show_week_chart;
   const HealthDetailChart *chart;   //!< Optional, NULL for none
   const HealthDetailHeader *header; //!< Optional, NULL for none
+  //! Optional block on a page of its own after everything else, NULL for none
+  const HealthDetailHeading *last_page;
   void *data;
 } HealthDetailCardConfig;
 
@@ -122,6 +124,7 @@ typedef struct HealthDetailCard {
 
   HealthDetailChart chart;   //!< No chart when draw is NULL
   HealthDetailHeader header; //!< No header when draw is NULL
+  const HealthDetailHeading *last_page;
 
   //! A button page turn feeds the paper a step at a time, printing each new strip
   AppTimer *feed_timer;

@@ -303,6 +303,11 @@ typedef enum {
   /** Minutes spent in heart rate zone 3 today. */
   ActivityMetricHeartRateZone3Minutes,
 
+  /** Most recent accepted blood oxygen reading since boot, in percent, 0 if none. */
+  ActivityMetricSpO2Percent,
+  /** UTC time of that blood oxygen reading, 0 if none. */
+  ActivityMetricSpO2UpdatedTimeUTC,
+
   // KEEP THIS AT THE END
   /** Number of metrics. */
   ActivityMetricNumMetrics,

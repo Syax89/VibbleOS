@@ -106,6 +106,18 @@ the emulator or on a watch, except where an entry says so.
 - The watch measures blood oxygen by itself only when *Settings > Health > SpO2*
   is On. It is Off by default.
 
+## Blood oxygen on the watch
+
+- Where: *Health >* the heart rate card *>* Select, then Down to the last page.
+- Steps: first turn on *Settings > Health > SpO2* (Off by default; Health
+  Tracking must be on too). Wear the watch and keep still: a reading is taken
+  every 10, 30 or 60 minutes, as set in *SpO2 Monitoring*.
+- What the wearer sees: the last reading and its time. *No data available*
+  before the first reading, after a restart or after 24 hours without one;
+  *Tracking off* while SpO2 is off.
+- There is no history and no on-demand measurement. It is not a medical device.
+- Usability check: tests only; no reading has been seen on a real watch.
+
 ## Gentle wake
 
 - Where: *Alarms >* an alarm *> Gentle Wake*. Set per alarm, off by default.

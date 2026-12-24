@@ -77,6 +77,12 @@ static void prv_update_hr_zone_minutes(HealthData *health_data) {
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &health_data->hr_zone1_minutes);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &health_data->hr_zone2_minutes);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &health_data->hr_zone3_minutes);
+
+  activity_get_metric(ActivityMetricSpO2Percent, 1, &health_data->spo2_percent);
+  int32_t spo2_last_updated = 0;
+  activity_get_metric(ActivityMetricSpO2UpdatedTimeUTC, 1, &spo2_last_updated);
+  health_data->spo2_last_updated =
+      spo2_last_updated ? pbl_time_from_low32(spo2_last_updated, pbl_realtime()) : 0;
 }
 
 void health_data_update(HealthData *health_data) {

@@ -411,6 +411,8 @@ PBL_T_STATIC void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *cont
     if (high_confidence || (s_activity_state.spo2.num_high_confidence_samples == 0)) {
       s_activity_state.spo2.pending_percent = pct;
       s_activity_state.spo2.pending_quality = protobuf_log_hr_quality(confidence, false);
+      s_activity_state.spo2.latest_percent = pct;
+      s_activity_state.spo2.latest_time_utc = pbl_realtime();
     }
     if (high_confidence) {
       s_activity_state.spo2.num_high_confidence_samples++;

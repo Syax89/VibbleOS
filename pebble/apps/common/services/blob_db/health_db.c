@@ -233,6 +233,8 @@ bool health_db_get_typical_value(ActivityMetric metric, enum pbl_weekday day, in
     case ActivityMetricHeartRateZone1Minutes:
     case ActivityMetricHeartRateZone2Minutes:
     case ActivityMetricHeartRateZone3Minutes:
+    case ActivityMetricSpO2Percent:
+    case ActivityMetricSpO2UpdatedTimeUTC:
       PBL_LOG_WRN("Health DB doesn't know about typical metric %d", metric);
       return false;
   }

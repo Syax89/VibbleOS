@@ -542,6 +542,12 @@ typedef struct {
   uint8_t pending_percent;
   /** Pending quality on the 0-7 @c HeartRateQuality scale, 0 if none. */
   uint8_t pending_quality;
+
+  // Last accepted reading, kept for on-watch display. Not persisted.
+  /** Last saturation, in percent, 0 if none. */
+  ActivityScalarStore latest_percent;
+  /** UTC time of latest_percent, 0 if none. */
+  uint32_t latest_time_utc;
 } ActivitySpO2Support;
 
 /** @brief Activity service state. */
