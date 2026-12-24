@@ -6,6 +6,7 @@ config DISPLAY_SF32LB_LCDC
     default y
     depends on DT_HAS_SIFLI_SF32LB52_LCDC_ENABLED
     select CLK
+    select KERNEL_SYS_WORKQ
     select PANEL
     select PINCTRL
     select RESET
