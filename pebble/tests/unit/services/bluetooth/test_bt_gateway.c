@@ -217,7 +217,7 @@ PBL_TEST(bt_gateway, connected) {
   pbl_test_assert_eq(s_resp_count, 1);
   pbl_test_assert_eq(s_resp_handle, 7);
   pbl_test_assert_eq(s_resp_state, PBL_BT_RESPONSE_TIME_MIN);
-  pbl_test_assert_eq(s_resp_secs, 30);
+  pbl_test_assert_eq(s_resp_secs, 10);
 
   // The phone app's session first.
   pbl_test_assert_str_eq(s_log,

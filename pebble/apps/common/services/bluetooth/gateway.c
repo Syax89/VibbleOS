@@ -22,7 +22,7 @@
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
 //! How long the connection is kept fast for the clients to find their services.
-#define DISCOVERY_RESPONSE_TIME_SECS 30
+#define DISCOVERY_RESPONSE_TIME_SECS 10
 
 #if defined(CONFIG_PP_TRANSPORT_GATT)
 _Static_assert(PBL_PP_GATT_SERIAL_NUMBER_SIZE == MFG_SERIAL_NUMBER_SIZE);

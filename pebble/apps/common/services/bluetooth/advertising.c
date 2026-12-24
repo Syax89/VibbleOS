@@ -29,7 +29,7 @@ PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
 /* Longer than the 30 s recommended: time to install or open the phone app. */
 #define DISCOVERY_SHORT_S (5 * 60)
-#define RECONNECT_SHORT_S 30
+#define RECONNECT_SHORT_S 10
 
 /*
  * A phone that reconnects and drops over and over (e.g. supervision timeouts in bad RF

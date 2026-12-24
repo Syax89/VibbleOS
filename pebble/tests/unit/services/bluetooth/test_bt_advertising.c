@@ -188,7 +188,7 @@ PBL_TEST(bt_advertising, init_starts_the_engine) {
   // Discovery first, it takes precedence.
   pbl_test_assert_eq(s_config->num_advs, 2);
   pbl_test_assert(s_config->advs[1] != prv_discovery());
-  pbl_test_assert_eq(s_config->advs[1]->resume_short_secs, 30);
+  pbl_test_assert_eq(s_config->advs[1]->resume_short_secs, 10);
 #else
   pbl_test_assert_eq(s_config->num_advs, 1);
 #endif
@@ -215,7 +215,7 @@ PBL_TEST(bt_advertising, reconnectable) {
   bt_advertising_set_reconnectable(true);
 #ifdef CONFIG_SERVICE_BLUETOOTH_ADV_RECONNECT
   pbl_test_assert_ptr_eq(s_enabled_adv, s_config->advs[1]);
-  pbl_test_assert_eq(s_enabled_secs, 30);
+  pbl_test_assert_eq(s_enabled_secs, 10);
 #else
   pbl_test_assert(s_enabled_adv == nullptr);
 #endif
