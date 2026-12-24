@@ -750,6 +750,7 @@ static bool prv_lsm6dso_service_int1(enum int1_pass pass, bool *fifo_progress) {
   uint64_t int1_time_us;
   bool int1_timed;
   bool timed = false;
+  bool fifo_waiting = false;
   uint8_t *buf = nullptr;
 
   // The FIFO is left to the recovery waiting for a buffer
@@ -782,26 +783,28 @@ static bool prv_lsm6dso_service_int1(enum int1_pass pass, bool *fifo_progress) {
       if (samples > 0U) {
         buf = prv_alloc_buf();
         if (buf == nullptr) {
-          // The samples stay queued; the class tells when a buffer is free
-          return true;
-        }
-
-        if (!prv_lsm6dso_read_fifo(buf, samples)) {
-          pbl_sensor_buf_free(&s_dev->sensor, buf);
-          prv_rate_reset();
-          PBL_LOG_ERR("Failed to read samples");
-          return false;
-        }
-
-        // The interrupt fired as the level reached the watermark
-        timed = int1_timed && samples >= s_dev->state->num_samples;
-        if (timed) {
-          timestamp_us = int1_time_us + (uint64_t)(samples - s_dev->state->num_samples) *
-                                            s_dev->state->rate.interval_us;
+          // The samples stay queued; the class tells when a buffer is free. Still read
+          // WAKE_UP_SRC below so a wake gesture is not lost while buffers are full.
+          samples = 0U;
+          fifo_waiting = true;
         } else {
-          timestamp_us = prv_last_frame_time(queued - samples);
+          if (!prv_lsm6dso_read_fifo(buf, samples)) {
+            pbl_sensor_buf_free(&s_dev->sensor, buf);
+            prv_rate_reset();
+            PBL_LOG_ERR("Failed to read samples");
+            return false;
+          }
+
+          // The interrupt fired as the level reached the watermark
+          timed = int1_timed && samples >= s_dev->state->num_samples;
+          if (timed) {
+            timestamp_us = int1_time_us + (uint64_t)(samples - s_dev->state->num_samples) *
+                                              s_dev->state->rate.interval_us;
+          } else {
+            timestamp_us = prv_last_frame_time(queued - samples);
+          }
+          s_dev->state->last_fifo_read_tick = pbl_uptime_ticks();
         }
-        s_dev->state->last_fifo_read_tick = pbl_uptime_ticks();
       }
     }
   }
@@ -837,6 +840,10 @@ static bool prv_lsm6dso_service_int1(enum int1_pass pass, bool *fifo_progress) {
     if (!s_dev->state->wu_active) {
       prv_lsm6dso_dispatch_shake(wake_up_src, int1_timed ? int1_time_us : pbl_uptime_us());
     }
+    action_taken = true;
+  }
+  if (fifo_waiting) {
+    // A queued FIFO waiting for a buffer is not a stuck interrupt pad.
     action_taken = true;
   }
   s_dev->state->wu_active = shake;
@@ -1292,11 +1299,16 @@ static int prv_init(const struct pbl_sensor *sensor) {
 
   pbl_busy_wait_us(LSM6DSO_RESET_TIME_US);
 
+  uint8_t reset_tries = 0U;
   do {
     ret = prv_lsm6dso_read(LSM6DSO_CTRL3_C, &val, 1);
     if (!ret) {
       PBL_LOG_ERR("Could not read CTRL3_C register");
       return -EIO;
+    }
+    if (++reset_tries > 20U) {
+      PBL_LOG_ERR("Software reset did not clear");
+      return -ETIMEDOUT;
     }
   } while ((val & LSM6DSO_CTRL3_C_SW_RESET) != 0U);
 
