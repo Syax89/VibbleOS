@@ -25,6 +25,7 @@
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/menu_cell_layer.h>
+#include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -444,6 +445,9 @@ static void prv_settings_clear_history_window_push(NotificationsData *data) {
   actionable_dialog_set_click_config_provider(actionable_dialog, prv_dialog_click_config);
   actionable_dialog_set_action_bar_type(actionable_dialog, DialogActionBarConfirm, nullptr);
   Dialog *dialog = actionable_dialog_get_dialog(actionable_dialog);
+  // By touch only the confirm icon clears: a stray tap or a swipe must not
+  window_set_touch_tap_requires_action_bar(&dialog->window, true);
+  window_set_touch_blocked_swipes(&dialog->window, SwipeDirection_Left);
   dialog_set_text(dialog, pbl_i18n_get("Clear history?", data));
   TimelineResourceInfo timeline_res = {
     .res_id = TIMELINE_RESOURCE_GENERIC_QUESTION,

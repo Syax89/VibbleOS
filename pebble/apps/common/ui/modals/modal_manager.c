@@ -131,6 +131,11 @@ static bool prv_modal_touch_nav_top_tap_requires_action_bar(void *ctx) {
   return window && window->touch_tap_requires_action_bar;
 }
 
+static uint8_t prv_modal_touch_nav_top_blocked_swipes(void *ctx) {
+  Window *window = prv_get_visible_focused_window();
+  return window ? window->touch_blocked_swipes : 0;
+}
+
 static bool prv_modal_touch_nav_top_bridge_disabled(void *ctx) {
   Window *window = prv_get_visible_focused_window();
   // No focused modal window: keep the modal twin inert. The button path is
@@ -165,6 +170,7 @@ static const TouchNavOps s_modal_touch_nav_ops = {
   .top_overrides_back = prv_modal_touch_nav_top_overrides_back,
   .top_tap_requires_action_bar = prv_modal_touch_nav_top_tap_requires_action_bar,
   .top_bridge_disabled = prv_modal_touch_nav_top_bridge_disabled,
+  .top_blocked_swipes = prv_modal_touch_nav_top_blocked_swipes,
   .pop_top = prv_modal_touch_nav_pop_top,
   .emit_button = prv_modal_touch_nav_emit_button,
   .idle_refresh = prv_modal_touch_nav_idle_refresh,

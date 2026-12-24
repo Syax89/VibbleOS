@@ -114,6 +114,12 @@ bool sys_app_is_watchface(void) {
   return false;
 }
 
+static int s_click_count;
+
+void click_recognizer_handle_button_down(ClickRecognizer *recognizer) {
+  s_click_count++;
+}
+
 void click_manager_init(ClickManager *click_manager) {
 }
 void click_manager_clear(ClickManager *click_manager) {
@@ -368,4 +374,35 @@ PBL_TEST(modal_touch_nav, unfocusable_does_not_grab) {
   // ...and the dispatcher stays gated (no focused modal), so a gesture ticks nothing.
   prv_kernel_touchdown();
   pbl_test_assert_eq(state->counters.gated, 0);
+}
+
+static void prv_kernel_swipe_left(void) {
+  const TouchEvent events[] = {
+    {.type = TouchEvent_Touchdown, .x = 140, .y = 90},
+    {.type = TouchEvent_PositionUpdate, .x = 90, .y = 90},
+    {.type = TouchEvent_PositionUpdate, .x = 40, .y = 90},
+    {.type = TouchEvent_Liftoff},
+  };
+  for (unsigned i = 0; i < sizeof(events) / sizeof(events[0]); i++) {
+    touch_nav_dispatch(&events[i], modal_manager_get_touch_nav_state());
+    fake_rtc_increment_ticks(PBL_TICK_HZ / 50);
+  }
+}
+
+// The modal twin honours the swipes its focused window blocks.
+PBL_TEST(modal_touch_nav, blocked_swipe_presses_nothing) {
+  Window *window = prv_make_window();
+  WindowStack *stack = modal_manager_get_window_stack(ModalPriorityGeneric);
+  window_stack_push(stack, window, false);
+  modal_manager_event_loop_upkeep();
+  // A gesture during the transition would be dropped whatever the window blocks
+  animation_unschedule(stack->transition_context.animation);
+  s_click_count = 0;
+
+  prv_kernel_swipe_left();
+  pbl_test_assert_eq(s_click_count, 1);
+
+  window_set_touch_blocked_swipes(window, SwipeDirection_Left);
+  prv_kernel_swipe_left();
+  pbl_test_assert_eq(s_click_count, 1);
 }

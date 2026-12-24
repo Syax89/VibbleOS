@@ -14,11 +14,13 @@ These come first where they differ from the PebbleOS rules further down.
   comment. Do not put `#1234`, upstream issue or pull request links, or
   `@name` mentions in commits or pull requests; they notify people there.
   Write "upstream PR 1234".
-- Work on a branch from `vibble-integration`. Never push to `main` and never
-  force-push a shared branch.
-- Pull requests go to `Syax89/VibbleOS`, base `vibble-integration`. `gh` and
-  GitHub default to the upstream repository on a fork, so pass
-  `--repo Syax89/VibbleOS --base vibble-integration`.
+- `main` is the only branch of `Syax89/VibbleOS`. Work on a local branch, or on a
+  branch of your own fork, and never create branches there. Never push to `main`
+  or force-push it: changes reach it through the maintainer, after tests and a
+  review.
+- Pull requests go to `Syax89/VibbleOS`, base `main`. `gh` and GitHub default to
+  the upstream repository on a fork, so pass
+  `--repo Syax89/VibbleOS --base main`.
 - Open a pull request, publish a release or change repository settings or
   GitHub Actions only when the person you work for asks.
 - The repository is public: no names, emails, tokens, serial numbers, Bluetooth
@@ -27,6 +29,9 @@ These come first where they differ from the PebbleOS rules further down.
 - Do not report something as working because it compiles. Say which of these
   you did: built, unit tests, emulator, real watch.
 - When a change lands, add it to `docs/vibbleos/features.md`.
+- Every new feature gets a UX review before it lands: can the wearer find it
+  and use it, and how? Write the steps under "How to use new features" in that
+  file, and say what the review was based on (code, emulator or watch).
 
 ## Set up, build, run
 
@@ -103,7 +108,7 @@ it was. Never flash, erase or image a real watch without being asked.
 3. Run the unit tests that cover it, and add one where feasible.
 4. Format with the pinned `clang-format`; new files need the SPDX header
    (`docs/development/conventions.md`).
-5. Branch from `vibble-integration` as `vibble-<topic>`.
+5. Start a `vibble-<topic>` branch from `main`, locally or on your own fork.
 6. Commit as `area: short description` (at most 100 characters) with
    `Assisted-by: LLM`. A commit that lands an upstream proposal is titled
    `vibble: merge upstream PR 1234 (<its title>)` and keeps the original

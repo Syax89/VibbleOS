@@ -79,6 +79,7 @@ typedef struct TouchNavWidgetOps {
   //! A tap completed on the widget. NULL means the widget has no tap action and the tap is dropped.
   void (*tap)(void *w, GPoint point_on_screen);
   //! A horizontal swipe completed. Called only for SwipeDirection_Left / SwipeDirection_Right.
+  //! NULL means the widget has no swipe action and the swipe is dropped.
   void (*swipe)(void *w, SwipeDirection dir);
 } TouchNavWidgetOps;
 
@@ -119,6 +120,8 @@ typedef struct TouchNavOps {
   bool (*top_tap_requires_action_bar)(void *ctx);
   //! @return true if the top window has the touch bridge disabled.
   bool (*top_bridge_disabled)(void *ctx);
+  //! @return the SwipeDirection bits the top window does not turn into buttons.
+  uint8_t (*top_blocked_swipes)(void *ctx);
   //! Pop the top window (BACK on a window without a back handler).
   void (*pop_top)(void *ctx);
   //! Synthesize a button down+up pair for \a button on the task's click manager.
@@ -226,7 +229,7 @@ void touch_nav_set_action_bar(TouchNavState *state, const GRect *frame, uint8_t 
 //! outside the frame, or an absent snapshot all fall back to \ref BUTTON_ID_SELECT -- unless
 //! \a require_icon_zone is set (the top window's touch_tap_requires_action_bar exception), in which
 //! case every fallback returns NUM_BUTTONS so no button is synthesized. Swipes are not zoned; only
-//! taps consult this.
+//! taps consult this (\ref TouchNavOps top_blocked_swipes filters swipes).
 ButtonId touch_nav_action_bar_zone_button(const TouchNavActionBar *bar, GPoint point,
                                           bool require_icon_zone);
 

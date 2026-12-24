@@ -5,10 +5,13 @@ of each are in [the feature list](docs/vibbleos/features.md).
 
 ## Unreleased
 
-On `vibble-integration`; not tried on a real watch.
+On `main`; not tried on a real watch.
 
 ### Added
 
+- Sunset to sunrise dark mode (upstream PR 2923).
+- Apps can set the microphone gain; higher default on Time 2
+  (upstream PR 3484).
 - Button lock with unlock combo, Quick Launch actions and auto-lock
   (upstream PR 1838).
 - Blood oxygen readings for apps (upstream PR 2200).
@@ -21,7 +24,7 @@ On `vibble-integration`; not tried on a real watch.
 
 ### Changed
 
-- Notifications auto-dismiss in Quiet Time by default (upstream PR 2989).
+- Auto-dismiss of notifications in Quiet Time, off by default here (upstream PR 2989).
 - Call audio route menu on touch watches; hands-free calls and iOS Call Back
   are off in the standard builds (upstream PR 3429).
 - The music clock follows the notification status bar style (upstream PR 3193).
@@ -31,6 +34,9 @@ On `vibble-integration`; not tried on a real watch.
 
 ### Fixed
 
+- 42 emoji that showed as boxes (upstream PR 3412).
+- Last notification page with only the time on round screens
+  (upstream PR 3486).
 - Smart alarm scheduling and state transitions (upstream PR 3112).
 - Restart when notifications arrive with the app list open (upstream PR 3488).
 

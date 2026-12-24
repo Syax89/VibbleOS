@@ -249,6 +249,13 @@ void window_set_touch_tap_requires_action_bar(Window *window, bool requires_acti
   window->touch_tap_requires_action_bar = requires_action_bar;
 }
 
+void window_set_touch_blocked_swipes(Window *window, uint8_t swipe_directions) {
+  if (!window) {
+    return;
+  }
+  window->touch_blocked_swipes = swipe_directions;
+}
+
 static ClickManager *prv_get_current_click_manager(void) {
   return window_manager_get_window_click_manager(window_manager_get_top_window());
 }

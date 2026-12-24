@@ -1,5 +1,5 @@
 <!--
-Base repository must be Syax89/VibbleOS, branch vibble-integration.
+Base repository must be Syax89/VibbleOS, branch main.
 Write "upstream PR 1234": no "#1234", upstream links or @mentions, they notify people there.
 No personal data, tokens, serial numbers or unredacted logs: this repository is public.
 -->
@@ -7,6 +7,11 @@ No personal data, tokens, serial numbers or unredacted logs: this repository is 
 ## What changes
 
 <!-- What the person wearing the watch notices, or "internal only". -->
+
+## How to use it
+
+<!-- New features only: where it is, the steps, on or off by default.
+     It gets a UX review and goes into docs/vibbleos/features.md. -->
 
 ## Source
 

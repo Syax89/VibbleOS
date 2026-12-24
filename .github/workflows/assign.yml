@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   assign:
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ github.repository == 'coredevices/PebbleOS' && !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout

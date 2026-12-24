@@ -6,18 +6,17 @@ what was tested.
 
 ## The flow
 
-1. Fork [Syax89/VibbleOS](https://github.com/Syax89/VibbleOS) and branch from
-   `vibble-integration`, where VibbleOS changes land. Name the branch
+1. Fork [Syax89/VibbleOS](https://github.com/Syax89/VibbleOS) and in your fork
+   branch from `main`, the only branch of VibbleOS. Name yours
    `vibble-<topic>`, e.g. `vibble-gentle-wake`.
 2. Let your agent read [`AGENTS.md`](AGENTS.md), then describe what you want.
    Keep one feature or fix per pull request.
 3. Run the checks you can and write down the results.
-4. Open the pull request **against `Syax89/VibbleOS`, branch
-   `vibble-integration`**. GitHub preselects the original PebbleOS repository
-   as the base of a fork: change it.
+4. Open the pull request **against `Syax89/VibbleOS`, branch `main`**. GitHub
+   preselects the original PebbleOS repository as the base of a fork: change it.
+   It is merged only after tests and a review.
 
-Issues are disabled on this repository, so a pull request is also the place to
-propose an idea or report a problem.
+To propose an idea or report a problem, open an issue on `Syax89/VibbleOS`.
 
 ## Declare your testing
 

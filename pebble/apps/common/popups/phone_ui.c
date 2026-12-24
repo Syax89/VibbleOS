@@ -28,6 +28,7 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
@@ -242,9 +243,6 @@ static void prv_window_pop_with_delay(uint32_t delay_ms);
 static void prv_action_bar_setup(PhoneCallActions actions);
 
 static void prv_set_answer_window(void) {
-#ifdef CONFIG_TOUCH
-  window_set_touch_bridge_disabled(&s_phone_ui_data->window, true);
-#endif
   modal_window_push(&s_phone_ui_data->window, ModalPriorityPhone, false /* don't animate */);
 }
 
@@ -1085,6 +1083,10 @@ static void prv_phone_ui_init(void) {
                                                          .unload = prv_handle_window_unload,
                                                        });
   window_set_overrides_back_button(window, true);
+  // A stray touch must not answer or hang up: only a tap on a visible icon acts, and no swipe does
+  window_set_touch_tap_requires_action_bar(window, true);
+  window_set_touch_blocked_swipes(window, SwipeDirection_Up | SwipeDirection_Down |
+                                              SwipeDirection_Left | SwipeDirection_Right);
   s_phone_ui_data->bg_color.left = DEFAULT_COLOR;
   s_phone_ui_data->bg_color.right = DEFAULT_COLOR;
   s_phone_ui_data->bg_color.boundary = 0;
@@ -1257,6 +1259,10 @@ void phone_ui_handle_missed_call(void) {
   prv_set_icon_resource(TIMELINE_RESOURCE_DISMISSED_PHONE_CALL);
 
   prv_action_bar_setup(PhoneCallActions_None);
+
+  // Nothing is left to answer: a right swipe dismisses the notice, as Back does
+  window_set_touch_blocked_swipes(&s_phone_ui_data->window,
+                                  SwipeDirection_Up | SwipeDirection_Down | SwipeDirection_Left);
 
   prv_window_pop_with_delay(MISSED_CALL_DELAY_MS);
 }

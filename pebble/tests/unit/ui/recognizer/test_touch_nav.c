@@ -70,6 +70,7 @@ typedef struct FakeOps {
   bool overrides_back;
   bool bridge_disabled;         // the top window opted out (window_set_touch_bridge_disabled)
   bool tap_requires_action_bar; // the top window only accepts taps on action-bar icon zones
+  uint8_t blocked_swipes;       // SwipeDirection bits the top window turns into no button
   bool app_has_raw_subscriber;  // the app installed its own raw touch subscriber
   int pop_count;
   int idle_refresh_count;
@@ -93,6 +94,9 @@ static bool prv_top_bridge_disabled(void *ctx) {
 }
 static bool prv_top_tap_requires_action_bar(void *ctx) {
   return ((FakeOps *)ctx)->tap_requires_action_bar;
+}
+static uint8_t prv_top_blocked_swipes(void *ctx) {
+  return ((FakeOps *)ctx)->blocked_swipes;
 }
 static void prv_pop_top(void *ctx) {
   ((FakeOps *)ctx)->pop_count++;
@@ -154,6 +158,7 @@ PBL_TEST_SETUP(touch_nav) {
     .top_overrides_back = prv_top_overrides_back,
     .top_tap_requires_action_bar = prv_top_tap_requires_action_bar,
     .top_bridge_disabled = prv_top_bridge_disabled,
+    .top_blocked_swipes = prv_top_blocked_swipes,
     .pop_top = prv_pop_top,
     .emit_button = prv_emit_button,
     .idle_refresh = prv_idle_refresh,
@@ -1297,4 +1302,70 @@ PBL_TEST(touch_nav, widget_touchdown_op) {
   pbl_test_assert_eq(s_widget.pan_snap_calls, 1);
 
   touch_nav_registry_remove(&s_state, TouchNavWidgetType_Menu, &node2);
+}
+
+// A window blocking a swipe direction gets no button from it, while the other directions and taps
+// keep their mapping.
+PBL_TEST(touch_nav, blocked_left_swipe_emits_nothing) {
+  s_fake.blocked_swipes = SwipeDirection_Left;
+  prv_swipe(90, 90, 20, 90);
+  pbl_test_assert_eq(s_fake.emit_count, 0);
+  pbl_test_assert_eq(s_state.counters.dropped, 1);
+
+  prv_swipe(20, 90, 90, 90);
+  pbl_test_assert_eq(s_fake.pop_count, 1);
+  prv_swipe(50, 90, 50, 20);
+  pbl_test_assert_eq(s_fake.last_emit, BUTTON_ID_DOWN);
+  prv_tap(50, 90);
+  pbl_test_assert_eq(s_fake.last_emit, BUTTON_ID_SELECT);
+  pbl_test_assert_eq(s_fake.emit_count, 2);
+}
+
+PBL_TEST(touch_nav, all_swipes_blocked_neither_emit_nor_pop) {
+  s_fake.blocked_swipes =
+      SwipeDirection_Up | SwipeDirection_Down | SwipeDirection_Left | SwipeDirection_Right;
+  prv_swipe(50, 90, 50, 20);
+  prv_swipe(50, 20, 50, 90);
+  prv_swipe(90, 90, 20, 90);
+  // Neither the pop of a window without a BACK handler nor the click of one with it
+  prv_swipe(20, 90, 90, 90);
+  s_fake.overrides_back = true;
+  prv_swipe(20, 90, 90, 90);
+  pbl_test_assert_eq(s_fake.emit_count, 0);
+  pbl_test_assert_eq(s_fake.pop_count, 0);
+}
+
+// A widget with a tap action only (the call audio button) drops swipes.
+static int s_tap_only_count;
+
+static void prv_tap_only_tap(void *widget, GPoint point) {
+  s_tap_only_count++;
+}
+
+static bool prv_tap_only_can_start(void *widget) {
+  return false;
+}
+
+PBL_TEST(touch_nav, widget_without_swipe_op_drops_swipes) {
+  static const TouchNavWidgetOps s_tap_only_ops = {
+    .can_start = prv_tap_only_can_start,
+    .tap = prv_tap_only_tap,
+  };
+  static TouchNavWidgetNode node;
+  node = (TouchNavWidgetNode){};
+  s_tap_only_count = 0;
+  s_active_layer = &s_child_layer;
+  touch_nav_registry_add(&s_state, TouchNavWidgetType_Swap, &node, &s_child_layer, &s_tap_only_ops,
+                         &node);
+
+  prv_swipe(90, 90, 20, 90);
+  prv_swipe(20, 90, 90, 90);
+  pbl_test_assert_eq(s_tap_only_count, 0);
+  pbl_test_assert_eq(s_fake.emit_count, 0);
+  pbl_test_assert_eq(s_fake.pop_count, 0);
+
+  prv_tap(50, 90);
+  pbl_test_assert_eq(s_tap_only_count, 1);
+
+  touch_nav_registry_remove(&s_state, TouchNavWidgetType_Swap, &node);
 }
