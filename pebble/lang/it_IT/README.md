@@ -8,6 +8,11 @@ the catalog does not translate is shown in English.
 (`it_IT/tintin.po` at `69509b7e8`, Apache-2.0). VibbleOS strings and wording
 override it.
 
+The pack declares the locale `it_CH`, not `it_IT`. The Pebble phone app
+replaces an installed pack with the published one of the same locale when their
+versions differ, which would drop the VibbleOS strings; no `it_CH` pack is
+published. Watchfaces that look for exactly `it_IT` will not see it as Italian.
+
 Build the pack:
 
 ```sh
