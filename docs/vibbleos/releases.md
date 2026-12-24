@@ -6,8 +6,9 @@ VibbleOS has its own release number, separate from PebbleOS, in three parts:
 1.0.0, 1.0.1, 1.1.0, 2.0.0 and so on. The number to look at is the *Firmware*
 line in *Settings > System > Information*: `VibbleOS 1.0.0`.
 
-**No release is published yet.** 1.0.0 is in preparation: it waits for a try on a
-real watch.
+The first release is **[VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0)**,
+published on 24 December 2026 as an experimental pre-release. See its
+[release notes](release-notes.md).
 
 The *Recovery* line and the phone app may show the technical number instead,
 which is the git tag `vX.Y.Z-vibbleN.M.P`, for example `v5.0.0-vibble1.0.0`:
@@ -46,8 +47,8 @@ So that the app does not put the official firmware back, leave automatic
 firmware updates off and turn on *Disable FW update notifications* in its watch
 settings.
 
-These steps were read in the app's source code and have not been tried with a
-VibbleOS release.
+These steps were read in the app's source code and have not been confirmed with
+the published 1.0.0 files.
 
 ## Making a release
 
@@ -55,7 +56,7 @@ Only the maintainer does this: pushing the tag publishes the release.
 
 1. Merge into `main` and wait for its checks to pass.
 2. Try that exact code on a watch, including the way back to the official
-   firmware. This has not been done for 1.0.0.
+   firmware. For 1.0.0 the code was tried on a Time 2; the way back was not.
 3. Pick the numbers, then create an annotated tag on a commit of `main` and push
    it:
 

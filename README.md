@@ -10,8 +10,11 @@ in Health.
 It is not affiliated with or endorsed by Core Devices.
 [Apache-2.0 license](LICENSE).
 
-**Version 1.0.0 is in preparation and is not released yet.** It has not been
-tried on a watch.
+**[VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0)** is out, as an experimental pre-release. A build of
+the same code was tried on a Pebble Time 2 and reported to work; features were
+not checked one by one, and going back to the official firmware has not been
+tried. Known limit: with *Shake to Close* on, the wrist movement that lights the
+screen can also close a notification.
 
 > [!WARNING]
 > Firmware can leave a watch unable to start. Read the

@@ -3,11 +3,14 @@
 Changes VibbleOS adds on top of PebbleOS, newest first. Authors and test status
 of each are in [the feature list](docs/vibbleos/features.md).
 
-## 1.0.0 (not released yet)
+## 1.0.0 (24 December 2026)
 
-Planned tag `v5.0.0-vibble1.0.0`. A first install on a Pebble Time 2
-(`v4.48.0-1593-g035f5c192`) was reported to work; features were not checked one
-by one on the watch.
+[Experimental pre-release](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0), tag
+`v5.0.0-vibble1.0.0`. A build of the same code was tried on a Pebble Time 2 and
+reported to work; features were not checked one by one on the watch.
+
+Known limit: the wrist movement that lights the screen can also close a
+notification when *Shake to Close* is on.
 
 ### Added
 
@@ -19,7 +22,6 @@ by one on the watch.
 - Blood oxygen on the watch: the last reading on a Health app card of its own, shown while SpO2 is on.
   Measuring stays off by default, and no real reading has been seen yet.
 - Shake to close, off by default: two wrist shakes close a notification pop-up.
-  Not tried on a wrist.
 - Watchface Saver settings and API (SDK revision 126), off by default. Groundwork
   for developers: no watchface is known to use it, and no saving was measured
   (upstream report 663).

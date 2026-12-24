@@ -5,9 +5,9 @@ with Core Devices, and Core Devices does not support it.
 
 ## Supported versions
 
-Only the latest `main` and, once there is one, the latest VibbleOS release get
-fixes. This is experimental firmware maintained on a best effort basis: no
-response time is promised.
+Only the latest `main` and the latest VibbleOS release get fixes. This is
+experimental firmware maintained on a best effort basis: no response time is
+promised.
 
 ## Reporting a vulnerability
 

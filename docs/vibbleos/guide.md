@@ -8,6 +8,10 @@ feature was tested, and whether it is on by default, is in the
 The entries below come from reading the code. None of these flows was tried in
 the emulator or on a watch, except where an entry says so.
 
+A build of the [1.0.0](release-notes.md) code was later tried on a Pebble Time 2
+and reported to work, without checking features one by one: the "not tried on a
+watch" notes below still apply, except where an entry says otherwise.
+
 ## Sunset to sunrise dark mode
 
 - Where: *Settings > Themes > Dark Mode > Sunset to Sunrise*, on watches with a
@@ -178,13 +182,16 @@ is a change: before, the sensor ran for every manual workout.
 - What the wearer sees: the pop-up closes, as with Back. The notification is not
   dismissed on the phone and stays in *Notifications*. Calls, alarms and the
   actions menu are not affected.
-- Shakes in the first 1.5 seconds after a notification shows are ignored, so
-  that raising the wrist to read it does not close it. *Settings > System >
-  Debugging > Motion Sensitivity* changes how hard the shake must be.
+- **Known limit in 1.0.0:** the wrist movement that lights the screen can also
+  close the pop-up. If that happens, leave the option off. A fix is planned for
+  1.0.1.
+- Shakes in the first 1.5 seconds after a notification shows are ignored, to
+  limit accidental closing. *Settings > System > Debugging > Motion Sensitivity*
+  changes how hard the shake must be.
 - Walking, running or a gesture may close a pop-up by mistake. The notification
   is not lost; turn the option off if this happens.
-- Usability check: tests and emulator. **It still has to be tried on a wrist**,
-  including how hard the shake must be.
+- Usability check: tests and emulator, then a try on a Pebble Time 2, which
+  found the limit above. How hard the shake must be is not confirmed.
 
 ## Gentle wake
 
@@ -479,7 +486,8 @@ The pack starts from the community translation in
 - Where: the *Firmware* line in *Settings > System > Information* reads
   `VibbleOS 1.0.0` on a release build tagged for that number. A build you make
   without a release tag shows its technical version instead.
-- 1.0.0 is in preparation and not released yet.
+- [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0) was released on
+  24 December 2026, as an experimental pre-release.
 - **Updates are manual.** The watch does not update itself from VibbleOS: you
   download the `.pbz` file and open it with the Pebble app. See
   [Releases and updates](releases.md).

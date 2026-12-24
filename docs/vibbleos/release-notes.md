@@ -4,9 +4,9 @@ orphan: true
 
 # VibbleOS 1.0.0: first release
 
-> **Draft, not published.** Planned tag: `v5.0.0-vibble1.0.0`. Before
-> publishing: try the build on a watch, check this text against the tagged
-> commit, update the test result, and remove this block.
+Released on 24 December 2026 as an experimental pre-release, tag
+`v5.0.0-vibble1.0.0`:
+**[download VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0)**.
 
 **Experimental firmware, for the Pebble Time 2 only.** A bad firmware can leave a
 watch unable to start. Install it only if you can do without the watch for a
@@ -31,7 +31,8 @@ VibbleOS adds, among other things:
 - **Privacy Lock**, off by default: no notification pop-ups while the watch is
   locked. **It is not security:** there is no PIN, a restart unlocks, and calls
   and alarms still show.
-- **Shake to close**, off by default: two wrist shakes close a notification.
+- **Shake to close**, off by default: two wrist shakes close a notification. See
+  the [known limit](#known-limit).
 - **Blood oxygen:** the last reading on its own card in the Health app, listed
   only while *SpO2* is on. Measuring is off by default.
 - **Screen:** dark mode from sunset to sunrise, bigger emoji at the largest text
@@ -72,11 +73,18 @@ Not included: phone calls on the watch and the *Call* app, which are
 experimental, and the trials on deeper power saving (clock, deep sleep, power
 rails and watchdog).
 
-## Not tried on a watch
+## Known limit
 
-An earlier build was installed on one Pebble Time 2 and reported to work in
-general use. **This release was not tried on a watch**, and no feature has been
-checked one by one there. In particular:
+**Shake to close and the screen light.** The wrist movement that lights the
+screen can also close the notification, before you have read it. If that happens,
+leave *Shake to Close* off (it is off by default). A fix is planned for 1.0.1.
+
+## Tried and not tried
+
+Before the release, a build of the same watch code was installed on one Pebble
+Time 2 and reported to work. Features were not checked one by one, and the
+published files, rebuilt by GitHub, have not been installed on a watch. Not
+confirmed on a watch:
 
 - the charge limit on a real charger;
 - the compass, dictation with a real microphone and vibration strength;
@@ -84,7 +92,6 @@ checked one by one there. In particular:
   errors;
 - skipping an alarm and heart rate in workouts;
 - Privacy Lock with calls, alarms and Auto-Lock;
-- shake to close on a wrist;
 - blood oxygen with a real reading, which has never been seen;
 - any effect or saving of *Watchface Saver*;
 - installing and using the Italian pack from the phone;
@@ -94,8 +101,8 @@ checked one by one there. In particular:
   firmware.
 
 Automated tests: 699 of 699 passed on the computer at `53195dd10`, the code of
-the candidate build. A dry run built both firmware slots, the merged `.pbz` file
-and the Italian pack; nothing was published.
+the build tried on the watch. For the release, GitHub ran the unit tests, built
+both firmware slots and the Italian pack, and published the files.
 
 ## Install
 
@@ -103,7 +110,7 @@ and the Italian pack; nothing was published.
    `normal_obelix_pvt_v4.48.3.pbz` from the
    [PebbleOS releases](https://github.com/coredevices/PebbleOS/releases).
 2. Download `VibbleOS-1.0.0-time2.pbz` from the
-   [VibbleOS releases](https://github.com/Syax89/VibbleOS/releases).
+   [VibbleOS 1.0.0 release](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0).
 3. Update the Pebble app (2.0 or newer) and charge the watch and the phone.
 4. In the Pebble app turn on *Settings > Show debug options*, then in *Devices*
    tap your watch, *Firmware Update Debug > Sideload FW*, and choose the VibbleOS
@@ -148,7 +155,9 @@ l'orologio inutilizzabile: installalo solo se puoi farne a meno per un po'.
   tasti*): a orologio bloccato le notifiche non compaiono. **Non è sicurezza:**
   non c'è un PIN, il riavvio sblocca, chiamate e sveglie compaiono.
 - **Scuoti per chiudere** (spento di serie, in *Impostazioni > Notifiche*): due
-  scosse del polso chiudono la notifica. Da provare al polso.
+  scosse del polso chiudono la notifica.
+- **Limite noto:** il giro del polso che accende lo schermo può chiudere anche la
+  notifica. Se succede, lascia spento *Scuoti per chiudere*.
 - **Ossigeno:** l'app Salute mostra l'ultima lettura in una scheda propria. La
   scheda c'è solo con *SpO2* acceso (*Impostazioni > Salute*, dopo *Monitora
   salute*), spento di serie. Una lettura vera non è mai stata vista.
@@ -159,12 +168,14 @@ l'orologio inutilizzabile: installalo solo se puoi farne a meno per un po'.
   in *Impostazioni > Salute* attivi *Monitora salute* e poi *FC ❤ durante
   attività* (senza il pacchetto italiano: *Settings > Health > Health Tracking*
   e *HR During Activity*).
-- **Non provato:** questa versione non è stata provata su un orologio. Nemmeno
-  il ritorno al firmware ufficiale.
+- **Provata:** prima del rilascio, una compilazione dello stesso codice è stata
+  installata su un Time 2 e funziona; le funzioni non sono state controllate una
+  per una. I file pubblicati, ricompilati da GitHub, non sono stati messi su un
+  orologio. Il ritorno al firmware ufficiale non è stato provato.
 - **Aggiornare:** a mano. Scarichi il `.pbz` della nuova versione e lo apri con
   l'app Pebble: l'orologio non si aggiorna da solo.
 - **Installare:** scarica prima il file ufficiale 4.48.3, poi quello di
-  VibbleOS. Nell'app Pebble usa *Sideload FW*
+  [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0). Nell'app Pebble usa *Sideload FW*
   ([guida](https://github.com/Syax89/VibbleOS/blob/main/docs/vibbleos/install.md),
   in inglese).
 - **Tornare indietro:** stessi passi, con il file ufficiale. Se dopo il riavvio

@@ -16,11 +16,10 @@ says how to use it.
   it on; *Experimental* and *Not in the standard firmware* need a special build.
 - **Tried:** *Tests* are automated tests on a computer, *Emulator* is the
   simulated watch. Code review is noted below the lists.
-- **On a real watch,** no feature has been checked one by one. A general first
-  use of `v4.48.0-1593-g035f5c192` on a Pebble Time 2 was reported to work; the
-  clearer texts, the charge limit, skipping an alarm, the Italian pack, Privacy
-  Lock, blood oxygen on the watch, shake to close, the driver fixes and the other
-  later changes came after that build.
+- **On a real watch,** no feature has been checked one by one. A build of the
+  1.0.0 code was reported to work on a Pebble Time 2; only *Shake to close* has a
+  recorded finding there. The *Tried* column lists *watch* only where a feature
+  was singled out.
 
 ### Notifications and messages
 
@@ -33,7 +32,7 @@ says how to use it.
 | [Dictation keeps the last word](guide.md#more-fixes): records 0.3 s after you stop | Dictation | On | Tests | Never tried with a real microphone |
 | [Missing emoji](guide.md#missing-emoji): 42 emoji no longer show as boxes | Message text | On | Tests | Rendering not checked on a screen |
 | [No lone timestamp](guide.md#no-lone-timestamp-on-round-cards) on a last page | Round watches only, not Time 2 | On | Tests | Not checked on round hardware |
-| [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator | Never tried on a wrist, where walking or gestures may close it |
+| [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator, watch (Time 2) | In 1.0.0 the wrist movement that lights the screen can also close it; walking or gestures may too |
 
 ### Calls
 
@@ -109,7 +108,7 @@ says how to use it.
 | [Tall menu items are drawn](guide.md#more-fixes) | Menus in apps | On | Tests | Not seen on a screen |
 | [Minute history](guide.md#more-fixes) from the middle of a minute | Health data for apps | On | Tests | None recorded |
 | [Vibration strength for apps](guide.md#more-fixes) | SDK | On | Build | Never tried on a watch |
-| [VibbleOS version number](guide.md#version-number-and-updates), and [manual updates](releases.md) | *Settings > System > Information* | On in release builds | Tests; emulator with the earlier two part number | Update from a phone never tried; no release published |
+| [VibbleOS version number](guide.md#version-number-and-updates), and [manual updates](releases.md) | *Settings > System > Information* | On in release builds | Tests; emulator with the earlier two part number | Update from a phone not confirmed |
 | [Watchface Saver API](guide.md#watchface-saver): apps can tell when the saver is active | SDK revision 126 | On for apps; the settings are Off | Tests | No watchface known to use it |
 | [Bluetooth accessories for apps](../sdk/ble_central.md), such as heart rate straps | SDK | Not in the standard firmware | Tests | Needs `CONFIG_BT_CENTRAL`, which no board sets |
 
@@ -129,7 +128,7 @@ says how to use it.
 | [Rust driver classes](../samples/rust/index.md) | Rust code | Not in the standard firmware | Tests and build for the C parts | Rust part not built |
 | RAM error check on PAC55xx | Another development board | Not on Time 2 | Not built | None recorded |
 | [`pblprog-sifli` programmer documentation](../programmers/pblprog_sifli.md) | Documentation | Not firmware | Site not built | None recorded |
-| Experimental release for Pebble Time 2 | `.github/workflows/vibbleos-release.yml` | Runs only on a `v*-vibble*` tag | Never run on GitHub; dry run on a computer | No release is published |
+| Experimental release for Pebble Time 2 | `.github/workflows/vibbleos-release.yml` | Runs only on a `v*-vibble*` tag | Run on GitHub for 1.0.0 | The published files have not been installed on a watch |
 
 The firmware is in English; the optional Italian pack translates it. Related pages:
 [install and go back](install.md), [battery and power saving](battery.md),
@@ -276,6 +275,12 @@ PebbleOS.
   the display driver sample did not link (fixed afterwards in `52122b5c3`, one
   build setting that leaves the Time 2 firmware unchanged) and two macOS native
   builds did not start. Nothing tried on a watch.
+- Release [1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0), 24 December
+  2026: a build of `53195dd10` was tried on a Pebble Time 2 and reported to work,
+  without a feature by feature check; the wrist movement that lights the screen
+  was found to also close a notification with *Shake to Close* on. The release
+  workflow then passed on GitHub at `8495c4700` and published the files, which
+  have not been installed on a watch.
 - First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
   Pebble Time 2 and reported to work without problems in a first use. Features
   were not checked one by one, so their status stays as listed. Calls, touch,

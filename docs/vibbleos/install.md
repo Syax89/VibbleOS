@@ -7,16 +7,19 @@ VibbleOS is tried only on the **Pebble Time 2** (board `obelix_pvt`). If the
 phone app says the board does not match, stop: the file is not for your watch.
 
 One first install on a real Time 2 (`v4.48.0-1593-g035f5c192`) was reported to
-work in general use. Features were not checked one by one, and **going back to
-the official firmware has not been tried yet**.
+work in general use, and so was, later, a build of the 1.0.0 code. Features were
+not checked one by one, and **going back to the official firmware has not been
+tried yet**.
 
 ## Get the two files
 
-No VibbleOS release is published yet (1.0.0 is in preparation), so you build the
-file yourself. A build made without a release tag shows its technical version on
-the watch, not `VibbleOS 1.0.0`.
+**VibbleOS.** Download `VibbleOS-1.0.0-time2.pbz` from the
+[VibbleOS 1.0.0 release](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0). For Italian,
+also take `VibbleOS-1.0.0-italiano.pbl`
+([how to use it](releases.md#updating-a-watch)).
 
-**VibbleOS.** Set up the tools as in
+To build the firmware yourself instead: a build made without a release tag shows
+its technical version on the watch, not `VibbleOS 1.0.0`. Set up the tools as in
 [Getting started](../getting_started/index.md), but clone VibbleOS:
 `git clone --recurse-submodules https://github.com/Syax89/VibbleOS`. The watch
 has two firmware slots, so build both and merge them:
@@ -36,7 +39,7 @@ python3 pebble/tools/merge_pbz.py \
   --output build/normal_obelix_pvt.pbz
 ```
 
-The file to install is `build/normal_obelix_pvt.pbz`. Use a clean `build`
+The file you built is `build/normal_obelix_pvt.pbz`. Use a clean `build`
 folder, so that each pattern matches one file.
 
 **The official firmware, to go back.** From the
@@ -61,9 +64,9 @@ VibbleOS. Whether the app does offer it has not been checked.
 
 ## Update VibbleOS
 
-The watch does not update itself from VibbleOS. Once releases are published,
-download the newer `.pbz` file and open it with the Pebble app:
-[Releases and updates](releases.md). This path has not been tried.
+The watch does not update itself from VibbleOS. For a later release, download its
+`.pbz` file and open it with the Pebble app:
+[Releases and updates](releases.md). This path has not been confirmed yet.
 
 ## Go back to the official firmware
 
@@ -94,5 +97,5 @@ These steps come from the official help pages on
 [recovery mode](https://help.repebble.com/en/articles/14489518-recovery-sos-mode)
 and
 [restarting and resetting](https://help.repebble.com/en/articles/15403048-restarting-resetting-your-watch).
-They have not been tried with VibbleOS. The package built above does not include
-the bootloader or the recovery firmware.
+They have not been tried with VibbleOS. Neither the released file nor a build made
+as above includes the bootloader or the recovery firmware.
