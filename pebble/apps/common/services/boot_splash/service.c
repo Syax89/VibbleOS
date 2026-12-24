@@ -8,7 +8,12 @@
 
 #ifndef CONFIG_BOOT_LEGACY
 
+#if defined(CONFIG_BOARD_OBELIX) && defined(CONFIG_SERVICE_SERVICES_NORMAL)
+// VibbleOS "Ritmo" mark. Recovery and manufacturing firmware keep the stock logo.
+#include "ritmo.xbm"
+#else
 #include "splash.xbm"
+#endif
 
 #include <string.h>
 
