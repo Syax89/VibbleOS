@@ -86,6 +86,14 @@ by one on the watch.
 - A flag emoji no longer leaves a piece of the next word, or a second flag, at
   a line end.
 - Compass: the measurement is no longer read before it is ready.
+- Heart rate and blood oxygen sensor: measurements end on time, and the sensor
+  recovers after an unexpected reset.
+- Backlight, compass, touch and light sensor: a driver error no longer leaves
+  the watch with a wrong idea of their state.
+- Bluetooth asks again later when the phone does not grant the slow, power
+  saving connection.
+- Battery: the discharge current limit is written again after an interrupted
+  write, and standby is decided on the up to date battery state.
 - Battery gauge timing keeps fractions of a second, and two usage statistics
   (Bluetooth intervals, once-a-second watchfaces) are counted correctly.
 - Dark theme legibility of the factory reset, notification group header and
