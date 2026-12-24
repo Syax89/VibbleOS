@@ -15,7 +15,8 @@ typedef enum QuickLaunchMenuCategory {
 
 //! @param button The button whose binding is being edited.
 //! @param is_tap Whether the binding is for a tap rather than a hold.
+//! @param is_touch_hold Whether the binding is the watchface touch hold gesture.
 //! @param category Which kind of target the menu lists.
 //! @param parent The category menu to unwind along with this one on selection.
-void quick_launch_app_menu_window_push(ButtonId button, bool is_tap,
+void quick_launch_app_menu_window_push(ButtonId button, bool is_tap, bool is_touch_hold,
                                        QuickLaunchMenuCategory category, Window *parent);

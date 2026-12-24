@@ -11,6 +11,7 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/console/console.h>
 #include <pbl/cron/cron.h>
+#include <pbl/i18n/i18n.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
@@ -19,6 +20,8 @@
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/apps/system_app_ids.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
@@ -74,10 +77,14 @@
 #include <pebble/services/wakeup.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/normal/button_lock.h>
+#include <pebble/shell/normal/quick_launch.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/shell_event_loop.h>
 #include <pebble/system/die.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
+#include <resource/resource_ids.auto.h>
 
 static const uint32_t FORCE_QUIT_HOLD_MS = 1500;
 static void back_button_force_quit_handler(struct pbl_work *work);
@@ -141,10 +148,147 @@ bool launcher_popups_are_blocked(void) {
 static bool s_force_quit_was_cancelled = false;
 
 #ifdef CONFIG_TOUCH
+#define TOUCH_HOLD_MS                800
+#define TOUCH_HOLD_TOLERANCE_PX      20
+#define TOUCH_HOLD_NOTICE_TIMEOUT_MS 3000
+#define TOUCH_HOLD_NOTICE_ACTION_LEN 24
+
 //! Whether the current contact moved or formed a gesture.
 static bool s_touch_contact_engaged;
 // The current touch is kept from lighting the backlight, but still extends a lit one.
 static bool s_touch_extends_light;
+
+static bool s_touch_hold_pending;
+static int16_t s_touch_hold_x;
+static int16_t s_touch_hold_y;
+static const PebbleProcessMd *s_touch_hold_app_md;
+
+static void prv_touch_hold_timer_cb(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_touch_hold_timer, prv_touch_hold_timer_cb);
+
+static bool prv_touch_hold_allowed(void) {
+  if (low_power_is_active() || compositor_is_animating()) {
+    return false;
+  }
+  if (modal_manager_get_enabled() &&
+      (modal_manager_get_properties() & ModalProperty_Exists)) {
+    return false;
+  }
+  if (!app_manager_is_watchface_running() || !touch_service_is_globally_enabled()) {
+    return false;
+  }
+  if (button_lock_is_locked() || button_lock_privacy_is_active()) {
+    return false;
+  }
+  if (!quick_launch_touch_hold_is_enabled()) {
+    return false;
+  }
+  const AppInstallId app_id = quick_launch_touch_hold_get_app();
+  return (app_id != INSTALL_ID_INVALID) && (app_id != APP_ID_QUICK_LAUNCH_NOTHING);
+}
+
+static void prv_touch_hold_cancel(void) {
+  if (!s_touch_hold_pending) {
+    return;
+  }
+  s_touch_hold_pending = false;
+  pbl_delayed_work_cancel(&s_touch_hold_timer);
+}
+
+static void prv_touch_hold_start(const TouchEvent *touch) {
+  s_touch_hold_x = touch->x;
+  s_touch_hold_y = touch->y;
+  s_touch_hold_app_md = app_manager_get_current_app_md();
+  s_touch_hold_pending = true;
+  pbl_delayed_work_reschedule(&main_workq, &s_touch_hold_timer, PBL_MSEC(TOUCH_HOLD_MS));
+}
+
+//! Shorten an action name without cutting a UTF-8 sequence.
+static void prv_copy_short_action_name(const char *src, char *dst, size_t dst_len) {
+  if (dst_len == 0) {
+    return;
+  }
+  size_t len = strnlen(src, dst_len - 1);
+  while ((len > 0) && (((uint8_t)src[len] & 0xC0) == 0x80)) {
+    len--;
+  }
+  memcpy(dst, src, len);
+  dst[len] = '\0';
+}
+
+static bool prv_show_touch_hold_notice(AppInstallId app_id) {
+  char action[APP_NAME_SIZE_BYTES];
+  action[0] = '\0';
+  if (app_id == APP_ID_LAUNCHER_MENU) {
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("Menu app"), action, sizeof(action));
+  } else {
+    AppInstallEntry entry;
+    if (app_install_get_entry_for_install_id(app_id, &entry)) {
+      strncpy(action, entry.name, sizeof(action) - 1);
+      action[sizeof(action) - 1] = '\0';
+    }
+  }
+  char short_action[TOUCH_HOLD_NOTICE_ACTION_LEN];
+  prv_copy_short_action_name(action, short_action, sizeof(short_action));
+
+  SimpleDialog *simple_dialog = simple_dialog_create("TouchHoldNotice");
+  if (!simple_dialog) {
+    return false;
+  }
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  char text[160];
+  snprintf(text, sizeof(text),
+           pbl_i18n_get(pbl_i18n_noop("Hold on the watchface to open %s"), dialog), short_action);
+  dialog_set_text(dialog, text);
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
+  dialog_set_timeout(dialog, TOUCH_HOLD_NOTICE_TIMEOUT_MS);
+  pbl_i18n_free_all(dialog);
+  simple_dialog_set_fit_text(simple_dialog);
+  simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ModalPriorityAlert));
+  return true;
+}
+
+static void prv_touch_hold_timer_cb(struct pbl_work *work) {
+  if (!s_touch_hold_pending) {
+    return;
+  }
+  s_touch_hold_pending = false;
+  if (!prv_touch_hold_allowed() ||
+      (app_manager_get_current_app_md() != s_touch_hold_app_md)) {
+    return;
+  }
+  const AppInstallId app_id = quick_launch_touch_hold_get_app();
+  vibes_short_pulse();
+  if (!quick_launch_touch_hold_notice_was_shown() &&
+      prv_show_touch_hold_notice(app_id)) {
+    quick_launch_touch_hold_set_notice_shown(true);
+  }
+  watchface_launch_touch_hold_action(app_id);
+}
+
+static void prv_touch_hold_handle(const TouchEvent *touch) {
+  switch (touch->type) {
+    case TouchEvent_Touchdown:
+      prv_touch_hold_cancel();
+      if (prv_touch_hold_allowed()) {
+        prv_touch_hold_start(touch);
+      }
+      break;
+    case TouchEvent_PositionUpdate:
+      if (s_touch_hold_pending) {
+        const int32_t dx = (int32_t)touch->x - s_touch_hold_x;
+        const int32_t dy = (int32_t)touch->y - s_touch_hold_y;
+        if ((dx * dx + dy * dy) >
+            (TOUCH_HOLD_TOLERANCE_PX * TOUCH_HOLD_TOLERANCE_PX)) {
+          prv_touch_hold_cancel();
+        }
+      }
+      break;
+    case TouchEvent_Liftoff:
+      prv_touch_hold_cancel();
+      break;
+  }
+}
 
 static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
   GSize app_size;
@@ -193,6 +337,8 @@ static struct pbl_wire_subscriber s_motion_backlight_subscriber = {
 #ifdef CONFIG_TOUCH
 static void prv_touch_raw(void *data, void *context) {
   TouchEvent touch = touch_event_unpack(data);
+  // Observe the watchface hold gesture without consuming or altering the touch flow.
+  prv_touch_hold_handle(&touch);
   // Raw touches only navigate (and hold the backlight) while the
   // interaction session is active; unarmed contact on the idle watchface
   // stays fully inert. Release on liftoff ungated so the refcount can't
@@ -357,6 +503,11 @@ void launcher_handle_button(void *data) {
   struct button_event e = button_event_unpack(data);
   ButtonId button_id = e.id;
   const bool watchface_running = app_manager_is_watchface_running();
+#ifdef CONFIG_TOUCH
+  if (e.down) {
+    prv_touch_hold_cancel();
+  }
+#endif
   const bool swallow = button_lock_handle_button(e.id, e.down);
 
   // trigger the backlight on any button down event

@@ -20,13 +20,15 @@
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/apps/system/settings/quick_launch.h>
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
+#include <pebble/apps/system_app_ids.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/shell/normal/quick_launch.h>
+#include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 
-#define NUM_ROWS (NUM_BUTTONS + 2) // 4 hold buttons + 2 tap buttons (up and down)
+#define NUM_ROWS (NUM_BUTTONS + 3) // 4 hold buttons + 2 tap buttons + touch hold
 
 typedef enum {
   ROW_TAP_UP = 0,
@@ -35,6 +37,7 @@ typedef enum {
   ROW_HOLD_SELECT,
   ROW_HOLD_DOWN,
   ROW_HOLD_BACK,
+  ROW_TOUCH_HOLD,
 } QuickLaunchRow;
 
 typedef enum {
@@ -50,6 +53,7 @@ typedef struct QuickLaunchData {
   //! The button whose binding the pushed sub-menus are editing.
   ButtonId button;
   bool is_tap;
+  bool is_touch_hold;
 } QuickLaunchData;
 
 static const char *s_row_titles[NUM_ROWS] = {
@@ -65,6 +69,8 @@ static const char *s_row_titles[NUM_ROWS] = {
   [ROW_HOLD_DOWN] = pbl_i18n_noop("Hold Down"),
   /// Shown in Quick Launch Settings as the title of the hold back button quick launch option.
   [ROW_HOLD_BACK] = pbl_i18n_noop("Hold Back"),
+  /// Shown in Quick Launch Settings as the title of the hold on watchface option.
+  [ROW_TOUCH_HOLD] = pbl_i18n_noop("Hold on the watchface"),
 };
 
 static const char *s_category_row_titles[CategoryRowCount] = {
@@ -78,7 +84,11 @@ static void prv_get_subtitle_string(AppInstallId app_id, QuickLaunchData *data, 
                                     uint8_t buf_len) {
   if (app_id == INSTALL_ID_INVALID) {
     /// Shown in Quick Launch Settings when no action or app is bound to the button.
-    pbl_i18n_get_with_buffer("Unassigned", buffer, buf_len);
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("Unassigned"), buffer, buf_len);
+    return;
+  } else if (app_id == APP_ID_LAUNCHER_MENU) {
+    /// Shown in Quick Launch Settings for the app menu action.
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("Menu app"), buffer, buf_len);
     return;
   } else {
     AppInstallEntry entry;
@@ -116,6 +126,10 @@ static void prv_update_app_names(QuickLaunchData *data) {
                           data->app_names[ROW_HOLD_DOWN], APP_NAME_SIZE_BYTES);
   prv_get_subtitle_string(quick_launch_get_app(BUTTON_ID_BACK), data,
                           data->app_names[ROW_HOLD_BACK], APP_NAME_SIZE_BYTES);
+
+  // Touch hold
+  prv_get_subtitle_string(quick_launch_touch_hold_get_app(), data,
+                          data->app_names[ROW_TOUCH_HOLD], APP_NAME_SIZE_BYTES);
 }
 
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,
@@ -123,8 +137,11 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   QuickLaunchData *data = (QuickLaunchData *)context;
   PBL_ASSERTN(row < NUM_ROWS);
   const char *title = pbl_i18n_get(s_row_titles[row], data);
-  char *subtitle_buf = data->app_names[row];
-  menu_cell_basic_draw(ctx, cell_layer, title, subtitle_buf, nullptr);
+  const char *subtitle = data->app_names[row];
+  if ((row == ROW_TOUCH_HOLD) && !touch_is_globally_enabled()) {
+    subtitle = pbl_i18n_get(pbl_i18n_noop("Touch off"), data);
+  }
+  menu_cell_basic_draw(ctx, cell_layer, title, subtitle, nullptr);
 }
 
 static uint16_t prv_get_initial_selection_cb(SettingsCallbacks *context) {
@@ -150,8 +167,17 @@ static uint16_t prv_get_initial_selection_cb(SettingsCallbacks *context) {
 
 //! The row to start on, which is the category the button is currently bound to.
 static QuickLaunchCategoryRow prv_get_category_row(QuickLaunchData *data) {
-  const AppInstallId app_id = data->is_tap ? quick_launch_single_click_get_app(data->button)
-                                           : quick_launch_get_app(data->button);
+  AppInstallId app_id = INSTALL_ID_INVALID;
+  if (data->is_touch_hold) {
+    app_id = quick_launch_touch_hold_get_app();
+  } else if (data->is_tap) {
+    app_id = quick_launch_single_click_get_app(data->button);
+  } else {
+    app_id = quick_launch_get_app(data->button);
+  }
+  if (app_id == APP_ID_LAUNCHER_MENU) {
+    return CATEGORY_ROW_ACTIONS;
+  }
   AppInstallEntry entry;
   if ((app_id == INSTALL_ID_INVALID) || !app_install_get_entry_for_install_id(app_id, &entry)) {
     return CATEGORY_ROW_ACTIONS;
@@ -165,14 +191,15 @@ static void prv_category_menu_select(OptionMenu *option_menu, int selection, voi
   const QuickLaunchMenuCategory category = (selection == CATEGORY_ROW_ACTIONS)
                                                ? QuickLaunchMenuCategoryActions
                                                : QuickLaunchMenuCategoryApps;
-  quick_launch_app_menu_window_push(data->button, data->is_tap, category, &option_menu->window);
+  quick_launch_app_menu_window_push(data->button, data->is_tap, data->is_touch_hold, category,
+                                    &option_menu->window);
 }
 
 static void prv_category_menu_push(QuickLaunchData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_category_menu_select,
   };
-  settings_option_menu_push(pbl_i18n_noop("Quick Launch"), OptionMenuContentType_SingleLine,
+  settings_option_menu_push(pbl_i18n_noop("Quick Actions"), OptionMenuContentType_SingleLine,
                             prv_get_category_row(data), &callbacks, CategoryRowCount,
                             false /* icons_enabled */, s_category_row_titles, data);
 }
@@ -182,6 +209,7 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
 
   ButtonId button;
   bool is_tap;
+  bool is_touch_hold = false;
 
   switch (row) {
     case ROW_TAP_UP:
@@ -208,6 +236,14 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       button = BUTTON_ID_BACK;
       is_tap = false;
       break;
+    case ROW_TOUCH_HOLD:
+      if (!touch_is_globally_enabled()) {
+        return;
+      }
+      button = BUTTON_ID_SELECT;
+      is_tap = false;
+      is_touch_hold = true;
+      break;
     default:
       return;
   }
@@ -215,6 +251,7 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   QuickLaunchData *data = (QuickLaunchData *)context;
   data->button = button;
   data->is_tap = is_tap;
+  data->is_touch_hold = is_touch_hold;
   prv_category_menu_push(data);
 }
 
@@ -245,8 +282,8 @@ static Window *prv_init(void) {
 
 const SettingsModuleMetadata *settings_quick_launch_get_info(void) {
   static const SettingsModuleMetadata s_module_info = {
-    /// Title of the Quick Launch Settings submenu in Settings
-    .name = pbl_i18n_noop("Quick Launch"),
+    /// Title of the Quick Actions Settings submenu in Settings
+    .name = pbl_i18n_noop("Quick Actions"),
     .init = prv_init,
   };
 

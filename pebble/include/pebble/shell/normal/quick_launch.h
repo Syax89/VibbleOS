@@ -25,3 +25,13 @@ AppInstallId quick_launch_combo_back_up_get_app(void);
 
 bool quick_launch_combo_up_down_is_enabled(void);
 AppInstallId quick_launch_combo_up_down_get_app(void);
+
+//! Hold gesture on the watchface. Defaults to the app menu.
+bool quick_launch_touch_hold_is_enabled(void);
+AppInstallId quick_launch_touch_hold_get_app(void);
+void quick_launch_touch_hold_set_app(AppInstallId app_id);
+void quick_launch_touch_hold_set_enabled(bool enabled);
+
+//! Whether the first-use notice for the watchface hold gesture was already shown.
+bool quick_launch_touch_hold_notice_was_shown(void);
+void quick_launch_touch_hold_set_notice_shown(bool shown);

@@ -10,6 +10,9 @@ void watchface_init(void);
 
 void watchface_handle_button(ButtonId id, bool down);
 
+//! Launch the action assigned to the watchface touch hold gesture.
+void watchface_launch_touch_hold_action(AppInstallId app_id);
+
 void watchface_set_default_install_id(AppInstallId id);
 
 AppInstallId watchface_get_default_install_id(void);

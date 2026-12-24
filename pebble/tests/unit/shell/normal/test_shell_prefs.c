@@ -706,6 +706,33 @@ PBL_TEST(shell_prefs, quick_launch_buttons) {
   pbl_test_assert_eq(prv_read_u8("qlSetupOpened"), 2);
 }
 
+PBL_TEST(shell_prefs, quick_launch_touch_hold) {
+  // Defaults to the app menu (UUID first byte 0xDE).
+  pbl_test_assert(quick_launch_touch_hold_is_enabled());
+  pbl_test_assert_eq(quick_launch_touch_hold_get_app(), 0xde);
+  pbl_test_assert(!quick_launch_touch_hold_notice_was_shown());
+
+  quick_launch_touch_hold_set_app(31);
+  pbl_test_assert(quick_launch_touch_hold_is_enabled());
+  pbl_test_assert_eq(quick_launch_touch_hold_get_app(), 31);
+  quick_launch_touch_hold_set_enabled(false);
+  pbl_test_assert(!quick_launch_touch_hold_is_enabled());
+  pbl_test_assert_eq(quick_launch_touch_hold_get_app(), 31);
+  quick_launch_touch_hold_set_enabled(true);
+  pbl_test_assert(quick_launch_touch_hold_is_enabled());
+
+  // An invalid app cannot be enabled.
+  quick_launch_touch_hold_set_app(INSTALL_ID_INVALID);
+  pbl_test_assert(!quick_launch_touch_hold_is_enabled());
+  pbl_test_assert_eq(quick_launch_touch_hold_get_app(), INSTALL_ID_INVALID);
+
+  quick_launch_touch_hold_set_notice_shown(true);
+  pbl_test_assert(quick_launch_touch_hold_notice_was_shown());
+  pbl_test_assert_eq(prv_read_u8("qlTouchHoldNotice"), 1);
+  quick_launch_touch_hold_set_notice_shown(true);
+  pbl_test_assert_eq(prv_read_u8("qlTouchHoldNotice"), 1);
+}
+
 PBL_TEST(shell_prefs, quick_launch_single_clicks_and_combos) {
   quick_launch_single_click_set_app(BUTTON_ID_UP, 21);
   quick_launch_single_click_set_app(BUTTON_ID_DOWN, 22);

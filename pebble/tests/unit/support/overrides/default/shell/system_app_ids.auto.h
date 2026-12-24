@@ -18,3 +18,4 @@
 #define APP_ID_BATTERY_CRITICAL   ((AppInstallId) - 62)
 #define APP_ID_HEALTH_APP         ((AppInstallId) - 82)
 #define APP_ID_BUTTON_LOCK_TOGGLE ((AppInstallId) - 103)
+#define APP_ID_QUICK_LAUNCH_NOTHING ((AppInstallId) - 101)

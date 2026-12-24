@@ -202,6 +202,24 @@ static void prv_launch_quick_launch_app(AppInstallId app_id, ButtonId button,
   }
 }
 
+void watchface_launch_touch_hold_action(AppInstallId app_id) {
+  if ((app_id == INSTALL_ID_INVALID) || (app_id == APP_ID_QUICK_LAUNCH_NOTHING)) {
+    return;
+  }
+  if (app_id == APP_ID_LAUNCHER_MENU) {
+    static const LauncherMenuArgs s_launcher_args = {.reset_scroll = true};
+    app_manager_put_launch_app_event(&(AppLaunchEventConfig){
+      .id = APP_ID_LAUNCHER_MENU,
+      .common.reason = APP_LAUNCH_QUICK_LAUNCH,
+      .common.button = BUTTON_ID_SELECT,
+      .common.args = &s_launcher_args,
+    });
+    return;
+  }
+  prv_launch_quick_launch_app(app_id, BUTTON_ID_SELECT, APP_LAUNCH_QUICK_LAUNCH,
+                              APP_QUICK_LAUNCH_ACTION_HOLD);
+}
+
 static void prv_quick_launch_handler(ClickRecognizerRef recognizer, void *data) {
   ButtonId button = click_recognizer_get_button_id(recognizer);
 

@@ -3443,3 +3443,23 @@ msgstr "Impostazioni > Salute > SpO2"
 #. VibbleOS
 msgid "SpO2 Monitoring / Interval"
 msgstr "Monitoraggio SpO2 / Ogni quanto"
+
+#. VibbleOS
+msgid "Quick Actions"
+msgstr "Azioni rapide"
+
+#. VibbleOS
+msgid "Hold on the watchface"
+msgstr "Tieni premuto il quadrante"
+
+#. VibbleOS
+msgid "Menu app"
+msgstr "Menu app"
+
+#. VibbleOS
+msgid "Hold on the watchface to open %s"
+msgstr "Tieni premuto sul quadrante per aprire %s"
+
+#. VibbleOS
+msgid "No action"
+msgstr "Nessuna"

@@ -4,12 +4,15 @@
 #include "fake_pebble_tasks.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include <pbl/kernel/work.h>
 #include <pbl/util/size.h>
 
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/ui/vibes.h>
+#include <pebble/apps/system_app_ids.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
@@ -24,7 +27,11 @@
 #include <pebble/services/runlevel.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_session.h>
+#include <pebble/shell/normal/quick_launch.h>
+#include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 DEFINE_FFF_GLOBALS;
@@ -50,6 +57,19 @@ FAKE_VOID_FUNC(watchface_handle_button, ButtonId, bool);
 FAKE_VALUE_FUNC(bool, button_lock_handle_button, ButtonId, bool);
 FAKE_VOID_FUNC(button_lock_handle_activity);
 FAKE_VOID_FUNC(button_lock_handle_charger_change, bool);
+FAKE_VALUE_FUNC(bool, button_lock_is_locked);
+FAKE_VALUE_FUNC(bool, button_lock_privacy_is_active);
+FAKE_VOID_FUNC(watchface_launch_touch_hold_action, AppInstallId);
+FAKE_VALUE_FUNC(bool, quick_launch_touch_hold_is_enabled);
+FAKE_VALUE_FUNC(AppInstallId, quick_launch_touch_hold_get_app);
+FAKE_VALUE_FUNC(bool, quick_launch_touch_hold_notice_was_shown);
+FAKE_VOID_FUNC(quick_launch_touch_hold_set_notice_shown, bool);
+FAKE_VOID_FUNC(vibes_short_pulse);
+FAKE_VALUE_FUNC(SimpleDialog *, simple_dialog_create, const char *);
+FAKE_VOID_FUNC(dialog_set_text, Dialog *, const char *);
+FAKE_VOID_FUNC(dialog_set_timeout, Dialog *, uint32_t);
+FAKE_VOID_FUNC(simple_dialog_push, SimpleDialog *, WindowStack *);
+FAKE_VALUE_FUNC(WindowStack *, modal_manager_get_window_stack, ModalPriority);
 
 // Battery and backlight
 FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
@@ -133,6 +153,19 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(button_lock_handle_button)                         \
   FAKE(button_lock_handle_activity)                       \
   FAKE(button_lock_handle_charger_change)                 \
+  FAKE(button_lock_is_locked)                             \
+  FAKE(button_lock_privacy_is_active)                     \
+  FAKE(watchface_launch_touch_hold_action)                \
+  FAKE(quick_launch_touch_hold_is_enabled)                \
+  FAKE(quick_launch_touch_hold_get_app)                   \
+  FAKE(quick_launch_touch_hold_notice_was_shown)          \
+  FAKE(quick_launch_touch_hold_set_notice_shown)          \
+  FAKE(vibes_short_pulse)                                 \
+  FAKE(simple_dialog_create)                              \
+  FAKE(dialog_set_text)                                   \
+  FAKE(dialog_set_timeout)                                \
+  FAKE(simple_dialog_push)                                \
+  FAKE(modal_manager_get_window_stack)                    \
   FAKE(battery_is_usb_connected)                          \
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
@@ -397,6 +430,9 @@ PBL_TEST_SETUP(event_loop) {
   s_num_buttons_published = 0;
   s_callback_count = 0;
   s_callback_data = nullptr;
+  quick_launch_touch_hold_is_enabled_fake.return_val = false;
+  quick_launch_touch_hold_get_app_fake.return_val = INSTALL_ID_INVALID;
+  quick_launch_touch_hold_notice_was_shown_fake.return_val = true;
 }
 
 PBL_TEST(event_loop, init_starts_services_and_worker) {
@@ -897,4 +933,181 @@ PBL_TEST(event_loop, comm_session) {
       comm_session_event_pack((PebbleCommSessionEvent){.is_open = true, .is_system = true}));
   pbl_test_assert_eq(debounced_connection_service_handle_event_fake.call_count, 2);
   pbl_test_assert_eq(app_run_state_send_update_fake.call_count, 1);
+}
+
+// Watchface touch hold gesture
+///////////////////////////////////////////////////////////
+
+static void prv_enable_touch_hold(void) {
+  prv_run_calls(nullptr, 0);
+  app_manager_is_watchface_running_fake.return_val = true;
+  quick_launch_touch_hold_is_enabled_fake.return_val = true;
+  quick_launch_touch_hold_get_app_fake.return_val = APP_ID_LAUNCHER_MENU;
+  modal_manager_get_enabled_fake.return_val = false;
+}
+
+static void prv_fire_touch_hold_timer(void) {
+  pbl_test_assert(pbl_delayed_work_reschedule_fake.call_count > 0);
+  struct pbl_delayed_work *dwork = pbl_delayed_work_reschedule_fake.arg1_val;
+  dwork->work.fn(&dwork->work);
+}
+
+PBL_TEST(event_loop, touch_hold_launches_action) {
+  prv_enable_touch_hold();
+
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 1);
+  pbl_test_assert_ptr_eq(pbl_delayed_work_reschedule_fake.arg0_val, &main_workq);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.arg2_val.ticks, pbl_ms_to_ticks(800));
+  // The touch is still delivered to the normal path.
+  pbl_test_assert_eq(touch_deliver_fake.call_count, 1);
+
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.arg0_val, APP_ID_LAUNCHER_MENU);
+  pbl_test_assert_eq(simple_dialog_create_fake.call_count, 0);
+}
+
+PBL_TEST(event_loop, touch_hold_cancels_on_move_liftoff_or_button) {
+  prv_enable_touch_hold();
+
+  // A small drift stays within tolerance.
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_touch(TouchEvent_PositionUpdate, 20, 30);
+  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 0);
+  // Moving past the tolerance cancels it.
+  prv_touch(TouchEvent_PositionUpdate, 40, 30);
+  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 1);
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
+
+  // Lifting early cancels it.
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_touch(TouchEvent_Liftoff, 10, 20);
+  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 2);
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
+
+  // A button press cancels it.
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_button(true, BUTTON_ID_UP);
+  prv_button(false, BUTTON_ID_UP);
+  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 3);
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
+}
+
+PBL_TEST(event_loop, touch_hold_respects_guards) {
+  // Blocked at touchdown: no timer is armed.
+  const struct {
+    bool watchface;
+    bool low_power;
+    bool animating;
+    bool modal;
+    bool touch_enabled;
+    bool locked;
+    bool privacy;
+    bool enabled;
+    AppInstallId app_id;
+  } cases[] = {
+    {.watchface = false, .touch_enabled = true, .enabled = true, .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .low_power = true, .touch_enabled = true, .enabled = true,
+     .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .animating = true, .touch_enabled = true, .enabled = true,
+     .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .modal = true, .touch_enabled = true, .enabled = true,
+     .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .touch_enabled = false, .enabled = true,
+     .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .touch_enabled = true, .locked = true, .enabled = true,
+     .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .touch_enabled = true, .privacy = true, .enabled = true,
+     .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .touch_enabled = true, .enabled = false,
+     .app_id = APP_ID_LAUNCHER_MENU},
+    {.watchface = true, .touch_enabled = true, .enabled = true,
+     .app_id = INSTALL_ID_INVALID},
+    {.watchface = true, .touch_enabled = true, .enabled = true,
+     .app_id = APP_ID_QUICK_LAUNCH_NOTHING},
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(cases); i++) {
+    FAKES(RESET_FAKE);
+    FFF_RESET_HISTORY();
+    prv_run_calls(nullptr, 0);
+    app_manager_is_watchface_running_fake.return_val = cases[i].watchface;
+    low_power_is_active_fake.return_val = cases[i].low_power;
+    compositor_is_animating_fake.return_val = cases[i].animating;
+    modal_manager_get_enabled_fake.return_val = cases[i].modal;
+    modal_manager_get_properties_fake.return_val =
+        cases[i].modal ? ModalProperty_Exists : ModalPropertyDefault;
+    touch_service_is_globally_enabled_fake.return_val = cases[i].touch_enabled;
+    button_lock_is_locked_fake.return_val = cases[i].locked;
+    button_lock_privacy_is_active_fake.return_val = cases[i].privacy;
+    quick_launch_touch_hold_is_enabled_fake.return_val = cases[i].enabled;
+    quick_launch_touch_hold_get_app_fake.return_val = cases[i].app_id;
+
+    prv_touch(TouchEvent_Touchdown, 10, 20);
+    pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 0);
+  }
+
+  // A guard that engages mid-hold stops it when the timer fires.
+  FAKES(RESET_FAKE);
+  FFF_RESET_HISTORY();
+  prv_enable_touch_hold();
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 1);
+  button_lock_is_locked_fake.return_val = true;
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
+
+  // The same for a modal taking focus during the hold.
+  FAKES(RESET_FAKE);
+  FFF_RESET_HISTORY();
+  prv_enable_touch_hold();
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  modal_manager_get_enabled_fake.return_val = true;
+  modal_manager_get_properties_fake.return_val = ModalProperty_Exists;
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
+}
+
+static SimpleDialog s_touch_hold_dialog;
+static char s_touch_hold_dialog_text[160];
+
+static void prv_capture_dialog_text(Dialog *dialog, const char *text) {
+  strncpy(s_touch_hold_dialog_text, text, sizeof(s_touch_hold_dialog_text) - 1);
+  s_touch_hold_dialog_text[sizeof(s_touch_hold_dialog_text) - 1] = '\0';
+}
+
+PBL_TEST(event_loop, touch_hold_shows_first_use_notice_once) {
+  prv_enable_touch_hold();
+  quick_launch_touch_hold_notice_was_shown_fake.return_val = false;
+  simple_dialog_create_fake.return_val = &s_touch_hold_dialog;
+  dialog_set_text_fake.custom_fake = prv_capture_dialog_text;
+  s_touch_hold_dialog_text[0] = '\0';
+
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_fire_touch_hold_timer();
+
+  pbl_test_assert_eq(quick_launch_touch_hold_set_notice_shown_fake.call_count, 1);
+  pbl_test_assert(quick_launch_touch_hold_set_notice_shown_fake.arg0_val);
+  pbl_test_assert_eq(simple_dialog_create_fake.call_count, 1);
+  pbl_test_assert_str_eq(s_touch_hold_dialog_text, "Hold on the watchface to open Menu app");
+  pbl_test_assert_eq(dialog_set_timeout_fake.arg1_val, 3000);
+  pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
+  pbl_test_assert_eq(simple_dialog_push_fake.call_count, 1);
+  // The action starts anyway.
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
+
+  // The next time only the action runs.
+  prv_touch(TouchEvent_Liftoff, 10, 20);
+  quick_launch_touch_hold_notice_was_shown_fake.return_val = true;
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(simple_dialog_create_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 2);
 }

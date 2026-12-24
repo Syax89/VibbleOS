@@ -277,6 +277,18 @@ static QuickLaunchPreference s_quick_launch_combo_up_down = {
   .uuid = UUID_INVALID_INIT,
 };
 
+#define PREF_KEY_QUICK_LAUNCH_TOUCH_HOLD        "qlTouchHold"
+#define PREF_KEY_QUICK_LAUNCH_TOUCH_HOLD_NOTICE "qlTouchHoldNotice"
+//! Defaults to APP_ID_LAUNCHER_MENU (UUID dec0424c-0625-4878-b1f2-147e57e83688).
+static QuickLaunchPreference s_quick_launch_touch_hold = {
+  .enabled = true,
+  .uuid = {
+    0xde, 0xc0, 0x42, 0x4c, 0x06, 0x25, 0x48, 0x78,
+    0xb1, 0xf2, 0x14, 0x7e, 0x57, 0xe8, 0x36, 0x88,
+  },
+};
+static bool s_quick_launch_touch_hold_notice = false;
+
 #define PREF_KEY_QUICK_LAUNCH_SETUP_OPENED "qlSetupOpened"
 static uint8_t s_quick_launch_setup_opened = 0;
 
@@ -793,6 +805,17 @@ static bool prv_set_s_quick_launch_combo_up_down(QuickLaunchPreference *pref) {
   prv_normalize_quick_launch_pref(pref);
   s_quick_launch_combo_up_down = *pref;
   button_lock_handle_prefs_changed();
+  return true;
+}
+
+static bool prv_set_s_quick_launch_touch_hold(QuickLaunchPreference *pref) {
+  prv_normalize_quick_launch_pref(pref);
+  s_quick_launch_touch_hold = *pref;
+  return true;
+}
+
+static bool prv_set_s_quick_launch_touch_hold_notice(bool *shown) {
+  s_quick_launch_touch_hold_notice = *shown;
   return true;
 }
 
@@ -2209,6 +2232,40 @@ bool quick_launch_combo_up_down_is_enabled(void) {
 
 AppInstallId quick_launch_combo_up_down_get_app(void) {
   return app_install_get_id_for_uuid(&s_quick_launch_combo_up_down.uuid);
+}
+
+bool quick_launch_touch_hold_is_enabled(void) {
+  return s_quick_launch_touch_hold.enabled;
+}
+
+AppInstallId quick_launch_touch_hold_get_app(void) {
+  return app_install_get_id_for_uuid(&s_quick_launch_touch_hold.uuid);
+}
+
+void quick_launch_touch_hold_set_app(AppInstallId app_id) {
+  QuickLaunchPreference pref = (QuickLaunchPreference){
+    .enabled = true,
+  };
+  app_install_get_uuid_for_install_id(app_id, &pref.uuid);
+  prv_pref_set(PREF_KEY_QUICK_LAUNCH_TOUCH_HOLD, &pref, sizeof(pref));
+}
+
+void quick_launch_touch_hold_set_enabled(bool enabled) {
+  QuickLaunchPreference pref = s_quick_launch_touch_hold;
+  pref.enabled = enabled;
+  prv_pref_set(PREF_KEY_QUICK_LAUNCH_TOUCH_HOLD, &pref, sizeof(pref));
+}
+
+bool quick_launch_touch_hold_notice_was_shown(void) {
+  return s_quick_launch_touch_hold_notice;
+}
+
+void quick_launch_touch_hold_set_notice_shown(bool shown) {
+  if (s_quick_launch_touch_hold_notice != shown) {
+    s_quick_launch_touch_hold_notice = shown;
+    prv_pref_set(PREF_KEY_QUICK_LAUNCH_TOUCH_HOLD_NOTICE, &s_quick_launch_touch_hold_notice,
+                 sizeof(s_quick_launch_touch_hold_notice));
+  }
 }
 
 void watchface_set_default_install_id(AppInstallId app_id) {

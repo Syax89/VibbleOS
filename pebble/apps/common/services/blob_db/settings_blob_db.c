@@ -101,6 +101,8 @@ static const char *s_syncable_settings[] = {
   "qlSingleClickDown",
   "qlComboBackUp",
   "qlComboUpDown",
+  "qlTouchHold",
+  "qlTouchHoldNotice",
 
   // UI theming
   "settingsMenuHighlightColor",

@@ -14,3 +14,6 @@ void PBL_WEAK watchface_set_default_install_id(const AppInstallId app_id) {
 
 void PBL_WEAK watchface_launch_default(const CompositorTransition *animation) {
 }
+
+void PBL_WEAK watchface_launch_touch_hold_action(AppInstallId app_id) {
+}
