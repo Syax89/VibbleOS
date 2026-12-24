@@ -43,6 +43,8 @@ struct pbl_display_sf32lb_lcdc_state {
   uint16_t y1;
   uint16_t max_line;
   bool rotated;
+  bool frame_rotated;
+  int status;
 };
 /** @endcond */
 

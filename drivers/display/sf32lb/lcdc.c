@@ -185,7 +185,7 @@ static void prv_rows_convert(const struct pbl_display_sf32lb_lcdc *lcdc,
   for (uint16_t y = state->y0; y <= state->y1; y++) {
     uint32_t *row = (uint32_t *)&state->fb[y * state->pitch];
 
-    if (state->rotated) {
+    if (state->frame_rotated) {
       prv_row_convert_mirror(row, words, conv);
     } else {
       prv_row_convert(row, words, conv);
@@ -211,7 +211,7 @@ static int prv_update_start(const struct pbl_display_sf32lb_lcdc *lcdc) {
 
   uint16_t roi_y0 = state->y0;
   uint16_t roi_y1 = state->y1;
-  if (state->rotated) {
+  if (state->frame_rotated) {
     roi_y0 = height - 1 - state->y1;
     roi_y1 = height - 1 - state->y0;
   }
@@ -236,7 +236,7 @@ static int prv_update_start(const struct pbl_display_sf32lb_lcdc *lcdc) {
           PBL_FIELD_PREP(LCDC_LAYER0_CONFIG_ALPHA_MASK, 255U) | LCDC_LAYER0_CONFIG_ACTIVE |
           LCDC_LAYER0_CONFIG_PREFETCH_EN | LCDC_LAYER0_CONFIG_LINE_FETCH_MODE |
           PBL_FIELD_PREP(LCDC_LAYER0_CONFIG_WIDTH_MASK, width);
-  if (state->rotated) {
+  if (state->frame_rotated) {
     // Read from the last line up
     layer |= LCDC_LAYER0_CONFIG_V_MIRROR;
     src += (uint32_t)width * (roi_y1 - roi_y0);
@@ -405,6 +405,8 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
   state->pitch = buf->pitch;
   state->y0 = y0;
   state->y1 = y1;
+  // A rotation request during the frame must not change how the rows are restored.
+  state->frame_rotated = state->rotated;
 
   // Converted in place, to save a framebuffer of RAM
   prv_rows_convert(lcdc, prv_to_332);
