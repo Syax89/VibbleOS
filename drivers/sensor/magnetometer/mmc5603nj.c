@@ -20,7 +20,10 @@
 
 PBL_LOG_MODULE_DEFINE(driver_mag_mmc5603nj, CONFIG_DRIVER_SENSOR_MAG_LOG_LEVEL);
 
-#define MMC5603NJ_RATE_HZ_MAX 255U
+#ifndef MMC5603NJ_RATE_HZ_MAX
+// 75 Hz is the continuous limit at the 6.6 ms bandwidth with auto set/reset enabled.
+#define MMC5603NJ_RATE_HZ_MAX 75U
+#endif
 
 #define MMC5603NJ_FRAME_SIZE 6U
 
