@@ -210,16 +210,16 @@ static int prv_stop_command(const struct pbl_haptics_aw86225 *dev) {
   ret = prv_update_bits(
       dev, AW862XX_REG_PLAYCFG3, AW862XX_PLAYCFG3_PLAY_MODE_MASK,
       PBL_FIELD_PREP(AW862XX_PLAYCFG3_PLAY_MODE_MASK, AW862XX_PLAYCFG3_PLAY_MODE_STOP));
+  if (ret == 0) {
+    ret = prv_write_register(dev, AW862XX_REG_PLAYCFG4, AW862XX_PLAYCFG4_GO);
+  }
+
+  const int ret_raminit = prv_set_raminit(dev, false);
   if (ret != 0) {
     return ret;
   }
 
-  ret = prv_write_register(dev, AW862XX_REG_PLAYCFG4, AW862XX_PLAYCFG4_GO);
-  if (ret != 0) {
-    return ret;
-  }
-
-  return prv_set_raminit(dev, false);
+  return ret_raminit;
 }
 
 //! The waveform is an infinite hardware loop, so a stop that silently fails leaves the motor
@@ -686,6 +686,8 @@ static int prv_off(const struct pbl_haptics *haptics) {
   ret = prv_stop_playback(dev);
   if (ret != 0) {
     PBL_LOG_ERR("Could not confirm the playback stop (%d)", ret);
+    // Do not keep believing a waveform is on: the next start must go through the full setup.
+    dev->state->playback = PBL_HAPTICS_AW86225_IDLE;
     return ret;
   }
 
