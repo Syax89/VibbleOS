@@ -4,6 +4,7 @@
 #include "spo2_summary_card.h"
 
 #include "detail_card.h"
+#include "spo2_detail_card.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -12,12 +13,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
+#include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/platform.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/fonts/codepoint.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
 
 typedef struct HealthSpo2SummaryCardData {
   HealthData *health_data;
@@ -156,7 +159,21 @@ Layer *health_spo2_summary_card_create(HealthData *health_data) {
   return base_layer;
 }
 
+static void prv_detail_card_unload_callback(Window *window) {
+  health_spo2_detail_card_destroy(window);
+}
+
 void health_spo2_summary_card_select_click_handler(Layer *layer) {
+  HealthSpo2SummaryCardData *data = layer_get_data(layer);
+  // The detail builds its chart from today's readings; the temporary copy is not kept
+  ActivitySpO2History *today = app_malloc_check(sizeof(*today));
+  health_data_spo2_get_today(today);
+  Window *window = health_spo2_detail_card_create(data->health_data, today);
+  app_free(today);
+  window_set_window_handlers(window, &(WindowHandlers){
+                                       .unload = prv_detail_card_unload_callback,
+                                     });
+  app_window_stack_push(window, true);
 }
 
 void health_spo2_summary_card_destroy(Layer *base_layer) {
@@ -169,5 +186,5 @@ GColor health_spo2_summary_card_get_bg_color(Layer *layer) {
 }
 
 bool health_spo2_summary_show_select_indicator(Layer *layer) {
-  return false;
+  return true;
 }

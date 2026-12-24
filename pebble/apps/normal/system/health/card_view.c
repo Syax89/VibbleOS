@@ -13,12 +13,17 @@
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
+#include <pebble/applib/touch_service.h>
 #include <pebble/graphics/ui/content_indicator.h>
 #include <pebble/graphics/ui/content_indicator_private.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/timeline/health_layout.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/action_button.h>
+#include <pebble/ui/app_window_stack.h>
+
+#include <pbl/kernel/time.h>
+#include <pbl/util/math.h>
 
 #define BACK_TO_WATCHFACE (-1)
 
@@ -49,6 +54,12 @@ typedef struct HealthCardView {
   bool cycle_cards;
   bool reverse_order;
   struct pbl_wire_subscriber dark_mode_subscriber;
+#ifdef CONFIG_TOUCH
+  GPoint touch_start;
+  uint64_t touch_start_ms;
+  bool touch_active;
+  bool touch_moved;
+#endif
 } HealthCardView;
 
 static Layer *(*s_card_view_create[CardCount])(HealthData *health_data) = {
@@ -326,9 +337,7 @@ static void prv_schedule_slide_animation(HealthCardView *health_card_view, Card 
 //
 
 // Up/Down click handler
-static void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *context) {
-  HealthCardView *health_card_view = context;
-  const bool slide_up = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
+static void prv_navigate_cards(HealthCardView *health_card_view, bool slide_up) {
   const bool increment_card = health_card_view->reverse_order ? !slide_up : slide_up;
   const int next_card_index =
       prv_get_next_card_idx(health_card_view->current_card_index, increment_card);
@@ -349,6 +358,12 @@ static void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *conte
   }
 }
 
+static void prv_up_down_click_handler(ClickRecognizerRef recognizer, void *context) {
+  HealthCardView *health_card_view = context;
+  const bool slide_up = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
+  prv_navigate_cards(health_card_view, slide_up);
+}
+
 // Select click handler
 static void prv_select_click_handler(ClickRecognizerRef recognizer, void *context) {
   HealthCardView *health_card_view = context;
@@ -366,6 +381,83 @@ static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
   window_single_click_subscribe(BUTTON_ID_DOWN, prv_up_down_click_handler);
 }
+
+#ifdef CONFIG_TOUCH
+//! A tap moves at most this many pixels and lasts at most this long
+#define TOUCH_TAP_MAX_DIST 24
+#define TOUCH_TAP_MAX_MS   500
+
+static void prv_touch_handler(const TouchEvent *event, void *context) {
+  HealthCardView *health_card_view = context;
+
+  if (event->type == TouchEvent_Touchdown) {
+    health_card_view->touch_active = !event->non_navigational &&
+                                     !animation_is_scheduled(health_card_view->slide_animation);
+    health_card_view->touch_moved = false;
+    health_card_view->touch_start = GPoint(event->x, event->y);
+    health_card_view->touch_start_ms = pbl_uptime_ms();
+    return;
+  }
+  if (!health_card_view->touch_active) {
+    return;
+  }
+
+  if (event->type == TouchEvent_PositionUpdate) {
+    if ((PBL_ABS(event->x - health_card_view->touch_start.x) > TOUCH_TAP_MAX_DIST) ||
+        (PBL_ABS(event->y - health_card_view->touch_start.y) > TOUCH_TAP_MAX_DIST)) {
+      health_card_view->touch_moved = true;
+    }
+    return;
+  }
+  if (event->type != TouchEvent_Liftoff) {
+    return;
+  }
+
+  health_card_view->touch_active = false;
+  if (animation_is_scheduled(health_card_view->slide_animation)) {
+    return;
+  }
+
+  const int dx = event->x - health_card_view->touch_start.x;
+  const int dy = event->y - health_card_view->touch_start.y;
+  const int adx = PBL_ABS(dx);
+  const int ady = PBL_ABS(dy);
+
+  if (!health_card_view->touch_moved && (adx <= TOUCH_TAP_MAX_DIST) &&
+      (ady <= TOUCH_TAP_MAX_DIST)) {
+    // A real tap, not a long press: act on the current card only, as SELECT did.
+    if ((pbl_uptime_ms() - health_card_view->touch_start_ms) <= TOUCH_TAP_MAX_MS) {
+      prv_select_click_handler(nullptr, health_card_view);
+    }
+    return;
+  }
+
+  if ((adx <= TOUCH_TAP_MAX_DIST) && (ady <= TOUCH_TAP_MAX_DIST)) {
+    return;
+  }
+  if (ady >= adx) {
+    // Finger up reveals the next card, like the DOWN button; finger down the previous one
+    prv_navigate_cards(health_card_view, dy > 0);
+  } else if (dx < 0) {
+    prv_select_click_handler(nullptr, health_card_view);
+  } else {
+    app_window_stack_pop_all(true);
+  }
+}
+
+static void prv_window_appear_handler(Window *window) {
+  HealthCardView *health_card_view = window_get_user_data(window);
+  health_card_view->touch_active = false;
+  health_card_view->touch_moved = false;
+  touch_service_subscribe(prv_touch_handler, health_card_view);
+}
+
+static void prv_window_disappear_handler(Window *window) {
+  HealthCardView *health_card_view = window_get_user_data(window);
+  health_card_view->touch_active = false;
+  touch_service_unsubscribe();
+}
+#endif
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // API Functions
@@ -391,6 +483,13 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
   };
   window_init(&health_card_view->window, "Health Card View");
   window_set_user_data(&health_card_view->window, health_card_view);
+#ifdef CONFIG_TOUCH
+  window_set_window_handlers(&health_card_view->window, &(WindowHandlers){
+                                                            .appear = prv_window_appear_handler,
+                                                            .disappear =
+                                                                prv_window_disappear_handler,
+                                                          });
+#endif
   window_set_click_config_provider_with_context(&health_card_view->window,
                                                 prv_click_config_provider, health_card_view);
   Layer *window_root = window_get_root_layer(&health_card_view->window);
@@ -448,6 +547,9 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
 }
 
 void health_card_view_destroy(HealthCardView *health_card_view) {
+#ifdef CONFIG_TOUCH
+  touch_service_unsubscribe();
+#endif
   pbl_wire_unsubscribe(&health_card_view->dark_mode_subscriber);
   // destroy cards
   health_activity_summary_card_destroy(health_card_view->card_layers[Card_ActivitySummary]);

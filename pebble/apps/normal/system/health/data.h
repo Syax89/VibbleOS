@@ -203,3 +203,7 @@ int32_t health_data_hr_get_zone3_minutes(HealthData *health_data);
 //! @param minute_bpm Filled with PBL_MIN_PER_DAY entries, 0 where there is no reading
 //! @return Number of minutes of today so far, including the current one
 uint16_t health_data_hr_get_today_bpm(uint8_t *minute_bpm);
+
+//! Read today's blood oxygen readings, stored on the watch only
+//! @param history Filled with today's readings, empty if there are none
+void health_data_spo2_get_today(ActivitySpO2History *history);

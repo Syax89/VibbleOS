@@ -16,7 +16,7 @@
 //! @return A pointer to a newly allocated layer, which contains its own data
 Layer *health_spo2_summary_card_create(HealthData *health_data);
 
-//! Blood oxygen select click handler: the card has no detail
+//! Blood oxygen select click handler: opens the blood oxygen detail
 //! @param layer A pointer to an existing layer containing its own data
 void health_spo2_summary_card_select_click_handler(Layer *layer);
 

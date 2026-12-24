@@ -1008,6 +1008,46 @@ bool activity_get_minute_history(HealthMinuteData *minute_data, uint32_t *num_re
 bool activity_get_minute_heart_rate(uint8_t *heart_rate_bpm, uint32_t num_minutes,
                                     time_t utc_start);
 
+/** @brief Maximum stored blood oxygen readings kept for today, on the watch only. */
+#define ACTIVITY_SPO2_HISTORY_MAX_READINGS 192
+
+/** @brief A blood oxygen reading from today's watch-only history. */
+typedef struct PBL_PACKED {
+  /** UTC time of the reading. */
+  uint32_t utc_sec;
+  /** Saturation, in percent. */
+  uint8_t percent;
+} ActivitySpO2Reading;
+
+/** @brief Today's blood oxygen readings, kept only on the watch. */
+typedef struct {
+  /** Total valid readings accepted today. */
+  uint16_t count;
+  /** Lowest saturation today, in percent. */
+  uint8_t min_percent;
+  /** Highest saturation today, in percent. */
+  uint8_t max_percent;
+  /** Number of entries in @ref readings. */
+  uint16_t num_readings;
+  /** UTC time of the most recent reading, 0 if none. */
+  uint32_t last_utc_sec;
+  /** Saturation of the most recent reading, in percent, 0 if none. */
+  uint8_t last_percent;
+  /** Readings of today, oldest first, at most @ref ACTIVITY_SPO2_HISTORY_MAX_READINGS. */
+  ActivitySpO2Reading readings[ACTIVITY_SPO2_HISTORY_MAX_READINGS];
+} ActivitySpO2History;
+
+/**
+ * @brief Get today's blood oxygen readings.
+ *
+ * Kept in a small watch-only settings file, cleared naturally by a factory reset. A reading
+ * recorded on a previous local day is ignored.
+ *
+ * @param[out] history Filled with today's readings, empty if there are none.
+ * @return true on success, false on failure.
+ */
+bool activity_get_spo2_today(ActivitySpO2History *history);
+
 /** @brief Number of step averages per day, one per 15 minute interval. */
 #define ACTIVITY_NUM_METRIC_AVERAGES (4 * 24)
 /** @brief Step average value meaning unknown. */

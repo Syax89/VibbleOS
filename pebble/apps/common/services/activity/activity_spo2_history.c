@@ -1,0 +1,206 @@
+/* SPDX-FileCopyrightText: 2026 VibbleOS */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pebble/services/activity/activity_spo2_history.h>
+
+#include <inttypes.h>
+#include <string.h>
+
+#include <pbl/fs/fs.h>
+#include <pbl/kernel/compiler.h>
+#include <pbl/kernel/mutex.h>
+#include <pbl/logging/logging.h>
+#include <pbl/settings/settings.h>
+#include <pbl/util/math.h>
+#include <pbl/util/size.h>
+#include <pbl/util/units.h>
+
+#include <pebble/services/time.h>
+
+PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
+
+#define ACTIVITY_SPO2_HISTORY_FILE_NAME     "/spo2_history"
+#define ACTIVITY_SPO2_HISTORY_FILE_MAX_SIZE 2048
+
+#define ACTIVITY_SPO2_HISTORY_VERSION 1
+
+//! Readings closer than this belong to the same measurement window
+#define ACTIVITY_SPO2_HISTORY_MIN_GAP_SEC (2 * PBL_SEC_PER_MIN)
+
+static PBL_MUTEX_DEFINE(s_spo2_history_mutex);
+
+static const uint32_t s_history_key = 0x53504f32;
+
+//! Watch-only persistent copy of today's SpO2 readings
+typedef struct PBL_PACKED {
+  uint16_t version;
+  uint32_t day; //!< Local day index, time_util_get_day()
+  uint16_t count; //!< Total accepted readings today (may exceed num_readings when full)
+  uint8_t min_percent;
+  uint8_t max_percent;
+  uint16_t num_readings;
+  uint32_t last_utc_sec;
+  uint8_t last_percent;
+  ActivitySpO2Reading readings[ACTIVITY_SPO2_HISTORY_MAX_READINGS];
+} ActivitySpO2HistoryRecord;
+
+_Static_assert(sizeof(ActivitySpO2Reading) == 5, "ActivitySpO2Reading must stay 5 bytes");
+_Static_assert(sizeof(ActivitySpO2HistoryRecord) <= PBL_SETTINGS_VAL_MAX_LEN,
+               "SpO2 history must fit one settings value");
+
+static ActivitySpO2HistoryRecord prv_empty_record(uint32_t day) {
+  return (ActivitySpO2HistoryRecord){
+    .version = ACTIVITY_SPO2_HISTORY_VERSION,
+    .day = day,
+  };
+}
+
+static void prv_recompute_range(ActivitySpO2HistoryRecord *record) {
+  uint8_t min = UINT8_MAX;
+  uint8_t max = 0;
+  for (uint16_t i = 0; i < record->num_readings; i++) {
+    const uint8_t percent = record->readings[i].percent;
+    if (percent == 0 || percent > 100) {
+      continue;
+    }
+    min = PBL_MIN(min, percent);
+    max = PBL_MAX(max, percent);
+  }
+  if (max == 0) {
+    record->min_percent = 0;
+    record->max_percent = 0;
+  } else {
+    record->min_percent = min;
+    record->max_percent = max;
+  }
+}
+
+bool activity_spo2_history_record(uint8_t percent, time_t utc_sec) {
+  if (percent == 0 || percent > 100) {
+    return false;
+  }
+
+  pbl_mutex_lock(&s_spo2_history_mutex, PBL_FOREVER);
+
+  struct pbl_settings_file file;
+  if (pbl_settings_open(&file, ACTIVITY_SPO2_HISTORY_FILE_NAME,
+                        ACTIVITY_SPO2_HISTORY_FILE_MAX_SIZE) != 0) {
+    pbl_mutex_unlock(&s_spo2_history_mutex);
+    return false;
+  }
+
+  const uint32_t today = time_util_get_day(utc_sec);
+  ActivitySpO2HistoryRecord record;
+  const bool loaded =
+      (pbl_settings_get(&file, &s_history_key, sizeof(s_history_key), &record, sizeof(record)) ==
+       0) &&
+      (record.version == ACTIVITY_SPO2_HISTORY_VERSION);
+  if (!loaded || record.day != today) {
+    record = prv_empty_record(today);
+  }
+
+  const uint32_t stored_utc = (uint32_t)utc_sec;
+  uint32_t elapsed = 0;
+  if (record.last_utc_sec != 0) {
+    elapsed = (stored_utc >= record.last_utc_sec) ? (stored_utc - record.last_utc_sec)
+                                                  : (record.last_utc_sec - stored_utc);
+  }
+
+  bool changed = false;
+  if ((record.count > 0) && (elapsed < ACTIVITY_SPO2_HISTORY_MIN_GAP_SEC)) {
+    // Same measurement window: keep one entry, preferring the later high-confidence value
+    // when it was stored. Once the archive is full, keep the first value of the window.
+    const bool last_is_stored =
+        (record.num_readings > 0) &&
+        (record.num_readings <= ACTIVITY_SPO2_HISTORY_MAX_READINGS) &&
+        (record.readings[record.num_readings - 1].utc_sec == record.last_utc_sec);
+    if (last_is_stored) {
+      record.readings[record.num_readings - 1].utc_sec = stored_utc;
+      record.readings[record.num_readings - 1].percent = percent;
+      record.last_utc_sec = stored_utc;
+      record.last_percent = percent;
+      prv_recompute_range(&record);
+      changed = true;
+    }
+  } else {
+    if (record.count < UINT16_MAX) {
+      record.count++;
+    }
+    if (record.count == 1) {
+      record.min_percent = percent;
+      record.max_percent = percent;
+    } else {
+      record.min_percent = PBL_MIN(record.min_percent, percent);
+      record.max_percent = PBL_MAX(record.max_percent, percent);
+    }
+    record.last_utc_sec = stored_utc;
+    record.last_percent = percent;
+    if (record.num_readings < ACTIVITY_SPO2_HISTORY_MAX_READINGS) {
+      record.readings[record.num_readings++] = (ActivitySpO2Reading){
+        .utc_sec = stored_utc,
+        .percent = percent,
+      };
+    }
+    changed = true;
+  }
+
+  int ret = 0;
+  if (changed) {
+    ret = pbl_settings_set(&file, &s_history_key, sizeof(s_history_key), &record, sizeof(record));
+  }
+  pbl_settings_close(&file);
+  pbl_mutex_unlock(&s_spo2_history_mutex);
+
+  if (ret != 0) {
+    PBL_LOG_WRN("Unable to save SpO2 history (%d)", ret);
+    return false;
+  }
+  return true;
+}
+
+bool activity_spo2_history_get(ActivitySpO2History *history, time_t now_utc) {
+  if (!history) {
+    return false;
+  }
+  *history = (ActivitySpO2History){};
+
+  pbl_mutex_lock(&s_spo2_history_mutex, PBL_FOREVER);
+
+  struct pbl_settings_file file;
+  if (pbl_settings_open(&file, ACTIVITY_SPO2_HISTORY_FILE_NAME,
+                        ACTIVITY_SPO2_HISTORY_FILE_MAX_SIZE) != 0) {
+    pbl_mutex_unlock(&s_spo2_history_mutex);
+    return false;
+  }
+
+  ActivitySpO2HistoryRecord record;
+  const int ret =
+      pbl_settings_get(&file, &s_history_key, sizeof(s_history_key), &record, sizeof(record));
+  pbl_settings_close(&file);
+  pbl_mutex_unlock(&s_spo2_history_mutex);
+
+  if ((ret != 0) || (record.version != ACTIVITY_SPO2_HISTORY_VERSION)) {
+    return true;
+  }
+  // A new local day starts with a clean history; the old record is ignored.
+  if (record.day != time_util_get_day(now_utc)) {
+    return true;
+  }
+
+  const uint16_t num_readings =
+      PBL_MIN(record.num_readings, (uint16_t)ACTIVITY_SPO2_HISTORY_MAX_READINGS);
+  history->count = PBL_MAX(record.count, num_readings);
+  history->min_percent = record.min_percent;
+  history->max_percent = record.max_percent;
+  history->num_readings = num_readings;
+  history->last_utc_sec = record.last_utc_sec;
+  history->last_percent = record.last_percent;
+  if (num_readings > 0) {
+    memcpy(history->readings, record.readings, num_readings * sizeof(ActivitySpO2Reading));
+    if (history->last_percent == 0) {
+      history->last_percent = record.readings[num_readings - 1].percent;
+      history->last_utc_sec = record.readings[num_readings - 1].utc_sec;
+    }
+  }
+  return true;
+}

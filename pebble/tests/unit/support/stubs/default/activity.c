@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/time.h>
 
@@ -22,6 +24,13 @@ bool PBL_WEAK activity_get_sessions(uint32_t *session_entries, ActivitySession *
 
 bool PBL_WEAK activity_get_minute_heart_rate(uint8_t *heart_rate_bpm, uint32_t num_minutes,
                                              time_t utc_start) {
+  return false;
+}
+
+bool PBL_WEAK activity_get_spo2_today(ActivitySpO2History *history) {
+  if (history) {
+    memset(history, 0, sizeof(*history));
+  }
   return false;
 }
 

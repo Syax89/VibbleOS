@@ -217,6 +217,13 @@ uint16_t health_data_hr_get_today_bpm(uint8_t *minute_bpm) {
   return num_minutes;
 }
 
+void health_data_spo2_get_today(ActivitySpO2History *history) {
+  *history = (ActivitySpO2History){};
+  if (!activity_get_spo2_today(history)) {
+    *history = (ActivitySpO2History){};
+  }
+}
+
 int32_t *health_data_steps_get(HealthData *health_data) {
   return health_data->step_data;
 }

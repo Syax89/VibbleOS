@@ -3411,3 +3411,35 @@ msgstr "SpO2 · Nessun dato"
 #. VibbleOS
 msgid "Settings > Health"
 msgstr "Impostazioni > Salute"
+
+#. VibbleOS
+msgid "No readings today"
+msgstr "Nessuna lettura oggi"
+
+#. VibbleOS
+msgid "One reading today"
+msgstr "Una sola lettura oggi"
+
+#. VibbleOS
+msgid "The chart appears with more readings."
+msgstr "Il grafico compare con più letture."
+
+#. VibbleOS
+msgid "Readings appear after a measurement with the wrist still."
+msgstr "Le letture compaiono dopo una misurazione con il polso fermo."
+
+#. VibbleOS
+msgid "Not a medical device"
+msgstr "Non è un dispositivo medico"
+
+#. VibbleOS
+msgid "%u readings"
+msgstr "%u letture"
+
+#. VibbleOS
+msgid "Settings > Health > SpO2"
+msgstr "Impostazioni > Salute > SpO2"
+
+#. VibbleOS
+msgid "SpO2 Monitoring / Interval"
+msgstr "Monitoraggio SpO2 / Ogni quanto"

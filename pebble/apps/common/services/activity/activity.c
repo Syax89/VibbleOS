@@ -23,6 +23,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_spo2_history.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
@@ -472,6 +473,9 @@ PBL_T_STATIC void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *cont
       s_activity_state.spo2.pending_quality = protobuf_log_hr_quality(confidence, false);
       s_activity_state.spo2.latest_percent = pct;
       s_activity_state.spo2.latest_time_utc = pbl_realtime();
+      // Keep today's readings on the watch for the SpO2 detail chart. Repeated samples from
+      // the same measurement window update its one entry in the history.
+      activity_spo2_history_record(pct, s_activity_state.spo2.latest_time_utc);
     }
     if (high_confidence) {
       s_activity_state.spo2.num_high_confidence_samples++;
@@ -1573,6 +1577,18 @@ bool activity_get_minute_heart_rate(uint8_t *heart_rate_bpm, uint32_t num_minute
   }
   pbl_free(req);
   return success;
+}
+
+// ------------------------------------------------------------------------------------------------
+bool activity_get_spo2_today(ActivitySpO2History *history) {
+  if (!history) {
+    return false;
+  }
+  *history = (ActivitySpO2History){};
+  if (!s_activity_initialized) {
+    return false;
+  }
+  return activity_spo2_history_get(history, pbl_realtime());
 }
 
 // ------------------------------------------------------------------------------------------------
