@@ -1,54 +1,45 @@
 # Security Policy
 
-## Supported Versions
+VibbleOS is an independent community fork of PebbleOS. It is not affiliated
+with Core Devices, and Core Devices does not support it.
 
-Only the firmware version currently published to watches through the official
-Pebble mobile app is supported. This is not necessarily the latest GitHub
-release. A security fix ships either as a fix release of that version (e.g.
-v4.38.4 -> v4.38.5) or in a new minor or major release, also through the
-mobile app. Security updates are free of charge and are released without
-undue delay.
+## Supported versions
 
-## Reporting a Vulnerability
+Only the latest `main` and, once there is one, the latest VibbleOS release get
+fixes. This is experimental firmware maintained on a best effort basis: no
+response time is promised.
 
-Please do not report security vulnerabilities in public issues, pull requests
-or forum posts. Report them privately in either of these ways:
+## Reporting a vulnerability
 
-- GitHub: open the repository's
-  [Security tab](https://github.com/coredevices/pebbleos/security) and select
-  **Report a vulnerability**.
-- Email: security@repebble.com
+Do not put the details in a public issue or pull request.
+
+1. Open the repository's
+   [Security tab](https://github.com/Syax89/VibbleOS/security) and select
+   **Report a vulnerability**.
+2. If that button is not there, open an
+   [issue](https://github.com/Syax89/VibbleOS/issues) that only asks for a
+   private contact, without any details.
 
 Include:
 
-- the affected firmware version and watch model
-- a description of the issue and its impact
+- the version in *Settings > System > Information* and the watch model
+- a description of the problem and its impact
 - steps or a minimal app to reproduce it, if you have one
 
-We will acknowledge the report, keep you updated while we investigate, and
-credit you in the published advisory unless you ask us not to.
+Never include serial numbers, Bluetooth addresses, tokens or unredacted logs.
+
+## Code that comes from PebbleOS
+
+Most of the code comes from PebbleOS. A problem that also exists in the official
+firmware should also reach that project, following
+[its security policy](https://github.com/coredevices/PebbleOS/blob/main/SECURITY.md).
+VibbleOS does not send it for you.
+
+Problems in the official Pebble mobile app or in the online services the watch
+uses are not VibbleOS problems: report them to Core Devices.
 
 ## Scope
 
-This policy covers the PebbleOS firmware and SDK in this repository: for
-example, a third-party app or watchface escaping the app sandbox, reading or
-writing kernel memory, or crashing the watch through a system call.
-
-Vulnerabilities in the official Pebble mobile app or in the online services
-the watch relies on should be reported to security@repebble.com.
-
-## Third-Party Components
-
-PebbleOS includes third-party components, such as NimBLE, Moddable and Mbed
-TLS. If a vulnerability is in one of them, we report it to its maintainers and
-coordinate the fix and disclosure with them. Where required, we also
-coordinate with the relevant national computer security incident response
-teams (CSIRTs).
-
-## Disclosure
-
-We fix confirmed vulnerabilities and publish a GitHub security advisory once a
-release containing the fix is available through the mobile app. Each advisory
-describes the vulnerability, the affected versions, its impact and severity,
-and how to get the fix, and references a CVE identifier where one is
-assigned. Please do not disclose the issue publicly before then.
+The firmware and SDK in this repository: for example, a third-party app or
+watchface escaping the app sandbox, reading or writing kernel memory, or
+crashing the watch through a system call.

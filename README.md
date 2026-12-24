@@ -1,4 +1,9 @@
-# VibbleOS
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/vibbleos/images/ritmo-dark-theme.svg">
+    <img alt="VibbleOS" src="docs/vibbleos/images/ritmo-light-theme.svg" width="360">
+  </picture>
+</h1>
 
 VibbleOS is a community fork of [PebbleOS](https://github.com/coredevices/PebbleOS),
 the operating system of Pebble smartwatches, **open to vibecoding**: building
@@ -28,6 +33,7 @@ It is an independent fork, not affiliated with or endorsed by Core Devices.
 - [`AGENTS.md`](AGENTS.md): the guide your AI agent reads (code map, commands,
   safety rules).
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): AI-written contributions are welcome.
+- [Security policy](SECURITY.md): how to report a vulnerability.
 
 ## Try it without a watch
 
@@ -48,7 +54,8 @@ pbl run
 VibbleOS is built on PebbleOS by Core Devices and the PebbleOS contributors,
 which grew out of the open-sourced Pebble firmware. It is distributed under the
 [Apache License 2.0](LICENSE); file headers and third-party components keep
-their own notices. Authors of imported changes are listed in the
+their own notices. VibbleOS changes many PebbleOS files: the Git history shows
+which ones and when. Authors of imported changes are listed in the
 [feature list](docs/vibbleos/features.md) and stay the authors in the Git
 history.
 
