@@ -111,6 +111,9 @@ static bool s_notification_vibe_delay =
 static bool s_notification_backlight =
     true; // true = enable backlight (default), false = disable backlight
 
+#define PREF_KEY_NOTIF_SHAKE_DISMISS "notifShakeDismiss"
+static bool s_notification_shake_to_dismiss = false;
+
 #define PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE "notifRespectPhoneSilence"
 static bool s_notification_respect_phone_silence = false;
 
@@ -469,6 +472,7 @@ static const AlertPreference s_synced_prefs[] = {
   PREF(PREF_KEY_NOTIF_DESIGN_STYLE, s_notification_alternative_design),
   PREF(PREF_KEY_NOTIF_VIBE_DELAY, s_notification_vibe_delay),
   PREF(PREF_KEY_NOTIF_BACKLIGHT, s_notification_backlight),
+  PREF(PREF_KEY_NOTIF_SHAKE_DISMISS, s_notification_shake_to_dismiss),
   PREF(PREF_KEY_NOTIF_RESPECT_PHONE_SILENCE, s_notification_respect_phone_silence),
   PREF(PREF_KEY_NOTIF_DISMISSAL_SYNC, s_notification_dismissal_sync),
   PREF(PREF_KEY_NOTIF_GROUPING_RANGE, s_notification_grouping_range),
@@ -619,6 +623,15 @@ bool alerts_preferences_get_notification_vibe_delay(void) {
 void alerts_preferences_set_notification_vibe_delay(bool delay) {
   s_notification_vibe_delay = delay;
   SET_PREF(PREF_KEY_NOTIF_VIBE_DELAY, s_notification_vibe_delay);
+}
+
+bool alerts_preferences_get_notification_shake_to_dismiss(void) {
+  return s_notification_shake_to_dismiss;
+}
+
+void alerts_preferences_set_notification_shake_to_dismiss(bool enable) {
+  s_notification_shake_to_dismiss = enable;
+  SET_PREF(PREF_KEY_NOTIF_SHAKE_DISMISS, s_notification_shake_to_dismiss);
 }
 
 bool alerts_preferences_get_notification_backlight(void) {

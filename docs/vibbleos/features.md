@@ -30,6 +30,7 @@ says how to use it.
 | [Flags at a line end](guide.md#flags-at-a-line-end): no more repeated word piece or extra flag | Message text | On | Tests, emulator | Other flag limits remain |
 | [Missing emoji](guide.md#missing-emoji): 42 emoji no longer show as boxes | Message text | On | Tests | Rendering not checked on a screen |
 | [No lone timestamp](guide.md#no-lone-timestamp-on-round-cards) on a last page | Round watches only, not Time 2 | On | Tests | Not checked on round hardware |
+| [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator | Never tried on a wrist, where walking or gestures may close it |
 
 ### Calls
 

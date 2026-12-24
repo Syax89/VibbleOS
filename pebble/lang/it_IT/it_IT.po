@@ -2873,6 +2873,10 @@ msgstr "Luce al tocco"
 msgid "Clock & Music"
 msgstr "Ora e Musica"
 
+#: apps/normal/system/settings/notifications.c
+msgid "Shake to Close"
+msgstr "Scuoti per chiudere"
+
 #: apps/normal/system/health/hr_detail_card.c
 msgid "BLOOD OXYGEN"
 msgstr "OSSIGENO"

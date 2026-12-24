@@ -118,6 +118,19 @@ the emulator or on a watch, except where an entry says so.
 - There is no history and no on-demand measurement. It is not a medical device.
 - Usability check: tests only; no reading has been seen on a real watch.
 
+## Shake to close
+
+- Where: *Settings > Notifications > Shake to Close*, off by default.
+- Steps: with a notification pop-up on screen, shake the wrist twice within a
+  second and a half.
+- What the wearer sees: the pop-up closes, as with Back. The notification is not
+  dismissed on the phone and stays in *Notifications*. Calls, alarms and the
+  actions menu are not affected.
+- Shakes in the first 1.5 seconds after a notification shows are ignored, so
+  that raising the wrist to read it does not close it. *Settings > System >
+  Debugging > Motion Sensitivity* changes how hard the shake must be.
+- Usability check: tests and emulator; not tried on a real watch.
+
 ## Gentle wake
 
 - Where: *Alarms >* an alarm *> Gentle Wake*. Set per alarm, off by default.

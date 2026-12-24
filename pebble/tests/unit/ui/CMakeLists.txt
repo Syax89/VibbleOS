@@ -323,6 +323,11 @@ pebble_unit_test(test_action_menu_window
   TEST_IMAGES
 )
 
+pebble_unit_test(test_notification_shake
+  SOURCES
+    pebble/apps/common/popups/notifications/notification_shake.c
+)
+
 pebble_unit_test(test_notification_window
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
@@ -355,6 +360,7 @@ pebble_unit_test(test_notification_window
     pebble/subsys/graphics/ui/window.c
     pebble/apps/normal/system/timeline/peek_layer.c
     pebble/apps/normal/system/timeline/text_node.c
+    pebble/apps/common/popups/notifications/notification_shake.c
     pebble/apps/common/popups/notifications/notification_window.c
     pebble/apps/common/popups/notifications/notifications_presented_list.c
     pebble/apps/common/services/notifications/notification_image.c

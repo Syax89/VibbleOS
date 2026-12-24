@@ -35,6 +35,7 @@ enum NotificationsItem {
   NotificationsItemFilter,
   NotificationsItemTextSize,
   NotificationsItemWindowTimeout,
+  NotificationsItemShakeToDismiss,
 #if PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationsItemDesignStyle,
 #endif
@@ -397,6 +398,13 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = s_status_bar_style_labels[prv_status_bar_style_get_selection_index()];
       break;
     }
+    case NotificationsItemShakeToDismiss: {
+      /// Settings->Notifications toggle: shaking the wrist closes the notification on screen
+      title = pbl_i18n_noop("Shake to Close");
+      subtitle = alerts_preferences_get_notification_shake_to_dismiss() ? pbl_i18n_noop("On")
+                                                                        : pbl_i18n_noop("Off");
+      break;
+    }
     default:
       pbl_panic();
   }
@@ -442,6 +450,10 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       break;
     case NotificationsItemStatusBarStyle:
       prv_status_bar_style_menu_push(data);
+      break;
+    case NotificationsItemShakeToDismiss:
+      alerts_preferences_set_notification_shake_to_dismiss(
+          !alerts_preferences_get_notification_shake_to_dismiss());
       break;
     default:
       pbl_panic();

@@ -122,6 +122,20 @@ bool alerts_preferences_get_notification_backlight(void);
 void alerts_preferences_set_notification_backlight(bool enable);
 
 /**
+ * @brief Get whether shaking the wrist closes the notification on screen.
+ *
+ * @return true if enabled (off by default).
+ */
+bool alerts_preferences_get_notification_shake_to_dismiss(void);
+
+/**
+ * @brief Set whether shaking the wrist closes the notification on screen.
+ *
+ * @param enable true to enable.
+ */
+void alerts_preferences_set_notification_shake_to_dismiss(bool enable);
+
+/**
  * @brief Get whether notifications silenced on the phone are delivered quietly.
  *
  * @return true if enabled, false if they alert as usual (default).

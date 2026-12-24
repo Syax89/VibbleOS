@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "notification_shake.h"
 #include "notification_window.h"
 
 #include <inttypes.h>
@@ -19,6 +20,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
@@ -31,6 +33,7 @@
 #include <pebble/popups/notifications/notifications_presented_list.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/accel_manager.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -201,6 +204,51 @@ static void prv_pop_notification_window(NotificationWindowData *data) {
 
   // This calls through to our window_unload() callback, which cancels our timer and clears s_in_use
   window_stack_remove(&data->window, true /* animated */);
+}
+
+//////////////////////
+// Shake to dismiss
+//////////////////////
+
+static NotificationShake s_shake;
+static bool s_shake_subscribed;
+
+//! Closes the popup as Back does: nothing is dismissed on the phone
+static void prv_handle_shake(void *unused, void *context) {
+  NotificationWindowData *data = context;
+  // Leave the popup alone while something else, such as a call or an alarm, covers it
+  if (!s_shake_subscribed || (modal_manager_get_top_window() != &data->window)) {
+    return;
+  }
+  if (notification_shake_detected(&s_shake, pbl_uptime_ms())) {
+    prv_pop_notification_window(data);
+  }
+}
+
+static struct pbl_wire_subscriber s_shake_subscriber = {
+  .chan = &accel_shake_chan,
+  .fn = prv_handle_shake,
+};
+
+//! Only the popup listens, and only while the option is on, so that the sensor's shake
+//! detection stays off otherwise
+static void prv_shake_dismiss_start(NotificationWindowData *data) {
+  if (!data->is_modal || !alerts_preferences_get_notification_shake_to_dismiss()) {
+    return;
+  }
+  notification_shake_arm(&s_shake, pbl_uptime_ms());
+  if (!s_shake_subscribed) {
+    s_shake_subscriber.context = data;
+    pbl_wire_subscribe(&s_shake_subscriber);
+    s_shake_subscribed = true;
+  }
+}
+
+static void prv_shake_dismiss_stop(void) {
+  if (s_shake_subscribed) {
+    pbl_wire_unsubscribe(&s_shake_subscriber);
+    s_shake_subscribed = false;
+  }
 }
 
 static int prv_reminders_on_top_comparator(void *a, void *b) {
@@ -1345,6 +1393,7 @@ static void prv_window_appear(Window *window) {
   prv_setup_reminder_watchdog(data);
 
   prv_refresh_pop_timer(data);
+  prv_shake_dismiss_start(data);
 
   // update status bar to the current info
   prv_update_status_layer(data);
@@ -1357,6 +1406,7 @@ static void prv_window_appear(Window *window) {
 
 static void prv_window_disappear(Window *window) {
   NotificationWindowData *data = window_get_user_data(window);
+  prv_shake_dismiss_stop();
   prv_cleanup_timer(&data->pop_timer_id);
   LayoutLayer *layout = swap_layer_get_current_layout(&data->swap_layer);
   if (layout) {
@@ -1384,6 +1434,7 @@ static void prv_window_unload(Window *window) {
     return;
   }
 
+  prv_shake_dismiss_stop();
   PBL_LOG_DBG("Notification vibe: window unload, pending=%d", data->pending_vibe);
   if (data->pending_vibe) {
     prv_log_notification_vibe("dropped on unload", &data->pending_vibe_id);
@@ -1885,6 +1936,11 @@ static void prv_handle_notification_added_common(Uuid *id, NotificationType type
   bool in_view = window_is_on_screen(&data->window);
 
   prv_notification_window_add_notification(id, type);
+
+  // A new arrival may make the wearer raise the wrist: start over
+  if (!is_new && in_view) {
+    notification_shake_arm(&s_shake, pbl_uptime_ms());
+  }
 
   if (is_new) {
     data->first_notif_loaded = false;
