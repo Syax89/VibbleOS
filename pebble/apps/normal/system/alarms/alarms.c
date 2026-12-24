@@ -16,6 +16,7 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
@@ -203,6 +204,18 @@ static void prv_handle_alarm_updated_event(void *event, void *callback_context) 
   }
 }
 
+//! A skip expires by itself, so the rows showing one are refreshed once a minute.
+static void prv_handle_minute_tick(struct pbl_tm *tick_time, TimeUnits units_changed) {
+  AlarmsAppData *data = app_state_get_user_data();
+  for (AlarmNode *node = data->alarm_list_head; node;
+       node = (AlarmNode *)list_get_next((ListNode *)node)) {
+    if (node->info.skip_next) {
+      prv_handle_alarm_updated_event(nullptr, data);
+      return;
+    }
+  }
+}
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 //! Menu Layer Callbacks
 
@@ -320,7 +333,9 @@ static void prv_alarm_list_draw_row_callback(GContext *ctx, const Layer *cell_la
     .horizontal_inset = PBL_IF_ROUND_ELSE(-6, 0),
     .overflow_mode = GTextOverflowModeTrailingEllipsis,
   };
-  if (node->info.kind != ALARM_KIND_CUSTOM) {
+  if (node->info.skip_next) {
+    config.subtitle = pbl_i18n_get("Skipped once", data);
+  } else if (node->info.kind != ALARM_KIND_CUSTOM) {
     const bool all_caps = false;
     config.subtitle = pbl_i18n_get(alarm_get_string_for_kind(node->info.kind, all_caps), data);
   } else {
@@ -459,6 +474,7 @@ static void prv_handle_init(void) {
     .context = data,
   };
   pbl_wire_subscribe(&data->alarm_updated_subscriber);
+  tick_timer_service_subscribe(MINUTE_UNIT, prv_handle_minute_tick);
 
   if (prv_are_alarms_scheduled(data)) {
     int list_idx = 1; // Default to first alarm entry in list
@@ -494,6 +510,7 @@ static void prv_handle_deinit(void) {
   prv_clear_alarm_list(data);
   pbl_wire_unsubscribe(&data->alarm_subscriber);
   pbl_wire_unsubscribe(&data->alarm_updated_subscriber);
+  tick_timer_service_unsubscribe();
   app_free(data);
 }
 

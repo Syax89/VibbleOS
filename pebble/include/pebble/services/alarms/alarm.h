@@ -122,6 +122,11 @@ typedef struct AlarmInfo {
    * @ref ALARM_GENTLE_WAKE_RAMP_S. Ignored unless @ref vibrate_enabled is set.
    */
   bool gentle_wake;
+  /**
+   * Whether the next occurrence is going to be skipped, see alarm_set_skip_next(). Read only:
+   * alarm_create() ignores it.
+   */
+  bool skip_next;
 } AlarmInfo;
 
 /**
@@ -177,6 +182,20 @@ void alarm_set_custom(AlarmId id, const bool scheduled_days[PBL_DAY_PER_WEEK]);
  * @param smart Whether the alarm is a smart alarm.
  */
 void alarm_set_smart(AlarmId id, bool smart);
+
+/**
+ * @brief Skip the next occurrence of a recurring alarm, or take the skip back.
+ *
+ * The alarm stays enabled and rings again from the occurrence after. The skip expires once the
+ * skipped time has passed, and is dropped when the time or days of the alarm change, or when it
+ * is disabled or deleted.
+ *
+ * @param id Alarm to update.
+ * @param skip Whether to skip the next occurrence.
+ * @return False if the alarm does not exist, is disabled or is @ref ALARM_KIND_JUST_ONCE, or the
+ * skip could not be saved.
+ */
+bool alarm_set_skip_next(AlarmId id, bool skip);
 
 /**
  * @brief Set whether an alarm plays a tone.

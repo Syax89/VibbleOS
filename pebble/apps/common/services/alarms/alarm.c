@@ -52,6 +52,14 @@ PBL_LOG_MODULE_DEFINE(service_alarms, CONFIG_SERVICE_ALARMS_LOG_LEVEL);
 // down (a reboot landing on the alarm's time) can be caught up on the next boot.
 #define ALARM_PREF_KEY_ARMED "ArmedAlarm"
 
+// The occurrence each alarm was told to skip, one time per slot. Kept in a single record so that
+// the file does not grow with every skipped alarm.
+#define ALARM_PREF_KEY_SKIPPED "SkippedNext"
+
+// How far a configured occurrence may be from the skipped one and still be the same occurrence.
+// Occurrences are about a day apart or more, so this survives a DST or time zone change.
+#define ALARM_SKIP_MATCH_S (12 * PBL_SEC_PER_HOUR)
+
 // How late a missed alarm may be before it is no longer worth firing.
 #define ALARM_MISSED_MAX_DELAY_S (5 * PBL_SEC_PER_MIN)
 
@@ -146,6 +154,9 @@ static AlarmConfig s_most_recent_alarm_config;
 //! Configured occurrence that last fired for each alarm ID. A reload must not re-arm it.
 //! RAM-only: a boot reconstructs the next occurrence from the armed record.
 static time_t s_fired_occurrences[MAX_CONFIGURED_ALARMS];
+//! Configured occurrence the user chose to skip for each alarm ID, 0 if none. Mirrors
+//! ALARM_PREF_KEY_SKIPPED.
+static uint32_t s_skipped_occurrences[MAX_CONFIGURED_ALARMS];
 //! Generation of the cron callback for each slot. Bumped when the slot is created, deleted,
 //! disabled, or rescheduled so a callback queued for an old alarm cannot fire a new one.
 static uintptr_t s_alarm_fire_generations[MAX_CONFIGURED_ALARMS];
@@ -279,6 +290,16 @@ static int prv_add_pin(AlarmId id, const AlarmConfig *config, time_t alarm_time,
 }
 
 // ----------------------------------------------------------------------------------------------
+//! Whether @p occurrence_time is the occurrence the user chose to skip.
+static bool prv_occurrence_skipped(AlarmId id, time_t occurrence_time) {
+  if (id < 0 || id >= MAX_CONFIGURED_ALARMS || s_skipped_occurrences[id] == 0) {
+    return false;
+  }
+  const time_t delta = occurrence_time - (time_t)s_skipped_occurrences[id];
+  return delta > -ALARM_SKIP_MATCH_S && delta < ALARM_SKIP_MATCH_S;
+}
+
+// ----------------------------------------------------------------------------------------------
 //! Pins alarm in the timeline for the next three days
 static void prv_timeline_add_alarm(struct pbl_settings_file *file, const Alarm *alarm,
                                    const struct pbl_cron_job *cron, const time_t current_time,
@@ -304,7 +325,8 @@ static void prv_timeline_add_alarm(struct pbl_settings_file *file, const Alarm *
       last_alarm = alarm_time;
       pbl_localtime_r(&alarm_time, local_alarm_time);
       if (num_pin_adds < NUM_ALARM_PINS_PER_ALARM &&
-          alarm->config.scheduled_days[local_alarm_time->tm_wday]) {
+          alarm->config.scheduled_days[local_alarm_time->tm_wday] &&
+          !prv_occurrence_skipped(alarm->id, alarm_time)) {
         Uuid *pinid = (Uuid *)&settings_file_buffer[num_pin_adds * UUID_SIZE];
         int rv = prv_add_pin(alarm->id, &alarm->config, alarm_time, pinid);
         if (rv == 0) {
@@ -453,13 +475,14 @@ static void prv_select_alarm_occurrence(AlarmId id, const AlarmConfig *config, t
                                         AlarmOccurrence *occurrence) {
   struct pbl_cron_job base_cron;
   prv_build_base_cron(config, &base_cron);
-  const time_t configured_time = pbl_cron_job_get_execute_time_from_epoch(&base_cron, now);
+  time_t configured_time = pbl_cron_job_get_execute_time_from_epoch(&base_cron, now);
 
   // A non-instant cron job advances past an occurrence at exactly its time. If this occurrence
   // has not already fired, keep it so a reload (e.g. tracking starting) cannot skip it.
   // A reload between the cron fire and the callback recording the occurrence can still re-arm
   // it here; that window is sub-second and the callback records it shortly after.
-  if (prv_alarm_is_due_now(config, now) && !prv_occurrence_already_fired(id, now)) {
+  if (prv_alarm_is_due_now(config, now) && !prv_occurrence_already_fired(id, now) &&
+      !prv_occurrence_skipped(id, now)) {
     occurrence->cron = base_cron;
     occurrence->cron.may_be_instant = true;
     occurrence->execute_time = now;
@@ -467,10 +490,17 @@ static void prv_select_alarm_occurrence(AlarmId id, const AlarmConfig *config, t
     return;
   }
 
+  // Move past the occurrences which must not ring: one which already fired and one the user chose
+  // to skip.
+  time_t passed_over_time = 0;
+  for (int i = 0; i < 2 && (prv_occurrence_already_fired(id, configured_time) ||
+                            prv_occurrence_skipped(id, configured_time)); i++) {
+    passed_over_time = configured_time;
+    configured_time = pbl_cron_job_get_execute_time_from_epoch(&base_cron, configured_time + 1);
+  }
+
   const bool smart_window = config->is_smart && activity_tracking_on();
-  const bool already_fired = prv_occurrence_already_fired(id, configured_time);
-  if (smart_window && !already_fired && configured_time >= now &&
-      configured_time - SMART_ALARM_RANGE_S <= now) {
+  if (smart_window && configured_time >= now && configured_time - SMART_ALARM_RANGE_S <= now) {
     occurrence->cron = base_cron;
     occurrence->execute_time = configured_time;
     occurrence->smart_window = false;
@@ -478,10 +508,50 @@ static void prv_select_alarm_occurrence(AlarmId id, const AlarmConfig *config, t
   }
 
   prv_build_cron(config, &occurrence->cron, &occurrence->smart_window);
-  // When this occurrence already fired, advance past its configured time. Using now + 1 is not
-  // enough if tracking turned off: cron then has no offset and would select the fired time again.
+  // When an occurrence was passed over, advance past its configured time. Using now + 1 is not
+  // enough if tracking turned off: cron then has no offset and would select that time again.
   occurrence->execute_time = pbl_cron_job_get_execute_time_from_epoch(
-      &occurrence->cron, already_fired ? configured_time + 1 : now);
+      &occurrence->cron, passed_over_time ? passed_over_time + 1 : now);
+}
+
+//! The occurrence a skip applies to: the next one which has not fired yet.
+static time_t prv_next_unfired_occurrence(AlarmId id, const AlarmConfig *config, time_t now) {
+  struct pbl_cron_job base_cron;
+  prv_build_base_cron(config, &base_cron);
+  const time_t next = pbl_cron_job_get_execute_time_from_epoch(&base_cron, now);
+  return prv_occurrence_already_fired(id, next)
+             ? pbl_cron_job_get_execute_time_from_epoch(&base_cron, next + 1)
+             : next;
+}
+
+//! Whether the next occurrence of the alarm is going to be skipped. A skip expires by itself: once
+//! its time has passed, the next occurrence is no longer the skipped one.
+static bool prv_is_skipping_next(AlarmId id, const AlarmConfig *config) {
+  return !config->is_disabled && config->kind != ALARM_KIND_JUST_ONCE &&
+         prv_occurrence_skipped(id, prv_next_unfired_occurrence(id, config, pbl_realtime()));
+}
+
+//! Remember the occurrence @p id skips, or forget it when @p occurrence_time is 0.
+//!
+//! Must be called with s_mutex held.
+static bool prv_store_skipped_occurrence(struct pbl_settings_file *file, AlarmId id,
+                                         time_t occurrence_time) {
+  if (id < 0 || id >= MAX_CONFIGURED_ALARMS) {
+    return false;
+  }
+  if (s_skipped_occurrences[id] == (uint32_t)occurrence_time) {
+    return true;
+  }
+  s_skipped_occurrences[id] = occurrence_time;
+  if (pbl_settings_set(file, ALARM_PREF_KEY_SKIPPED, strlen(ALARM_PREF_KEY_SKIPPED),
+                       s_skipped_occurrences, sizeof(s_skipped_occurrences)) != 0) {
+    PBL_LOG_ERR("Could not save the skipped alarm %u", id);
+    if (occurrence_time != 0) {
+      s_skipped_occurrences[id] = 0;
+      return false;
+    }
+  }
+  return true;
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -959,6 +1029,7 @@ AlarmId alarm_create(const AlarmInfo *info) {
   AlarmId id = prv_get_next_free_alarm_id(&file);
   prv_invalidate_alarm_fire(id);
   prv_clear_fired_occurrence(id);
+  prv_store_skipped_occurrence(&file, id, 0);
 
   AlarmConfig config = {
     .hour = info->hour,
@@ -1022,8 +1093,16 @@ static void prv_alarm_operation(AlarmId id, AlarmOperationCallback callback, voi
     goto cleanup;
   }
 
+  const AlarmConfig previous = config;
   if (!callback(id, &config, context)) {
     goto cleanup;
+  }
+
+  // A skip belongs to an occurrence of the old time and days.
+  if (config.hour != previous.hour || config.minute != previous.minute ||
+      config.kind != previous.kind ||
+      memcmp(config.scheduled_days, previous.scheduled_days, sizeof(config.scheduled_days)) != 0) {
+    prv_store_skipped_occurrence(&file, id, 0);
   }
 
   prv_handle_alarm_edit(id, schedule_changed);
@@ -1214,6 +1293,7 @@ void alarm_set_enabled(AlarmId id, bool enable) {
     // occurrence that already fired.
     prv_invalidate_alarm_fire(id);
     prv_clear_missed_alarm(id);
+    prv_store_skipped_occurrence(&file, id, 0);
   }
 
   prv_enable_alarm_config(&config, enable);
@@ -1221,6 +1301,30 @@ void alarm_set_enabled(AlarmId id, bool enable) {
 
 cleanup:
   prv_file_close_and_unlock(&file);
+}
+
+// ----------------------------------------------------------------------------------------------
+bool alarm_set_skip_next(AlarmId id, bool skip) {
+  struct pbl_settings_file file;
+  if (!prv_file_open_and_lock(&file)) {
+    return false;
+  }
+
+  AlarmConfig config;
+  bool rv = prv_alarm_get_config(&file, id, &config) && !config.is_disabled &&
+            config.kind != ALARM_KIND_JUST_ONCE;
+  // Only one occurrence can be skipped at a time.
+  if (rv && !(skip && prv_is_skipping_next(id, &config))) {
+    const time_t occurrence_time =
+        skip ? prv_next_unfired_occurrence(id, &config, pbl_realtime()) : 0;
+    rv = prv_store_skipped_occurrence(&file, id, occurrence_time);
+    if (rv) {
+      prv_reload_alarms(&file);
+    }
+  }
+
+  prv_file_close_and_unlock(&file);
+  return rv;
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -1236,6 +1340,7 @@ static void prv_delete_alarm(struct pbl_settings_file *file, AlarmId id) {
 
   prv_invalidate_alarm_fire(id);
   prv_clear_fired_occurrence(id);
+  prv_store_skipped_occurrence(file, id, 0);
   AlarmStorageKey key = {.id = id, .type = ALARM_DATA_CONFIG};
   pbl_settings_delete(file, &key, sizeof(key));
   prv_timeline_remove_alarm(file, id);
@@ -1417,6 +1522,7 @@ bool alarm_get_info(AlarmId id, AlarmInfo *info_out) {
     .tone = config.tone,
     .delete_on_dismiss = config.delete_on_dismiss,
     .gentle_wake = config.gentle_wake,
+    .skip_next = prv_is_skipping_next(id, &config),
     .scheduled_days = nullptr,
   };
 
@@ -1528,6 +1634,7 @@ static bool alarm_for_each_itr(struct pbl_settings_file *file, struct pbl_settin
     .tone = config.tone,
     .delete_on_dismiss = config.delete_on_dismiss,
     .gentle_wake = config.gentle_wake,
+    .skip_next = prv_is_skipping_next(key.id, &config),
     .scheduled_days = &config.scheduled_days,
   };
   itr_data->cb(key.id, &alarm_info, itr_data->cb_data);
@@ -1693,6 +1800,12 @@ void alarm_init(void) {
   if (pbl_settings_get(&file, ALARM_PREF_KEY_SNOOZE_DELAY, strlen(ALARM_PREF_KEY_SNOOZE_DELAY),
                        &snooze_delay_value, sizeof(snooze_delay_value)) == 0) {
     s_snooze_delay_m = snooze_delay_value;
+  }
+
+  memset(s_skipped_occurrences, 0, sizeof(s_skipped_occurrences));
+  if (pbl_settings_get(&file, ALARM_PREF_KEY_SKIPPED, strlen(ALARM_PREF_KEY_SKIPPED),
+                       s_skipped_occurrences, sizeof(s_skipped_occurrences)) != 0) {
+    memset(s_skipped_occurrences, 0, sizeof(s_skipped_occurrences));
   }
 
   AlarmArmedRecord armed;

@@ -629,3 +629,35 @@ PBL_TEST(alarm_smart, pin_is_named_after_the_tracking_setting) {
   alarm_set_time(id, 11, 30);
   prv_assert_last_pin_title("Smart Alarm");
 }
+
+PBL_TEST(alarm_smart, skip_next_covers_the_smart_window) {
+  const AlarmId id = alarm_create(
+      &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  s_sleep_state = ActivitySleepStateAwake;
+
+  prv_set_time(s_current_day, 10, 0);
+  pbl_cron_wakeup();
+  prv_set_time(s_current_day, 10, 30);
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
+
+  prv_set_time(s_friday, 10, 0);
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+}
+
+PBL_TEST(alarm_smart, skip_next_leaves_the_running_smart_window_alone) {
+  const AlarmId id = prv_start_sleeping_smart_alarm();
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  pbl_test_assert(fake_work_is_scheduled(&s_snooze_timer));
+
+  s_sleep_state = ActivitySleepStateAwake;
+  fake_work_fire(&s_snooze_timer);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+
+  // Tomorrow is the skipped one.
+  time_t next_alarm_time = 0;
+  pbl_test_assert(alarm_get_next_enabled_alarm(&next_alarm_time));
+  pbl_test_assert(next_alarm_time > s_friday + 12 * PBL_SEC_PER_HOUR);
+}

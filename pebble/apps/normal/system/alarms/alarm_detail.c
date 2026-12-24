@@ -33,20 +33,9 @@
 #define NUM_SOUND_MENU_ITEMS 5
 #endif
 
-typedef enum DetailMenuItemIndex {
-  DetailMenuItemIndexEnable = 0,
-  DetailMenuItemIndexDelete,
-  DetailMenuItemIndexChangeTime,
-  DetailMenuItemIndexChangeDays,
-  DetailMenuItemIndexConvertSmart,
-#ifdef CONFIG_SPEAKER
-  DetailMenuItemIndexSound,
-#endif
-  DetailMenuItemIndexVibration,
-  DetailMenuItemIndexGentleWake,
-  DetailMenuItemIndexSnooze,
-  DetailMenuItemIndexNum,
-} DetailMenuItemIndex;
+//! Enable, Skip Next, Delete, Change Time, Change Days, Convert, Sound, Vibration, Gentle Wake and
+//! Snooze Delay. Skip Next and Gentle Wake are not offered for every alarm.
+#define MAX_DETAIL_MENU_ITEMS 10
 
 typedef struct AlarmDetailData {
   ActionMenuConfig menu_config;
@@ -58,7 +47,21 @@ typedef struct AlarmDetailData {
   void *callback_context;
   //! Kept because its position in the main menu depends on the alarm.
   ActionMenuLevel *snooze_level;
+#ifdef CONFIG_SPEAKER
+  ActionMenuLevel *sound_level;
+#endif
 } AlarmDetailData;
+
+static SimpleDialog *prv_confirm_dialog(const char *name, const char *text) {
+  SimpleDialog *simple_dialog = simple_dialog_create(name);
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  dialog_set_text(dialog, pbl_i18n_get(text, dialog));
+  pbl_i18n_free(text, dialog);
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_CONFIRMATION_LARGE);
+  dialog_set_background_color(dialog, GColorJaegerGreen);
+  dialog_set_timeout(dialog, preferred_result_display_duration());
+  return simple_dialog;
+}
 
 static SimpleDialog *prv_snooze_set_confirm_dialog(void) {
   SimpleDialog *simple_dialog = simple_dialog_create("AlarmSnoozeSet");
@@ -86,6 +89,22 @@ static void prv_toggle_enable_alarm_handler(ActionMenu *action_menu, const Actio
                                             void *context) {
   AlarmDetailData *data = (AlarmDetailData *)context;
   alarm_set_enabled(data->alarm_id, !data->alarm_info.enabled);
+  if (data->alarm_editor_callback) {
+    data->alarm_editor_callback(EDITED, data->alarm_id, data->callback_context);
+  }
+}
+
+static void prv_toggle_skip_next_handler(ActionMenu *action_menu, const ActionMenuItem *item,
+                                         void *context) {
+  AlarmDetailData *data = context;
+  const bool skip = !data->alarm_info.skip_next;
+  if (!alarm_set_skip_next(data->alarm_id, skip)) {
+    return;
+  }
+
+  SimpleDialog *dialog = prv_confirm_dialog(
+      "AlarmSkipNext", skip ? pbl_i18n_noop("Skipped once") : pbl_i18n_noop("Skip undone"));
+  action_menu_set_result_window(action_menu, (Window *)dialog);
   if (data->alarm_editor_callback) {
     data->alarm_editor_callback(EDITED, data->alarm_id, data->callback_context);
   }
@@ -198,11 +217,11 @@ static void prv_sound_highlight_handler(const ActionMenuItem *item, void *contex
 
 static ActionMenuLevel *prv_create_main_menu(void) {
   ActionMenuLevel *level =
-      app_malloc(sizeof(ActionMenuLevel) + DetailMenuItemIndexNum * sizeof(ActionMenuItem));
+      app_malloc(sizeof(ActionMenuLevel) + MAX_DETAIL_MENU_ITEMS * sizeof(ActionMenuItem));
   if (!level)
     return nullptr;
   *level = (ActionMenuLevel){
-    .num_items = DetailMenuItemIndexNum,
+    .num_items = MAX_DETAIL_MENU_ITEMS,
     .parent_level = nullptr,
     .display_mode = ActionMenuLevelDisplayModeWide,
   };
@@ -256,7 +275,7 @@ void prv_cleanup_alarm_detail_menu(ActionMenu *action_menu, const ActionMenuItem
   pbl_i18n_free_all(data);
   app_free((void *)data->snooze_level);
 #ifdef CONFIG_SPEAKER
-  app_free((void *)root_level->items[DetailMenuItemIndexSound].next_level);
+  app_free((void *)data->sound_level);
 #endif
   app_free((void *)root_level);
   app_free(data);
@@ -282,42 +301,53 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
 
   // Setup main menu items
   ActionMenuLevel *main_menu = prv_create_main_menu();
+  int num_items = 0;
 
-  main_menu->items[DetailMenuItemIndexDelete] = (ActionMenuItem){
-    .label = pbl_i18n_get("Delete", data),
-    .perform_action = prv_delete_alarm_handler,
-    .action_data = data,
-  };
-  main_menu->items[DetailMenuItemIndexEnable] = (ActionMenuItem){
+  main_menu->items[num_items++] = (ActionMenuItem){
     .label =
         data->alarm_info.enabled ? pbl_i18n_get("Disable", data) : pbl_i18n_get("Enable", data),
     .perform_action = prv_toggle_enable_alarm_handler,
     .action_data = data,
   };
-  main_menu->items[DetailMenuItemIndexChangeTime] = (ActionMenuItem){
+  // There is no next occurrence to skip for an alarm which is off or rings only once.
+  if (data->alarm_info.enabled && data->alarm_info.kind != ALARM_KIND_JUST_ONCE) {
+    main_menu->items[num_items++] = (ActionMenuItem){
+      .label = data->alarm_info.skip_next ? pbl_i18n_get("Undo Skip", data)
+                                          : pbl_i18n_get("Skip Next", data),
+      .perform_action = prv_toggle_skip_next_handler,
+      .action_data = data,
+    };
+  }
+  main_menu->items[num_items++] = (ActionMenuItem){
+    .label = pbl_i18n_get("Delete", data),
+    .perform_action = prv_delete_alarm_handler,
+    .action_data = data,
+  };
+  main_menu->items[num_items++] = (ActionMenuItem){
     .label = pbl_i18n_get("Change Time", data),
     .perform_action = prv_edit_time_handler,
     .action_data = data,
   };
-  main_menu->items[DetailMenuItemIndexChangeDays] = (ActionMenuItem){
+  main_menu->items[num_items++] = (ActionMenuItem){
     .label = pbl_i18n_get("Change Days", data),
     .perform_action = prv_edit_day_handler,
     .action_data = data,
   };
-  main_menu->items[DetailMenuItemIndexConvertSmart] = (ActionMenuItem){
+  main_menu->items[num_items++] = (ActionMenuItem){
     .label = data->alarm_info.is_smart ? pbl_i18n_get("Convert to Basic Alarm", data)
                                        : pbl_i18n_get("Convert to Smart Alarm", data),
     .perform_action = prv_toggle_smart_alarm_handler,
     .action_data = data,
   };
 #ifdef CONFIG_SPEAKER
-  main_menu->items[DetailMenuItemIndexSound] = (ActionMenuItem){
+  data->sound_level = prv_create_sound_menu(main_menu);
+  main_menu->items[num_items++] = (ActionMenuItem){
     .label = pbl_i18n_get("Sound", data),
     .is_leaf = 0,
-    .next_level = prv_create_sound_menu(main_menu),
+    .next_level = data->sound_level,
   };
 #endif
-  main_menu->items[DetailMenuItemIndexVibration] = (ActionMenuItem){
+  main_menu->items[num_items++] = (ActionMenuItem){
     .label = data->alarm_info.vibrate_enabled ? pbl_i18n_get("Vibration: On", data)
                                               : pbl_i18n_get("Vibration: Off", data),
     .perform_action = prv_toggle_vibrate_handler,
@@ -325,24 +355,22 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
   };
   // Gentle Wake only ramps the vibration, so it is left out while that is off. The setting itself is
   // kept, and Snooze Delay moves up into its place.
-  int snooze_index = DetailMenuItemIndexSnooze;
   if (data->alarm_info.vibrate_enabled) {
-    main_menu->items[DetailMenuItemIndexGentleWake] = (ActionMenuItem){
+    main_menu->items[num_items++] = (ActionMenuItem){
       .label = data->alarm_info.gentle_wake ? pbl_i18n_get("Gentle Wake: On", data)
                                             : pbl_i18n_get("Gentle Wake: Off", data),
       .perform_action = prv_toggle_gentle_wake_handler,
       .action_data = data,
     };
-  } else {
-    snooze_index = DetailMenuItemIndexGentleWake;
-    main_menu->num_items--;
   }
+  const int snooze_index = num_items++;
   data->snooze_level = prv_create_snooze_menu(main_menu);
   main_menu->items[snooze_index] = (ActionMenuItem){
     .label = pbl_i18n_get("Snooze Delay", data),
     .is_leaf = 0,
     .next_level = data->snooze_level,
   };
+  main_menu->num_items = num_items;
   main_menu->separator_index = snooze_index;
   data->menu_config.root_level = main_menu;
 
@@ -369,7 +397,7 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
 
 #ifdef CONFIG_SPEAKER
   // Setup sound menu items: Off + one entry per AlarmTone.
-  ActionMenuLevel *sound_level = main_menu->items[DetailMenuItemIndexSound].next_level;
+  ActionMenuLevel *sound_level = data->sound_level;
   static const AlarmTone tone_values[] = {
     AlarmTone_Reveille,
     AlarmTone_Beacon,

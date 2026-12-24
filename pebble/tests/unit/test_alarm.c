@@ -2197,6 +2197,148 @@ PBL_TEST(alarm, gentle_wake_keeps_the_next_alarm_time) {
   pbl_test_assert_eq(alarm_get_enabled(id), true);
 }
 
+///////////////////////////////////////////////////////////////////////////////////////////////////
+//! Skipping the next occurrence
+
+static bool prv_is_skipping(AlarmId id) {
+  AlarmInfo info;
+  pbl_test_assert(alarm_get_info(id, &info));
+  return info.skip_next;
+}
+
+static void prv_assert_next_alarm(time_t expected) {
+  time_t next_alarm_time = 0;
+  pbl_test_assert(alarm_get_next_enabled_alarm(&next_alarm_time));
+  pbl_test_assert_eq(next_alarm_time, expected);
+}
+
+static void prv_wake_at(int day, int hour, int minute) {
+  s_current_day = day;
+  s_current_hour = hour;
+  s_current_minute = minute;
+  pbl_cron_wakeup();
+}
+
+#define TEN_THIRTY (10 * PBL_SEC_PER_HOUR + 30 * PBL_SEC_PER_MIN)
+
+PBL_TEST(alarm, skip_next_skips_one_occurrence) {
+  const AlarmId id =
+      alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY});
+  pbl_test_assert(!prv_is_skipping(id));
+  const int adds = s_num_timeline_adds;
+
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  pbl_test_assert(prv_is_skipping(id));
+  pbl_test_assert(alarm_get_enabled(id));
+  prv_assert_next_alarm(s_friday + TEN_THIRTY);
+  // Friday and Saturday keep their pins, today's is gone.
+  pbl_test_assert_eq(s_num_timeline_adds - adds, 2);
+
+  prv_wake_at(s_thursday, 10, 30);
+  pbl_test_assert_eq(s_num_alarms_fired, 0);
+  // The skip expires by itself.
+  pbl_test_assert(!prv_is_skipping(id));
+
+  prv_wake_at(s_friday, 10, 30);
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert(!prv_is_skipping(id));
+}
+
+PBL_TEST(alarm, skip_next_can_be_undone) {
+  const AlarmId id =
+      alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY});
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  pbl_test_assert(alarm_set_skip_next(id, false));
+  pbl_test_assert(!prv_is_skipping(id));
+  prv_assert_next_alarm(s_thursday + TEN_THIRTY);
+
+  prv_wake_at(s_thursday, 10, 30);
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+}
+
+PBL_TEST(alarm, skip_next_skips_only_one_occurrence_when_asked_twice) {
+  const AlarmId id =
+      alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY});
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  prv_assert_next_alarm(s_friday + TEN_THIRTY);
+}
+
+PBL_TEST(alarm, skip_next_on_a_weekly_alarm_waits_a_week) {
+  bool thursdays[7] = {false, false, false, false, true, false, false};
+  const AlarmId id = alarm_create(&(AlarmInfo){
+      .hour = 10, .minute = 30, .kind = ALARM_KIND_CUSTOM, .scheduled_days = &thursdays});
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  prv_assert_next_alarm(s_thursday + PBL_SEC_PER_WEEK + TEN_THIRTY);
+}
+
+PBL_TEST(alarm, skip_next_is_refused_without_a_next_occurrence) {
+  const AlarmId once =
+      alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_JUST_ONCE});
+  pbl_test_assert(!alarm_set_skip_next(once, true));
+  pbl_test_assert(!prv_is_skipping(once));
+
+  const AlarmId id =
+      alarm_create(&(AlarmInfo){.hour = 11, .minute = 30, .kind = ALARM_KIND_EVERYDAY});
+  alarm_set_enabled(id, false);
+  pbl_test_assert(!alarm_set_skip_next(id, true));
+  pbl_test_assert(!alarm_set_skip_next(ALARM_INVALID_ID, true));
+}
+
+PBL_TEST(alarm, skip_next_is_dropped_when_the_schedule_changes) {
+  const AlarmId id =
+      alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY});
+
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  alarm_set_time(id, 11, 0);
+  pbl_test_assert(!prv_is_skipping(id));
+  prv_assert_next_alarm(s_thursday + 11 * PBL_SEC_PER_HOUR);
+
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  alarm_set_kind(id, ALARM_KIND_WEEKDAYS);
+  pbl_test_assert(!prv_is_skipping(id));
+
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  alarm_set_enabled(id, false);
+  alarm_set_enabled(id, true);
+  pbl_test_assert(!prv_is_skipping(id));
+
+  // A new alarm in the same slot starts without the old skip.
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  alarm_delete(id);
+  pbl_test_assert_eq(
+      alarm_create(&(AlarmInfo){.hour = 11, .minute = 0, .kind = ALARM_KIND_EVERYDAY}), id);
+  pbl_test_assert(!prv_is_skipping(id));
+}
+
+PBL_TEST(alarm, skip_next_is_kept_when_other_settings_change) {
+  const AlarmId id =
+      alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY});
+  pbl_test_assert(alarm_set_skip_next(id, true));
+  alarm_set_vibrate_enabled(id, true);
+  alarm_set_gentle_wake(id, true);
+  alarm_set_smart(id, false);
+  pbl_test_assert(prv_is_skipping(id));
+  prv_assert_next_alarm(s_friday + TEN_THIRTY);
+}
+
+PBL_TEST(alarm, skip_next_survives_a_reboot_for_every_alarm) {
+  // Every slot full and skipped, which is the most the alarms file has to hold.
+  for (int i = 0; i < 10; i++) {
+    const AlarmId id =
+        alarm_create(&(AlarmInfo){.hour = 10, .minute = i, .kind = ALARM_KIND_EVERYDAY});
+    pbl_test_assert(alarm_set_skip_next(id, true));
+  }
+
+  alarm_init();
+  alarm_service_enable_alarms(true);
+
+  for (int i = 0; i < 10; i++) {
+    pbl_test_assert(prv_is_skipping(i));
+  }
+  prv_assert_next_alarm(s_friday + 10 * PBL_SEC_PER_HOUR);
+}
+
 // TODO:
 // - Test disable while snoozing
 // - Test delete while snoozing
