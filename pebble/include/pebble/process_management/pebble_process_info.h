@@ -198,9 +198,10 @@ typedef enum {
 // sdk.major:0x5 .minor:0x79 -- Add blood oxygen (SpO2) peek API to health service (rev 122)
 // sdk.major:0x5 .minor:0x7a -- Add the BLE central API, for accessories (rev 123)
 // sdk.major:0x5 .minor:0x7b -- Add mic_capture_set_gain() (rev 124)
+// sdk.major:0x5 .minor:0x7c -- Add vibes_enqueue_custom_pattern_with_amplitudes() (rev 125)
 
 #define PROCESS_INFO_CURRENT_SDK_VERSION_MAJOR 0x5
-#define PROCESS_INFO_CURRENT_SDK_VERSION_MINOR 0x7b
+#define PROCESS_INFO_CURRENT_SDK_VERSION_MINOR 0x7c
 
 // The first SDK to ship with 2.x APIs
 #define PROCESS_INFO_FIRST_2X_SDK_VERSION_MAJOR 0x4
