@@ -199,6 +199,7 @@ static uint32_t prv_bus_addr(const struct pbl_display_sf32lb_lcdc *lcdc, const u
 
 static int prv_update_start(const struct pbl_display_sf32lb_lcdc *lcdc) {
   struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
+  state->status = 0;
   const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint16_t width = lcdc->disp.props.width;
   uint16_t height = lcdc->disp.props.height;
@@ -293,9 +294,13 @@ static void prv_update_end(const struct pbl_display_sf32lb_lcdc *lcdc, int statu
 }
 
 // Returns true at the end of the frame
-static bool prv_handle_irq(const struct pbl_display_sf32lb_lcdc *lcdc, uint32_t irq, int *status) {
+static bool prv_handle_irq(const struct pbl_display_sf32lb_lcdc *lcdc, uint32_t irq) {
+  struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
+  const bool eof = (irq & LCDC_IRQ_EOF_STAT) != 0U;
+
   if ((irq & LCDC_IRQ_JDI_PAR_UDR_RAW_STAT) != 0U) {
-    *status = -EIO;
+    // Keep the error in the frame state: another interrupt may carry the end of the frame.
+    state->status = -EIO;
   }
 
   if ((irq & LCDC_IRQ_JDI_PARL_INTR_RAW_STAT) != 0U) {
@@ -303,7 +308,7 @@ static bool prv_handle_irq(const struct pbl_display_sf32lb_lcdc *lcdc, uint32_t 
     uint32_t max_line = PBL_FIELD_GET(LCDC_JDI_PAR_CONF1_MAX_LINE_MASK,
                                       prv_read(lcdc, SF32LB52_LCDC_JDI_PAR_CONF1_OFFSET));
 
-    if (PBL_FIELD_GET(LCDC_JDI_PAR_CTRL_INT_LINE_NUM_MASK, ctrl) != max_line) {
+    if (!eof && PBL_FIELD_GET(LCDC_JDI_PAR_CTRL_INT_LINE_NUM_MASK, ctrl) != max_line) {
       // Halfway: interrupt again at the end, and send the frame only once
       ctrl &= ~(LCDC_JDI_PAR_CTRL_INT_LINE_NUM_MASK | LCDC_JDI_PAR_CTRL_ENABLE);
       ctrl |= PBL_FIELD_PREP(LCDC_JDI_PAR_CTRL_INT_LINE_NUM_MASK, max_line);
@@ -311,12 +316,14 @@ static bool prv_handle_irq(const struct pbl_display_sf32lb_lcdc *lcdc, uint32_t 
       return false;
     }
 
-    prv_modify(lcdc, SF32LB52_LCDC_SETTING_OFFSET, LCDC_SETTING_JDI_PARL_INTR_MASK, 0U);
-    prv_modify(lcdc, SF32LB52_LCDC_JDI_PAR_CTRL_OFFSET, LCDC_JDI_PAR_CTRL_XRST, 0U);
-    prv_modify(lcdc, SF32LB52_LCDC_JDI_PAR_EX_CTRL_OFFSET, 0U, LCDC_JDI_PAR_EX_CTRL_CNT_EN);
+    if (eof || PBL_FIELD_GET(LCDC_JDI_PAR_CTRL_INT_LINE_NUM_MASK, ctrl) == max_line) {
+      prv_modify(lcdc, SF32LB52_LCDC_SETTING_OFFSET, LCDC_SETTING_JDI_PARL_INTR_MASK, 0U);
+      prv_modify(lcdc, SF32LB52_LCDC_JDI_PAR_CTRL_OFFSET, LCDC_JDI_PAR_CTRL_XRST, 0U);
+      prv_modify(lcdc, SF32LB52_LCDC_JDI_PAR_EX_CTRL_OFFSET, 0U, LCDC_JDI_PAR_EX_CTRL_CNT_EN);
+    }
   }
 
-  if ((irq & LCDC_IRQ_EOF_STAT) == 0U) {
+  if (!eof) {
     return false;
   }
 
@@ -327,14 +334,13 @@ static bool prv_handle_irq(const struct pbl_display_sf32lb_lcdc *lcdc, uint32_t 
 
 void pbl_display_sf32lb_lcdc_irq_handler(const struct pbl_display_sf32lb_lcdc *lcdc) {
   uint32_t irq = prv_read(lcdc, SF32LB52_LCDC_IRQ_OFFSET);
-  int status = 0;
 
   prv_write(lcdc, SF32LB52_LCDC_IRQ_OFFSET, irq);
-  if (!prv_handle_irq(lcdc, irq, &status)) {
+  if (!prv_handle_irq(lcdc, irq)) {
     return;
   }
 
-  prv_update_end(lcdc, status);
+  prv_update_end(lcdc, lcdc->state->status);
 }
 
 static int prv_init(const struct pbl_display *disp) {
