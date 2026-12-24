@@ -93,3 +93,4 @@
   PREFS_MACRO(PREF_KEY_BUTTON_LOCK_AUTO_PAUSED, s_button_lock_auto_paused)
   PREFS_MACRO(PREF_KEY_BUTTON_LOCK_AUTO_SCOPE, s_button_lock_auto_scope)
   PREFS_MACRO(PREF_KEY_BUTTON_LOCK_AUTO_NOT_CHRG, s_button_lock_auto_not_charging)
+  PREFS_MACRO(PREF_KEY_BUTTON_LOCK_PRIVACY, s_button_lock_privacy)

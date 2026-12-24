@@ -54,6 +54,7 @@
 #include <pebble/ui/dialogs/confirmation_dialog.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/expandable_dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/option_menu_window.h>
 #include <pebble/ui/ui.h>
@@ -249,6 +250,8 @@ typedef struct {
   SettingsCallbacks callbacks;
 } SettingsButtonLockData;
 
+static const uint32_t BUTTON_LOCK_PRIVACY_NOTICE_TIMEOUT_MS = 3000;
+
 static const uint32_t s_button_lock_hold_values[] = {1000, 2000, 3000, 5000};
 
 static const char *s_button_lock_hold_labels[] = {
@@ -349,6 +352,23 @@ static void prv_button_lock_auto_menu_select(OptionMenu *option_menu, int select
   app_window_stack_remove(&option_menu->window, true /* animated */);
 }
 
+//! Explain what the privacy lock does as soon as it is switched on.
+static void prv_button_lock_show_privacy_notice(void) {
+  SimpleDialog *simple_dialog = simple_dialog_create("PrivacyLock");
+  if (!simple_dialog) {
+    return;
+  }
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  dialog_set_text(dialog, pbl_i18n_get("Notifications hidden while locked\n"
+                                       "Auto-Lock makes it lock by itself",
+                                       dialog));
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
+  dialog_set_timeout(dialog, BUTTON_LOCK_PRIVACY_NOTICE_TIMEOUT_MS);
+  pbl_i18n_free_all(dialog);
+  simple_dialog_set_fit_text(simple_dialog);
+  app_simple_dialog_push(simple_dialog);
+}
+
 static void prv_button_lock_auto_menu_push(SettingsButtonLockData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_button_lock_auto_menu_select,
@@ -381,6 +401,7 @@ static void prv_button_lock_scope_menu_push(SettingsButtonLockData *data) {
 enum SettingsButtonLockItem {
   SettingsButtonLockHoldDuration,
   SettingsButtonLockCombo,
+  SettingsButtonLockPrivacy,
   SettingsButtonLockAutoLock,
   SettingsButtonLockScope,
   SettingsButtonLockNotCharging,
@@ -396,6 +417,9 @@ static bool prv_button_lock_item_is_visible(uint16_t item) {
   }
   if (!button_lock_has_unlock_gesture()) {
     return false;
+  }
+  if (item == SettingsButtonLockPrivacy) {
+    return true;
   }
   if (item == SettingsButtonLockAutoLock) {
     return true;
@@ -436,6 +460,15 @@ static void prv_button_lock_select_click_cb(SettingsCallbacks *context, uint16_t
     case SettingsButtonLockCombo:
       prv_button_lock_combo_menu_push(data);
       break;
+    case SettingsButtonLockPrivacy: {
+      const bool enabled = !shell_prefs_get_button_lock_privacy();
+      shell_prefs_set_button_lock_privacy(enabled);
+      if (enabled) {
+        prv_button_lock_show_privacy_notice();
+      }
+      prv_button_lock_settings_changed();
+      break;
+    }
     case SettingsButtonLockAutoLock:
       prv_button_lock_auto_menu_push(data);
       break;
@@ -465,6 +498,11 @@ static void prv_button_lock_draw_row_cb(SettingsCallbacks *context, GContext *ct
     case SettingsButtonLockCombo:
       title = pbl_i18n_noop("Lock Combo");
       subtitle = s_button_lock_combo_labels[shell_prefs_get_button_lock_combo()];
+      break;
+    case SettingsButtonLockPrivacy:
+      title = pbl_i18n_noop("Privacy Lock");
+      subtitle = shell_prefs_get_button_lock_privacy() ? pbl_i18n_noop("On")
+                                                       : pbl_i18n_noop("Off");
       break;
     case SettingsButtonLockAutoLock:
       title = pbl_i18n_noop("Auto-Lock");

@@ -357,6 +357,12 @@ void shell_prefs_set_button_lock_auto_scope(ButtonLockAutoScope scope);
 bool shell_prefs_get_button_lock_auto_not_charging(void);
 void shell_prefs_set_button_lock_auto_not_charging(bool enabled);
 
+//! Whether a locked watch hides notifications instead of showing them. Off by
+//! default. Only has an effect while locked; clearing the last unlock gesture
+//! turns it off.
+bool shell_prefs_get_button_lock_privacy(void);
+void shell_prefs_set_button_lock_privacy(bool enabled);
+
 typedef enum MenuScrollVibeBehavior {
   MenuScrollNoVibe,
   MenuScrollVibeOnWrapAround,

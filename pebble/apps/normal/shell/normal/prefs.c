@@ -386,6 +386,7 @@ static DarkModeSchedule s_dark_mode_schedule = DEFAULT_DARK_MODE_SCHEDULE;
 #define PREF_KEY_BUTTON_LOCK_AUTO_PAUSED    "buttonLockAutoPaused"
 #define PREF_KEY_BUTTON_LOCK_AUTO_SCOPE     "buttonLockAutoScope"
 #define PREF_KEY_BUTTON_LOCK_AUTO_NOT_CHRG  "buttonLockAutoNotCharging"
+#define PREF_KEY_BUTTON_LOCK_PRIVACY        "buttonLockPrivacy"
 
 static bool s_menu_scroll_wrap_around = false;
 static MenuScrollVibeBehavior s_menu_scroll_vibe_behavior = MenuScrollNoVibe;
@@ -404,6 +405,7 @@ static uint32_t s_button_lock_auto_ms = 0;
 static bool s_button_lock_auto_paused = false;
 static ButtonLockAutoScope s_button_lock_auto_scope = ButtonLockAutoScopeBoth;
 static bool s_button_lock_auto_not_charging = true;
+static bool s_button_lock_privacy = false;
 
 // ============================================================================================
 // Handlers for each pref that validate the new setting and store the new value in our globals.
@@ -1125,6 +1127,12 @@ static bool prv_set_s_button_lock_auto_scope(ButtonLockAutoScope *scope) {
 
 static bool prv_set_s_button_lock_auto_not_charging(bool *enabled) {
   s_button_lock_auto_not_charging = *enabled;
+  button_lock_handle_prefs_changed();
+  return true;
+}
+
+static bool prv_set_s_button_lock_privacy(bool *enabled) {
+  s_button_lock_privacy = *enabled;
   button_lock_handle_prefs_changed();
   return true;
 }
@@ -2665,6 +2673,14 @@ bool shell_prefs_get_button_lock_auto_not_charging(void) {
 
 void shell_prefs_set_button_lock_auto_not_charging(bool enabled) {
   prv_pref_set(PREF_KEY_BUTTON_LOCK_AUTO_NOT_CHRG, &enabled, sizeof(bool));
+}
+
+bool shell_prefs_get_button_lock_privacy(void) {
+  return s_button_lock_privacy;
+}
+
+void shell_prefs_set_button_lock_privacy(bool enabled) {
+  prv_pref_set(PREF_KEY_BUTTON_LOCK_PRIVACY, &enabled, sizeof(bool));
 }
 
 bool shell_prefs_get_menu_scroll_wrap_around_enable(void) {

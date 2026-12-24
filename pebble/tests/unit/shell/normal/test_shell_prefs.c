@@ -896,6 +896,20 @@ PBL_TEST(shell_prefs, timeline_peek) {
 // Backing store
 ///////////////////////////////////////////////////////////
 
+PBL_TEST(shell_prefs, button_lock_privacy) {
+  shell_prefs_init();
+  pbl_test_assert(!shell_prefs_get_button_lock_privacy());
+
+  shell_prefs_set_button_lock_privacy(true);
+  pbl_test_assert(shell_prefs_get_button_lock_privacy());
+  bool stored = false;
+  prv_read("buttonLockPrivacy", &stored, sizeof(stored));
+  pbl_test_assert(stored);
+
+  shell_prefs_set_button_lock_privacy(false);
+  pbl_test_assert(!shell_prefs_get_button_lock_privacy());
+}
+
 PBL_TEST(shell_prefs, backing_store_api) {
   pbl_test_assert_eq(prefs_private_get_backing_len((const uint8_t *)"lightTimeoutMs", 14), 4);
   pbl_test_assert_eq(prefs_private_get_backing_len((const uint8_t *)"nope", 4), 0);
