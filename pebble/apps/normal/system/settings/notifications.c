@@ -393,7 +393,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     }
     case NotificationsItemStatusBarStyle: {
       /// String within Settings->Notifications that selects the notification status bar style
-      title = pbl_i18n_noop("Status Bar");
+      title = pbl_i18n_noop("Clock & Music");
       subtitle = s_status_bar_style_labels[prv_status_bar_style_get_selection_index()];
       break;
     }

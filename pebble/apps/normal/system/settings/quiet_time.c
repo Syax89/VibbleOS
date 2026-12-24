@@ -533,7 +533,7 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       break;
 #ifdef CONFIG_TOUCH
     case QuietTimeBacklightItemTouch:
-      title = pbl_i18n_noop("Touch");
+      title = pbl_i18n_noop("Light on touch");
       subtitle =
           alerts_preferences_dnd_get_touch_backlight() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;

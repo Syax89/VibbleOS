@@ -7,11 +7,15 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
+#include <resource/resource_ids.auto.h>
 
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/ui.h>
+
+#define SUNSET_NOTICE_TIMEOUT_MS 3000
 
 static const char *const s_dark_mode_labels[] = {
   [DarkModeOff] = pbl_i18n_noop("Off"),
@@ -27,9 +31,32 @@ static void prv_refresh_parent(DarkModeMenu *menu) {
   settings_menu_mark_dirty(menu->menu_item);
 }
 
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+//! Sunset and sunrise come from the phone, with a default schedule until it has sent them: say so
+//! when the mode is picked.
+static void prv_show_sunset_notice(void) {
+  SimpleDialog *simple_dialog = simple_dialog_create("DarkModeSunset");
+  if (!simple_dialog) {
+    return;
+  }
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  dialog_set_text(dialog, pbl_i18n_get("Sunset times come from phone\nOpen the Pebble app to update",
+                                       dialog));
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
+  dialog_set_timeout(dialog, SUNSET_NOTICE_TIMEOUT_MS);
+  pbl_i18n_free_all(dialog);
+  simple_dialog_set_fit_text(simple_dialog);
+  app_simple_dialog_push(simple_dialog);
+}
+#endif
+
 static void prv_menu_select(OptionMenu *option_menu, int selection, void *context) {
   DarkModeMenu *menu = settings_option_menu_get_context(context);
   const DarkMode mode = (DarkMode)selection;
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  const bool picked_sunset =
+      (mode == DarkModeSunset) && (shell_prefs_get_dark_mode() != DarkModeSunset);
+#endif
   shell_prefs_set_dark_mode(mode);
   if (mode == DarkModeScheduled) {
     app_window_stack_remove(&option_menu->window, false /* animated */);
@@ -38,6 +65,11 @@ static void prv_menu_select(OptionMenu *option_menu, int selection, void *contex
     app_window_stack_remove(&option_menu->window, true /* animated */);
   }
   prv_refresh_parent(menu);
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  if (picked_sunset) {
+    prv_show_sunset_notice();
+  }
+#endif
 }
 
 static void prv_complete_schedule(TimeRangeSelectionWindowData *schedule_window, void *context) {
