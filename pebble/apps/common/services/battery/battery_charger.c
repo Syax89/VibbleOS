@@ -52,6 +52,10 @@ void battery_force_charge_enable(bool is_charging) {
 
   (void)pbl_charger_enable(CHARGER, is_charging);
 }
+
+void battery_charger_set_charge_enable(bool enable) {
+  (void)pbl_charger_enable(CHARGER, enable);
+}
 #else
 void battery_charger_init(void) {
 }
@@ -65,5 +69,8 @@ bool battery_charge_controller_thinks_we_are_charging(void) {
 }
 
 void battery_force_charge_enable(bool is_charging) {
+}
+
+void battery_charger_set_charge_enable(bool enable) {
 }
 #endif

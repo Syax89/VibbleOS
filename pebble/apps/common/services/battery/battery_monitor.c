@@ -10,6 +10,7 @@
 #include <pbl/util/testing.h>
 
 #include <pebble/core/low_power.h>
+#include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/firmware_update.h>
@@ -218,6 +219,8 @@ void battery_monitor_handle_state_change_event(PreciseBatteryChargeState state) 
   prv_transition(new_state);
 
   prv_log_battery_state(state);
+
+  battery_charge_limit_evaluate(state);
 
   s_first_run = false;
 }

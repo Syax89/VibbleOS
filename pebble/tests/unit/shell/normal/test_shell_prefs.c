@@ -15,6 +15,7 @@
 #include <fake_sys_work.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system/toggle/quiet_time.h>
 #include <pebble/process_management/app_install_manager.h>
@@ -581,6 +582,21 @@ PBL_TEST(shell_prefs, dark_mode) {
   pbl_test_assert_eq(shell_prefs_get_dark_mode(), DarkModeSunset);
   shell_prefs_set_dark_mode(DarkModeCount);
   pbl_test_assert_eq(shell_prefs_get_dark_mode(), DarkModeOff);
+}
+
+PBL_TEST(shell_prefs, charge_limit) {
+  pbl_test_assert_eq(shell_prefs_get_charge_limit_pct(), CHARGE_LIMIT_PCT_OFF);
+
+  shell_prefs_set_charge_limit_pct(CHARGE_LIMIT_PCT_MIN);
+  pbl_test_assert_eq(shell_prefs_get_charge_limit_pct(), CHARGE_LIMIT_PCT_MIN);
+  shell_prefs_set_charge_limit_pct(CHARGE_LIMIT_PCT_MAX);
+  pbl_test_assert_eq(shell_prefs_get_charge_limit_pct(), CHARGE_LIMIT_PCT_MAX);
+
+  // Out of range turns the limit off
+  shell_prefs_set_charge_limit_pct(CHARGE_LIMIT_PCT_MAX + 1);
+  pbl_test_assert_eq(shell_prefs_get_charge_limit_pct(), CHARGE_LIMIT_PCT_OFF);
+  shell_prefs_set_charge_limit_pct(CHARGE_LIMIT_PCT_MIN - 1);
+  pbl_test_assert_eq(shell_prefs_get_charge_limit_pct(), CHARGE_LIMIT_PCT_OFF);
 }
 
 PBL_TEST(shell_prefs, content_size) {

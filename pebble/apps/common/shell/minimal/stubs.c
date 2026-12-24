@@ -171,6 +171,13 @@ void shell_prefs_get_dark_mode_schedule(DarkModeSchedule *schedule_out) {
 void shell_prefs_set_dark_mode_schedule(const DarkModeSchedule *schedule) {
 }
 
+uint8_t shell_prefs_get_charge_limit_pct(void) {
+  return 0;
+}
+
+void shell_prefs_set_charge_limit_pct(uint8_t pct) {
+}
+
 #ifdef CONFIG_ORIENTATION_MANAGER
 bool display_orientation_is_left(void) {
   return false;

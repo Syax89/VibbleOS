@@ -400,6 +400,12 @@ pebble_unit_test(test_alarm_smart
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
 )
 
+pebble_unit_test(test_battery_charge_limit
+  SOURCES
+    pebble/apps/common/services/battery/battery_charge_limit.c
+  DEFINES CONFIG_SERVICE_BATTERY_LOG_LEVEL=0
+)
+
 pebble_unit_test(test_battery_monitor
   SOURCES
     pebble/apps/common/services/battery/voltage/battery_state.c

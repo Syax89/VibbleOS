@@ -50,3 +50,13 @@ bool battery_charge_controller_thinks_we_are_charging(void);
  * @param is_charging True to allow charging, false to force it off.
  */
 void battery_force_charge_enable(bool is_charging);
+
+/**
+ * @brief Allow charging or not, without hiding external power.
+ *
+ * Unlike battery_force_charge_enable(), battery_is_usb_connected() keeps reporting USB power, so
+ * the watch is still seen as plugged in while charging is stopped.
+ *
+ * @param enable True to allow charging.
+ */
+void battery_charger_set_charge_enable(bool enable);

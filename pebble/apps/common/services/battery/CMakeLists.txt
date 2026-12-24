@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(sources battery_charger.c battery_curve.c battery_monitor.c)
+set(sources battery_charge_limit.c battery_charger.c battery_curve.c battery_monitor.c)
 if(CONFIG_SERVICE_BATTERY_STATE_STORE)
   list(APPEND sources battery_state_store.c)
 endif()
