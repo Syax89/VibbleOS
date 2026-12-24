@@ -1202,3 +1202,18 @@ PBL_TEST(workout_service, turning_hr_during_activity_off_stops_the_sensor) {
   pbl_test_assert(!s_hrm_subscribed);
   workout_service_stop_workout();
 }
+
+PBL_TEST(workout_service, background_hr_is_left_out_when_hr_during_activity_is_off) {
+  s_hrm_activity_tracking = false;
+
+  workout_service_frontend_opened();
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
+  // A periodic "HR Monitoring" sample arrives during the workout
+  prv_put_bpm_event(120, HRM_CONFIDENCE_HIGH);
+
+  int32_t bpm = -1;
+  pbl_test_assert(
+      workout_service_get_current_workout_info(nullptr, nullptr, nullptr, &bpm, nullptr));
+  pbl_test_assert_eq(bpm, 0);
+  workout_service_stop_workout();
+}

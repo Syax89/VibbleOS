@@ -350,6 +350,12 @@ void workout_service_health_event_handler(const struct health_event *event) {
       HealthEventMovementUpdateData movement_update = event->data.movement_update;
       prv_handle_movement_update(&movement_update);
     } else if (event->type == HealthEventHeartRateUpdate) {
+#ifdef CONFIG_SERVICE_HRM
+      // Background "HR Monitoring" readings must not reach a workout with "HR During Activity" off.
+      if (!activity_prefs_hrm_activity_tracking_is_enabled()) {
+        goto unlock;
+      }
+#endif // CONFIG_SERVICE_HRM
       HealthEventHeartRateUpdateData heart_rate_update = event->data.heart_rate_update;
       prv_handle_heart_rate_update(&heart_rate_update);
     }
