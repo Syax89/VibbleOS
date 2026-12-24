@@ -921,19 +921,22 @@ static int prv_set_led(const struct pbl_gh3x2x *gh, uint8_t slot, int32_t *val) 
                                     GH3X2X_DRV_CODE_MAX);
   int ret;
 
-  ret = prv_set_reg(gh, GH3X2X_SLOT_REG(slot, GH3X2X_SLOT_CTRL10 + 2U * led),
-                    GH3X2X_SLOT_CTRL_DRV_CODE, (uint16_t)code);
-  if (ret != 0) {
-    return ret;
+  if (code != state->drv_code[slot]) {
+    ret = prv_set_reg(gh, GH3X2X_SLOT_REG(slot, GH3X2X_SLOT_CTRL10 + 2U * led),
+                      GH3X2X_SLOT_CTRL_DRV_CODE, (uint16_t)code);
+    if (ret != 0) {
+      return ret;
+    }
+    state->drv_code[slot] = (uint8_t)code;
   }
 
-  state->drv_code[slot] = (uint8_t)code;
   *val = (int32_t)((code * fs + GH3X2X_DRV_CODE_MAX - 1U) / GH3X2X_DRV_CODE_MAX);
 
   return 0;
 }
 
 static int prv_set_gain(const struct pbl_gh3x2x *gh, uint8_t slot, uint8_t rx, int32_t *val) {
+  struct pbl_gh3x2x_state *state = gh->state;
   uint8_t code = 0U;
   int ret;
 
@@ -941,13 +944,15 @@ static int prv_set_gain(const struct pbl_gh3x2x *gh, uint8_t slot, uint8_t rx, i
     code++;
   }
 
-  ret = prv_set_reg(gh, GH3X2X_SLOT_REG(slot, GH3X2X_SLOT_CTRL4), GH3X2X_SLOT_CTRL4_GAIN(rx),
-                    (uint16_t)(code << (4U * rx)));
-  if (ret != 0) {
-    return ret;
+  if (code != state->gain_code[slot][rx]) {
+    ret = prv_set_reg(gh, GH3X2X_SLOT_REG(slot, GH3X2X_SLOT_CTRL4), GH3X2X_SLOT_CTRL4_GAIN(rx),
+                      (uint16_t)(code << (4U * rx)));
+    if (ret != 0) {
+      return ret;
+    }
+    state->gain_code[slot][rx] = code;
   }
 
-  gh->state->gain_code[slot][rx] = code;
   *val = s_gains_ohm[code];
 
   return 0;
@@ -971,22 +976,29 @@ static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_
       mult =
           (*val == 0) ? 0U : (uint32_t)(((uint64_t)state->base_rate_hz * 1000U) / (uint32_t)*val);
       const uint16_t old_mult = state->sr_mult;
-      state->sr_mult = (*val == 0) ? 0U : (uint16_t)PBL_CLAMP(mult, 1U, GH3X2X_SR_MULT_MAX);
-      ret = prv_apply(gh);
-      if (ret != 0) {
-        state->sr_mult = old_mult;
-        return ret;
+      const uint16_t new_mult =
+          (*val == 0) ? 0U : (uint16_t)PBL_CLAMP(mult, 1U, GH3X2X_SR_MULT_MAX);
+      if (new_mult != old_mult) {
+        state->sr_mult = new_mult;
+        ret = prv_apply(gh);
+        if (ret != 0) {
+          state->sr_mult = old_mult;
+          return ret;
+        }
       }
       *val = (state->sr_mult == 0U) ? 0 : (int32_t)((state->base_rate_hz * 1000U) / state->sr_mult);
       return 0;
     }
     case PBL_SENSOR_ATTR_REPORT_LATENCY: {
       const int32_t old_latency = state->latency_us;
-      state->latency_us = (*val < 0) ? PBL_SENSOR_LATENCY_NONE : *val;
-      ret = prv_apply(gh);
-      if (ret != 0) {
-        state->latency_us = old_latency;
-        return ret;
+      const int32_t new_latency = (*val < 0) ? PBL_SENSOR_LATENCY_NONE : *val;
+      if (new_latency != old_latency) {
+        state->latency_us = new_latency;
+        ret = prv_apply(gh);
+        if (ret != 0) {
+          state->latency_us = old_latency;
+          return ret;
+        }
       }
       if (state->sampling) {
         *val =
@@ -999,11 +1011,15 @@ static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_
         return c;
       }
       const uint16_t old_enabled = state->enabled;
-      state->enabled = (*val != 0) ? (state->enabled | PBL_BIT(c)) : (state->enabled & ~PBL_BIT(c));
-      ret = prv_apply(gh);
-      if (ret != 0) {
-        state->enabled = old_enabled;
-        return ret;
+      const uint16_t new_enabled =
+          (*val != 0) ? (state->enabled | PBL_BIT(c)) : (state->enabled & ~PBL_BIT(c));
+      if (new_enabled != old_enabled) {
+        state->enabled = new_enabled;
+        ret = prv_apply(gh);
+        if (ret != 0) {
+          state->enabled = old_enabled;
+          return ret;
+        }
       }
       *val = (*val != 0) ? 1 : 0;
       return 0;
