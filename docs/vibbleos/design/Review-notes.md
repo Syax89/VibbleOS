@@ -4,9 +4,19 @@ Findings and wording from the VibbleOS visual review, on emulator captures of
 candidate builds. **Nothing on this page describes what `main` does today.** Move
 each item to {doc}`../features` when its change lands.
 
+## Design changes: remaining limits
+
+Reported for the candidate build with the design corrections (`57b3173a3`). The
+final visual verdict is still pending.
+
+- "Tracking off" on activity rarely appears.
+- The Health summary card still shows a dash.
+- Italian text is tight on Flint, the small black and white screen.
+- The new texts are in English only.
+
 ## Proposed wording
 
-Proposals only: none of these strings is in the code because of this review.
+Proposals from the visual review; none of them is on `main`.
 
 ### Health detail
 
