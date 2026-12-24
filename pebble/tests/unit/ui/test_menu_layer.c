@@ -2579,3 +2579,35 @@ PBL_TEST(menu_layer, touch_center_pin_moves_with_row_past_the_edge) {
   pbl_test_assert_eq(l.inverter.layer.frame.origin.y, l.selection.y);
   pbl_test_assert_eq(l.inverter.layer.frame.size.h, l.selection.h);
 }
+
+static int s_tall_row_draws;
+
+static void prv_tall_row_draw(GContext *ctx, const Layer *cell_layer, MenuIndex *cell_index,
+                              void *callback_context) {
+  s_tall_row_draws++;
+}
+
+static int16_t prv_tall_row_height(MenuLayer *menu_layer, MenuIndex *cell_index,
+                                   void *callback_context) {
+  return 300;
+}
+
+PBL_TEST(menu_layer, row_taller_than_frame_is_drawn_while_spanning_it) {
+  MenuLayer l;
+  menu_layer_init(&l, &GRect(0, 0, 144, 100));
+  menu_layer_set_callbacks(&l, nullptr,
+                           &(MenuLayerCallbacks){
+                             .draw_row = prv_tall_row_draw,
+                             .get_num_rows = prv_get_num_rows,
+                             .get_cell_height = prv_tall_row_height,
+                           });
+  s_num_rows = 1;
+  s_tall_row_draws = 0;
+  menu_layer_reload_data(&l);
+  // Put the row from y=-50 to y=250: both edges are outside the 100 px viewport.
+  scroll_layer_set_content_offset(&l.scroll_layer, GPoint(0, -50), false);
+  GContext ctx = {};
+  Layer *layer = &l.scroll_layer.content_sublayer;
+  layer->update_proc(layer, &ctx);
+  pbl_test_assert_eq(1, s_tall_row_draws);
+}

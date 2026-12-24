@@ -660,13 +660,15 @@ static inline void prv_menu_layer_draw_section_header(MenuLayer *menu_layer, Lay
   graphics_context_set_drawing_state(ctx, prev_state);
 }
 
+static bool prv_menu_layer_span_in_frame(const MenuRenderIterator *it) {
+  // A cell or header taller than the frame has neither edge inside it, so check for overlap.
+  return it->it.cursor.y <= it->content_bottom_y && it->it.cell_bottom_y >= it->content_top_y;
+}
+
 static void prv_menu_layer_render_section_from_iterator(MenuIterator *iterator) {
   MenuRenderIterator *it = (MenuRenderIterator *)iterator;
   const int16_t top_diff = it->it.cursor.y - it->content_top_y;
-  const bool is_header_in_frame =
-      (top_diff >= 0 && it->it.cursor.y <= it->content_bottom_y) ||
-      (it->it.cell_bottom_y >= it->content_top_y && it->it.cell_bottom_y <= it->content_bottom_y);
-  if (is_header_in_frame) {
+  if (prv_menu_layer_span_in_frame(it)) {
     // Draw section header:
     prv_menu_layer_draw_section_header(it->it.menu_layer, &it->cell_layer, &it->it.cursor, it->ctx);
     // Draw the separator on top of the cell:
@@ -681,10 +683,7 @@ static void prv_menu_layer_render_row_from_iterator(MenuIterator *iterator) {
   const int16_t iter_y = it->it.cursor.y;
 
   const int16_t top_diff = it->it.cursor.y - it->content_top_y;
-  const bool is_row_in_frame =
-      (top_diff >= 0 && it->it.cursor.y <= it->content_bottom_y) ||
-      (it->it.cell_bottom_y >= it->content_top_y && it->it.cell_bottom_y <= it->content_bottom_y);
-  if (is_row_in_frame) {
+  if (prv_menu_layer_span_in_frame(it)) {
     it->cursor_in_frame = true;
     // Draw the cell
     prv_menu_layer_draw_row(it->it.menu_layer, &it->cell_layer, &it->it.cursor, it->ctx);
