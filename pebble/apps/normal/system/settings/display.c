@@ -25,7 +25,11 @@
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/dialogs/dialog.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/ui.h>
+#include <resource/resource_ids.auto.h>
 
 // Forward decl so the parent menu can push the Backlight submenu.
 #ifdef CONFIG_BACKLIGHT
@@ -97,6 +101,110 @@ static void prv_language_menu_push(SettingsDisplayData *data) {
   settings_option_menu_push(pbl_i18n_noop("Language"), OptionMenuContentType_SingleLine, selected,
                             &callbacks, count, false /* icons_enabled */, data->language_labels,
                             data);
+}
+
+// Watchface Saver
+/////////////////////////////
+
+#define WATCHFACE_SAVER_NOTICE_TIMEOUT_MS 3000
+
+typedef struct SettingsWatchfaceSaverData {
+  SettingsCallbacks callbacks;
+} SettingsWatchfaceSaverData;
+
+enum SettingsWatchfaceSaverItem {
+  SettingsWatchfaceSaverPauseAnimations,
+  SettingsWatchfaceSaverAtLowBattery,
+  NumSettingsWatchfaceSaverItems
+};
+
+static void prv_watchface_saver_notice_show(const char *text) {
+  SimpleDialog *simple_dialog = simple_dialog_create("WatchfaceSaver");
+  if (!simple_dialog) {
+    return;
+  }
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  dialog_set_text(dialog, pbl_i18n_get(text, dialog));
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_QUESTION_TINY);
+  dialog_set_timeout(dialog, WATCHFACE_SAVER_NOTICE_TIMEOUT_MS);
+  pbl_i18n_free_all(dialog);
+  simple_dialog_set_fit_text(simple_dialog);
+  app_simple_dialog_push(simple_dialog);
+}
+
+static void prv_watchface_saver_deinit_cb(SettingsCallbacks *context) {
+  SettingsWatchfaceSaverData *data = (SettingsWatchfaceSaverData *)context;
+  pbl_i18n_free_all(data);
+  app_free(data);
+}
+
+static void prv_watchface_saver_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
+                                            const Layer *cell_layer, uint16_t row, bool selected) {
+  SettingsWatchfaceSaverData *data = (SettingsWatchfaceSaverData *)context;
+  const char *title = nullptr;
+  const char *subtitle = nullptr;
+  switch (row) {
+    case SettingsWatchfaceSaverPauseAnimations:
+      title = pbl_i18n_noop("Pause Animations");
+      subtitle = shell_prefs_get_watchface_saver_pause_animations() ? pbl_i18n_noop("On")
+                                                                    : pbl_i18n_noop("Off");
+      break;
+    case SettingsWatchfaceSaverAtLowBattery:
+      title = pbl_i18n_noop("At Low Battery");
+      subtitle = shell_prefs_get_watchface_saver_at_low_battery() ? pbl_i18n_noop("On")
+                                                                  : pbl_i18n_noop("Off");
+      break;
+    default:
+      pbl_panic();
+  }
+  menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
+                       nullptr);
+}
+
+static void prv_watchface_saver_select_click_cb(SettingsCallbacks *context, uint16_t row) {
+  switch (row) {
+    case SettingsWatchfaceSaverPauseAnimations: {
+      const bool enable = !shell_prefs_get_watchface_saver_pause_animations();
+      shell_prefs_set_watchface_saver_pause_animations(enable);
+      if (enable) {
+        prv_watchface_saver_notice_show(pbl_i18n_noop(
+            "Works only with watchfaces that support it. They stop animating and update once a "
+            "minute."));
+      }
+      break;
+    }
+    case SettingsWatchfaceSaverAtLowBattery: {
+      const bool enable = !shell_prefs_get_watchface_saver_at_low_battery();
+      shell_prefs_set_watchface_saver_at_low_battery(enable);
+      if (enable) {
+        prv_watchface_saver_notice_show(
+            pbl_i18n_noop("Turns saver on at 20% battery or less, and off while charging."));
+      }
+      break;
+    }
+    default:
+      pbl_panic();
+  }
+  settings_menu_reload_data(SettingsMenuItemDisplay);
+  settings_menu_mark_dirty(SettingsMenuItemDisplay);
+}
+
+static uint16_t prv_watchface_saver_num_rows_cb(SettingsCallbacks *context) {
+  return NumSettingsWatchfaceSaverItems;
+}
+
+static void prv_watchface_saver_submenu_push(void) {
+  SettingsWatchfaceSaverData *data = app_malloc_check(sizeof(*data));
+  *data = (SettingsWatchfaceSaverData){};
+  data->callbacks = (SettingsCallbacks){
+    .deinit = prv_watchface_saver_deinit_cb,
+    .draw_row = prv_watchface_saver_draw_row_cb,
+    .select_click = prv_watchface_saver_select_click_cb,
+    .num_rows = prv_watchface_saver_num_rows_cb,
+  };
+  Window *window = settings_window_create_with_title(
+      SettingsMenuItemDisplay, pbl_i18n_noop("Watchface Saver"), &data->callbacks);
+  app_window_stack_push(window, true /* animated */);
 }
 
 // Text Size
@@ -631,6 +739,7 @@ enum SettingsDisplayItem {
 #endif
   SettingsDisplayTextSize,
   SettingsDisplayLanguage,
+  SettingsDisplayWatchfaceSaver,
 #ifdef CONFIG_APP_SCALING
   SettingsDisplayLegacyAppMode,
 #endif
@@ -711,6 +820,9 @@ static void prv_display_select_click_cb(SettingsCallbacks *context, uint16_t row
     case SettingsDisplayLanguage:
       prv_language_menu_push((SettingsDisplayData *)context);
       break;
+    case SettingsDisplayWatchfaceSaver:
+      prv_watchface_saver_submenu_push();
+      break;
 #ifdef CONFIG_APP_SCALING
     case SettingsDisplayLegacyAppMode:
       prv_legacy_app_mode_menu_push((SettingsDisplayData *)context);
@@ -772,6 +884,9 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
     case SettingsDisplayLanguage:
       title = pbl_i18n_noop("Language");
       subtitle = pbl_i18n_get_lang_name();
+      break;
+    case SettingsDisplayWatchfaceSaver:
+      title = pbl_i18n_noop("Watchface Saver");
       break;
 #ifdef CONFIG_APP_SCALING
     case SettingsDisplayLegacyAppMode:
