@@ -660,6 +660,7 @@ PBL_TEST(speaker_service, speaker_mute_still_mutes_alarms) {
 // A tone started at volume zero must not power the speaker, but must become audible from
 // where it is when the volume is raised during playback.
 PBL_TEST(speaker_service, silent_tone_becomes_audible_when_volume_rises) {
+  speaker_service_register_finish(PebbleTask_App);
   pbl_test_assert(speaker_service_play_tone(1000, 100, 0, 0, SpeakerPriorityApp, 0));
   pbl_test_assert_eq(speaker_service_get_state(), SpeakerStatePlaying);
   pbl_test_assert_eq(s_start_count, 0);
@@ -692,6 +693,7 @@ PBL_TEST(speaker_service, silent_tone_becomes_audible_when_volume_rises) {
 
 // The same when the sound is silenced by Quiet Time and the preference changes mid-sound.
 PBL_TEST(speaker_service, silent_tone_becomes_audible_when_prefs_unmute) {
+  speaker_service_register_finish(PebbleTask_App);
   s_dnd_mute_speaker = true;
   s_dnd_active = true;
 
@@ -726,6 +728,7 @@ PBL_TEST(speaker_service, silent_tone_becomes_audible_when_prefs_unmute) {
 // A silent sound that is never unmuted still drains and finishes, whether the device was
 // never started or was already used by an earlier audible sound.
 PBL_TEST(speaker_service, silent_tone_finishes_without_device) {
+  speaker_service_register_finish(PebbleTask_App);
   pbl_test_assert(speaker_service_play_tone(1000, 50, 0, 0, SpeakerPriorityNotification, 0));
   pbl_test_assert_eq(s_start_count, 0);
   pbl_test_assert_eq(s_high_load, 0);
@@ -745,6 +748,7 @@ PBL_TEST(speaker_service, silent_tone_finishes_without_device) {
 }
 
 PBL_TEST(speaker_service, silent_tone_after_audible_playback_starts_clean) {
+  speaker_service_register_finish(PebbleTask_App);
   pbl_test_assert(speaker_service_play_tone(1000, 25, 0, 0, SpeakerPriorityApp, 80));
   pbl_test_assert_eq(s_start_count, 1);
   pbl_test_assert_eq(s_high_load, 1);
@@ -776,12 +780,16 @@ PBL_TEST(speaker_service, silent_tone_after_audible_playback_starts_clean) {
 }
 
 PBL_TEST(speaker_service, silent_tone_preempting_a_playing_device_starts_clean) {
+  speaker_service_register_finish(PebbleTask_App);
   pbl_test_assert(speaker_service_play_tone(1000, 500, 0, 0, SpeakerPriorityApp, 80));
   pbl_test_assert_eq(s_start_count, 1);
   pbl_test_assert_eq(s_high_load, 1);
 
-  s_finish_count = 0;
   pbl_test_assert(speaker_service_play_tone(2000, 50, 0, 0, SpeakerPriorityCritical, 0));
+  // The first tone reported that it was preempted: count only the second from here.
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_finish_reason, SpeakerFinishReasonPreempted);
+  s_finish_count = 0;
   pbl_test_assert_eq(speaker_service_get_state(), SpeakerStatePlaying);
   pbl_test_assert_eq(s_start_count, 1);
   pbl_test_assert_eq(s_stop_count, 1);
