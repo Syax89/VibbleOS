@@ -104,6 +104,10 @@ it was. Never flash, erase or image a real watch without being asked.
    For anything on screen, or buttons, touch and motion, follow
    `docs/vibbleos/design/Standard.md`.
 2. Build for `obelix@pvt`; build and run `qemu_pebble/m33` for behavior or UI.
+   A change to notifications or to a shell also has to build the developer
+   shell, which leaves out parts of the normal one:
+   `pbl configure --board qemu_pebble/m33 -DCONFIG_PLATFORM_EMERY=y -DCONFIG_SHELL_SDK=y pebble/apps/normal`,
+   then `pbl build qemu_image_micro qemu_image_spi`.
 3. Run the unit tests that cover it, and add one where feasible.
 4. Format with the pinned `clang-format`; new files need the SPDX header
    (`docs/development/conventions.md`).

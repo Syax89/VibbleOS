@@ -59,8 +59,8 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 - [Graphic and interaction standard](design/Standard.md): the graphic and interaction standard for anything on
   screen. It states the intended look and behavior; it does not say that the
   current code already does all of it.
-- [Visual review notes](design/Review-notes.md): verdict, remaining limits and Italian wording still
-  to add, from the visual review.
+- [Visual review notes](design/Review-notes.md): verdict and remaining limits
+  from the visual review.
 - [Getting started](../getting_started/index.md): installing the tools. Where it says to clone
   the PebbleOS repository, clone VibbleOS instead.
 

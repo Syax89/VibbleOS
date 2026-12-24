@@ -15,36 +15,15 @@ emulator captures and tests: nothing was tried on a watch.
 - "Tracking off" on activity rarely appears.
 - The Health summary card still shows a dash.
 - "0M" was seen only in tests.
-- The new texts are in English only.
+- The firmware texts are in English; the optional Italian pack translates them.
 - Round screens and the JavaScript error were not evaluated.
 
-## Italian wording still to add
+## Italian wording
 
-Proposals from the review; the code has the English texts only.
+The review proposed Italian texts for the health detail and the app download
+errors. They are now in the [Italian language pack](../guide.md#italian-language-pack),
+whose wording is the reference (`pebble/lang/it_IT/it_IT.po`).
 
-### Health detail
-
-| English | Italian |
-| --- | --- |
-| 0 steps | 0 passi |
-| No data available | Dati non disponibili |
-| Tracking off | Monitoraggio disattivato |
-
-### App download errors
-
-| English: cause / remedy | Italian: cause / remedy |
-| --- | --- |
-| No phone reply / Check phone | Nessuna risposta / Verifica telefono |
-| Phone busy / Try later | Telefono occupato / Riprova dopo |
-| App not found / Check phone | App assente / Verifica telefono |
-| Transfer failed / Try again | Invio fallito / Riprova |
-| Offline / Check network | Offline / Verifica rete |
-| Disconnected / Check Bluetooth | Disconnesso / Verifica Bluetooth |
-| Incompatible JS / Check app | JS incompatibile / Verifica app |
-| Install failed / Try again | Installazione fallita / Riprova |
-
-### Labels
-
-"Per mittente", "Opzioni luce" and "Tramonto–alba". On Flint, the small black and
-white screen, Italian is tight: the proposed shorter label there is "Luce". The
-dash in "Tramonto–alba" still has to be checked on screen.
+For *Sunset to Sunrise* the pack reads *Dal tramonto all'alba*. The other labels
+the review proposed, "Per mittente", "Opzioni luce" and the shorter "Luce" for
+Flint (the small black and white screen), are not in the pack as such.

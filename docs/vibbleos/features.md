@@ -78,7 +78,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator, with earlier wording | No ready file published; listed as `it_CH`; newest wording not seen on a screen |
+| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator: newest screens; the rest with earlier wording | No ready file published; listed as `it_CH`; some long texts may be cut at the large text size |
 
 ### Battery and charging
 
@@ -202,7 +202,9 @@ charge limit with the compass, battery and line end fixes, up to `7c5991219`, an
 the alarm, workout, language and logo changes, up to `cf86f5b7b`. The version
 number, Privacy Lock and Watchface Saver, up to `06ecbe858`, and the blood oxygen
 page and shake to close, up to `30cde3993`, passed on two separate branches.
-The two together, with the final Italian texts, are not yet reviewed.
+The two together with the final Italian texts, up to `eb94cd365` and including
+the developer shell fix, and the new blood oxygen page, up to `53d47f625`,
+passed too.
 
 ## Test log
 
@@ -246,6 +248,12 @@ PebbleOS.
   `8b4419e96`): firmware and recovery firmware built for Pebble Time 2, developer
   shell built for three models; tests, 694 of 694, passed; the new screens seen
   in Italian in the emulator at normal and large text. Nothing tried on a watch.
+- Developer shell fix (`b1a6e7b04`): the developer shell did not build with
+  Privacy Lock; it was then built for three models. It is part of the run above.
+- New blood oxygen page (up to `53d47f625`): firmware, recovery firmware and
+  developer shell (three models) built for this commit; tests, 694 of 694,
+  passed; the page states seen in Italian in the emulator, the percentage with a
+  made-up value. Nothing tried on a watch.
 - First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
   Pebble Time 2 and reported to work without problems in a first use. Features
   were not checked one by one, so their status stays as listed. Calls, touch,
