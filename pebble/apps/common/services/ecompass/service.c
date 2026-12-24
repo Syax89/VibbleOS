@@ -331,6 +331,11 @@ static void prv_handle_sample(struct pbl_work *work) {
     return;
   }
 
+#ifdef CONFIG_SENSOR_MAG_SIM
+  // The simulator sets the heading directly: ecompass_sim_set_heading()
+  return;
+#endif
+
   MagData mag_data;
   pbl_mutex_lock(&s_mag_mutex, PBL_FOREVER);
   mag_data = s_mag_sample;
@@ -419,6 +424,15 @@ static void prv_handle_sample(struct pbl_work *work) {
   pbl_wire_publish(&ecompass_heading_chan,
                    ecompass_heading_pack(s_last_heading, (uint8_t)s_current_cal_status));
 }
+
+#ifdef CONFIG_SENSOR_MAG_SIM
+void ecompass_sim_set_heading(int32_t heading, CompassStatus status) {
+  s_last_heading = heading;
+  s_current_cal_status = status;
+
+  pbl_wire_publish(&ecompass_heading_chan, ecompass_heading_pack(heading, (uint8_t)status));
+}
+#endif
 
 bool ecompass_task_subscribed(PebbleTask task) {
   return s_compass_subscribers[task];

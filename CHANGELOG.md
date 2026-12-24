@@ -18,6 +18,12 @@ On `main`; not tried on a real watch.
 - Bluetooth LE accessories for apps, off in the standard builds
   (upstream PR 3454).
 - Gentle wake: an alarm option whose vibration grows gradually (upstream PR 3258).
+- Down arrow on the next notification's banner, shown at once when the current
+  notification fits (upstream PR 3194).
+- 36 point emoji at the largest text size; emoji sequences are only partly
+  supported (upstream PR 2505).
+- Call app for hands-free dialing, not in the standard builds
+  (upstream PR 3437).
 - Rust driver classes for clocks, charger, flash, sensors, LEDs, haptics,
   backlight and more; the Rust code is not built yet (upstream PR 3464).
 - RAM error correction on the PAC55xx development board (upstream PR 3334).
@@ -39,9 +45,13 @@ On `main`; not tried on a real watch.
   (upstream PR 3486).
 - Smart alarm scheduling and state transitions (upstream PR 3112).
 - Restart when notifications arrive with the app list open (upstream PR 3488).
+- Stray touches no longer shut down, clear the notification history, cancel an
+  app download or answer or end a call.
 
 ### Internal and documentation
 
+- Compass heading for apps in the emulator (upstream PR 3343).
+- Script and check for the test resource snapshots (upstream PR 2555).
 - Log raw values on a negative music position (upstream PR 2559).
 - Music integration test waits for the position (upstream PR 2556).
 - `pblprog-sifli` programmer documentation (upstream PR 3126).

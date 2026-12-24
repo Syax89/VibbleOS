@@ -22,6 +22,15 @@
 struct Window;
 struct SwapLayer;
 
+//! Arrow drawn on the banner of the next layout while it peeks: its height, its margin from the
+//! right edge, and the width banner text has to leave free so that it does not run into it.
+#define SWAP_LAYER_NEXT_ARROW_HEIGHT 7
+#define SWAP_LAYER_NEXT_ARROW_MARGIN 10
+#define SWAP_LAYER_NEXT_ARROW_GAP    3
+#define SWAP_LAYER_NEXT_ARROW_RESERVE                                  \
+  (SWAP_LAYER_NEXT_ARROW_MARGIN + (2 * SWAP_LAYER_NEXT_ARROW_HEIGHT) - 1 + \
+   SWAP_LAYER_NEXT_ARROW_GAP)
+
 /**
  * @brief Get a layout relative to the current one.
  *
@@ -129,6 +138,8 @@ typedef struct SwapLayer {
   Layer layer;
   /** Arrow hinting at more content. */
   ArrowLayer arrow_layer;
+  /** Arrow drawn on the banner of the next layout while it peeks. */
+  Layer next_banner_arrow_layer;
   /** Scroll or swap animation in progress. */
   Animation *animation;
   /** Previous layout. */

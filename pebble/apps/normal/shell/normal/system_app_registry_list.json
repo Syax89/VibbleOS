@@ -707,6 +707,14 @@
       "ifdefs": [
         "CONFIG_DEMO_APP_BLE_HRM_DEMO"
       ]
+    },
+    {
+      "id": -106,
+      "enum": "CALL",
+      "md_fn": "call_app_get_info",
+      "ifdefs": [
+        "CONFIG_SERVICE_BLUETOOTH_HANDSFREE"
+      ]
     }
   ]
 }

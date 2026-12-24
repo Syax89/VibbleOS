@@ -8,8 +8,8 @@ Status levels are defined in {doc}`index`.
 
 ## Landed
 
-**Code review:** the two blocks of imports, up to `9d3deeaab`, passed. The
-changes made after that commit are still to be reviewed.
+**Code review:** the two blocks of imports and the changes made after them, up
+to `c1a1bb315`, passed. The third block of imports passed at `d81cb936f`.
 
 ### For the wearer
 
@@ -28,7 +28,11 @@ changes made after that commit are still to be reviewed.
 | Gentle wake | Per-alarm option (off by default): the alarm vibration starts weak and grows to full strength | upstream PR 3258 | Oliver Bender | Unit tested; in the emulator only the "Gentle Wake: Off" menu entry was seen, so toggle and behavior are still to be tried before relying on it |
 | Smart alarm fixes | A smart alarm with activity tracking off rings at its set time; reloading no longer repeats or skips an occurrence | upstream PR 3112 | Justin Sunseri | Unit tested; to be tried in the emulator before relying on it |
 | Full caller name | The incoming call screen shows the whole name when it fits, instead of initials; names up to 63 bytes are kept | upstream PR 3368 | Will Garza | Unit tested; visual check still to do |
+| Next notification peek | On rectangular screens, the next notification's banner shows a down arrow, and a notification that fits shows it at once, so one press of Down moves on | upstream PR 3194 | Thomas Wayne McCarthy | Emulator (Emery); not tried on a watch |
+| Larger emoji | At the largest text size, many emoji are drawn at 36 pt like the text. **Partial support:** sequences and line ends have limits, see below | upstream PR 2505 | Scott Anderson | Emulator (Emery), with known limits; not tried on a watch |
+| Call app | Dial a number or a favourite from the watch. **Not in the standard builds**: it needs the experimental hands-free calls | upstream PR 3437 | Eric Migicovsky | Unit tested in parts; no call tried |
 | Launcher memory fix | Keeping the app list open while notifications arrive no longer restarts the watch | upstream PR 3488 | Angel Lopez | Unit tested |
+| Stray touch protection | An accidental tap or swipe no longer shuts down, clears the notification history, cancels an app download or answers or ends a call | VibbleOS | VibbleOS | Emulator (shutdown, clear history, app download, calls); not tried on a watch |
 
 ### Under the hood
 
@@ -36,14 +40,16 @@ changes made after that commit are still to be reviewed.
 | --- | --- | --- | --- | --- |
 | Backlight LED write | Skips writing the LED again when the color has not changed, to avoid needless work; no effect on use | VibbleOS | VibbleOS | Builds and targeted tests (3 of 3); power saving not measured |
 | Bluetooth accessories for apps | Apps can connect to Bluetooth LE accessories such as heart rate straps (SDK revision 123). **Off in the standard builds**: no board sets `CONFIG_BT_CENTRAL` | upstream PR 3454 | Scott Harrison | Unit tested; not in the standard firmware (option off) |
+| Compass in the emulator | Apps in `qemu_pebble` get the compass heading sent from the computer; no effect on a watch | upstream PR 3343 | Eric Migicovsky | Unit tested; not tried in the emulator here |
+| Test resource snapshots | A script regenerates them, and the test workflow fails when they are out of date | upstream PR 2555 | Scott Anderson | Unit tests run with the new snapshots |
 | Music position log | Logs the raw values when the track position comes out negative, to diagnose a rare fault | upstream PR 2559 | Scott Anderson | Builds (`obelix@pvt`, `qemu_pebble/m33`) |
 | Music integration test | The test waits for the reported position instead of reading it once | upstream PR 2556 | Scott Anderson | Integration test not run |
 | Rust driver classes | Adds Rust access to clocks, charger, flash, sensors, LEDs, haptics, backlight and more | upstream PR 3464 | Gerard Marull-Paretas | C parts unit tested and built; Rust not built, still to be compiled |
 | RAM error check on PAC55xx | Turns on RAM error correction on a development board; not a Pebble Time 2 change | upstream PR 3334 | Gerard Marull-Paretas | Not built for its board |
 | Programmer documentation | Tells the two `pblprog-sifli` boards apart and adds photos | upstream PR 3126 | Eric Migicovsky | Documentation only, site not built |
 
-Imports listed up to `9d3deeaab`, plus two changes made after it: auto-dismiss in
-Quiet Time is off by default, and the gift box install screen (upstream PR 3036)
+Imports listed up to `d81cb936f`, plus two changes to earlier ones: auto-dismiss
+in Quiet Time is off by default, and the gift box install screen (upstream PR 3036)
 was imported and then reverted, so installing an app shows the progress bar as in
 PebbleOS.
 
@@ -54,6 +60,11 @@ PebbleOS.
 - Later changes: release build for `obelix@pvt` passed; unit tests passed, 682
   of 682 with fuzz tests at `968b48d7b`, and 645 of 645 without them at
   `a97f28e41`, which adds the backlight LED change.
+- Stray touch protection (`c1a1bb315`): release build for `obelix@pvt` passed;
+  tests, 687 of 687, passed.
+- Third block (up to `d81cb936f`): build for `obelix@pvt` passed; tests, 689 of
+  689, passed. A later fix keeps the banner title clear of the new down arrow
+  (`4d0f7aadf`); it was checked on emulator captures.
 - Nothing has been tried on a real watch.
 
 ## How to use new features
@@ -157,8 +168,8 @@ was tried in the emulator or on a watch, except where an entry says so.
 - What the wearer sees: a "Call audio" menu with the current route checked. The
   *Watch* route, hands-free answering and iOS Call Back are not in standard
   builds.
-- Open points: depends on the phone app; no real call tried. The route button is
-  registered for touch, while answer and decline stay on the physical buttons.
+- Open points: depends on the phone app; no real call tried. For answering and
+  ending calls by touch, see *Stray touch protection* below.
 
 ### Blood oxygen for apps
 
@@ -193,6 +204,76 @@ was tried in the emulator or on a watch, except where an entry says so.
 ### Launcher memory fix
 
 - No effect on use.
+
+### Next notification peek
+
+From reading the code and from emulator captures (`4d0f7aadf`).
+
+- Where: notification pop-ups and notification cards in Notifications (including
+  groups), on rectangular screens such as Time 2. No setting. Round screens are
+  unchanged.
+- Steps: press Down, or swipe up, as usual.
+- What the wearer sees: the banner of the next notification peeks in at the
+  bottom with a down arrow. When the current one fits on the screen, it shows
+  without scrolling, and one press of Down opens the next.
+- Open points: not tried on a watch.
+
+### Larger emoji
+
+From emulator captures (`d81cb936f`).
+
+- Where: notifications with *Settings > Display > Text Size > Larger*, while
+  *Settings > Notifications > Text Size* is *Same as System* (the default). If
+  the wearer changed the latter, that choice applies to notifications instead.
+- Steps: nothing to enable; choose that text size and open a notification.
+- What the wearer sees: in large text, many emoji are now as big as the words.
+  Colored and Pebble-style emoji stay at 28 pt next to the new 36 pt ones; both
+  are readable.
+- Limits seen on captures of this build:
+  - the skin tone of a thumbs up is lost;
+  - a family shows as three separate faces;
+  - the rainbow flag shows as a white flag followed by a rainbow;
+  - the national flags tried show as a plain white flag;
+  - a keycap such as 1️⃣ shows as the digit 1;
+  - a flag emoji near the end of a line can leave a piece of a word drawn twice.
+    This also happens in PebbleOS without this change.
+
+### Call app
+
+From reading the code at `d81cb936f`. It is **not in the standard firmware**.
+
+- Where: *Call* in the app list, only in builds with
+  `CONFIG_EXPERIMENTAL_FEATURES`. *Settings > System > Debugging > Hands-free
+  Calls* is off at first: turn it on, or the app only asks to enable it.
+- Steps: pick a favourite, which opens the confirmation directly, or choose
+  *Dialpad*, type the number and choose *Review*. Then confirm with *Call*. Back
+  or a right swipe goes back.
+- What the wearer sees: the number to check before anything is dialled. The
+  *Call* button appears after "Connecting..." ("No connection" if the phone does
+  not answer), then the call screen shows "Dialing...".
+- Open points: no call has been tried, on a phone or on a watch.
+
+### Stray touch protection
+
+From reading the code at `c1a1bb315`. The shutdown, clear history, download and
+call screens were also tried in the emulator with injected taps, swipes and button
+presses.
+
+- Where: on touch watches such as Time 2, with touch navigation on. No setting of
+  its own.
+- *Settings > System > Shut Down* and *Clear All* in Notifications: by touch,
+  only a tap on the check icon on the right confirms. A tap elsewhere or a left
+  swipe does nothing; a right swipe still cancels. Buttons work as before.
+- App download: while it runs, taps and swipes do nothing; Back, Up or Select
+  cancels. Once it has finished or failed, touch works as before.
+- Incoming, outgoing and active calls: only a tap on an icon on the right acts,
+  including the X that ends the call. Swipes do nothing. Buttons work as before.
+- Missed call notice: a right swipe still closes it, as Back does.
+- Ringing alarm: unchanged, buttons only.
+- Limits: nothing on screen says that a tap or swipe was ignored. The missed call
+  notice, the ringing alarm and touch after a download ends were not tried in the
+  emulator. Nothing was tried on a watch, so how easy the icons are to hit is
+  still to be checked.
 
 ## Adding an entry
 

@@ -84,4 +84,16 @@ bool phone_call_has_audio_control(void);
 /** @brief Decline or hang up the current call. */
 void phone_call_decline(void);
 
+/** Start or cancel the Call app's bounded connection preview. */
+void phone_call_prepare_dial(bool prepare);
+
+/** Whether the confirmation window still owns the connection preview. */
+bool phone_call_is_preparing_dial(void);
+
+/** Whether the user can confirm the number now. */
+bool phone_call_dial_ready(void);
+
+/** Dial once if the preview is still ready. Takes ownership of caller. */
+void phone_call_dial(PebblePhoneCaller *caller);
+
 /** @} */
