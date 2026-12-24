@@ -246,9 +246,10 @@ static void prv_als_prime_for_interaction(void) {
 
 static void prv_als_sample(void) {
   uint64_t now = pbl_uptime_ticks();
+  // While the backlight is lit the sensor is suspended and the driver serves its last clean
+  // sample, so letting the cache expire only costs a lock and keeps the gate snapshot clean.
   const bool cache_valid =
-      s_als_cached_ticks != 0 &&
-      (s_current_brightness > 0 || (now - s_als_cached_ticks) < ALS_CACHE_TTL_TICKS);
+      s_als_cached_ticks != 0 && (now - s_als_cached_ticks) < ALS_CACHE_TTL_TICKS;
   if (cache_valid) {
     return;
   }
@@ -521,6 +522,8 @@ static void prv_change_brightness(uint8_t new_brightness) {
 #ifdef CONFIG_ALS
   if (turning_off) {
     pbl_als_resume(ALS);
+    // The next consumer must see a fresh reading after the lit period, not the one from before.
+    s_als_cached_ticks = 0;
   } else if (turning_on && ret != 0) {
     // The backlight did not turn on: undo the suspend from the failed edge, or the light
     // sensor would stay suspended with s_current_brightness still at zero.
