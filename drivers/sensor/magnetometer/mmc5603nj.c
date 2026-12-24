@@ -193,8 +193,10 @@ static void prv_poll_fn(struct pbl_work *work) {
   if (ret != 0) {
     pbl_sensor_buf_free(&s_dev->sensor, frame);
     PBL_LOG_WRN("Read failed (%d), restarting sampling", ret);
-    if (prv_set_rate_hw(0U) == 0) {
-      (void)prv_set_rate_hw(state->rate_hz);
+    if (prv_set_rate_hw(0U) != 0 || prv_set_rate_hw(state->rate_hz) != 0) {
+      // The part did not take the restart: stop polling a sleeping chip.
+      state->rate_hz = 0U;
+      prv_update_poll();
     }
     goto out;
   }
@@ -260,10 +262,18 @@ static int prv_set_rate(int32_t *mhz) {
   }
 
   if (rate_hz != state->rate_hz) {
+    const uint8_t old_rate_hz = state->rate_hz;
     PBL_LOG_DBG("Setting sample rate to %u Hz", rate_hz);
 
     ret = prv_set_rate_hw(rate_hz);
     if (ret != 0) {
+      // prv_set_rate_hw() stopped continuous mode first. Try to restore the old rate; if that
+      // fails too, record that the part is idle so polling stops instead of spinning on a
+      // sleeping chip.
+      if (old_rate_hz != 0U && prv_set_rate_hw(old_rate_hz) != 0) {
+        state->rate_hz = 0U;
+        prv_update_poll();
+      }
       return ret;
     }
 
