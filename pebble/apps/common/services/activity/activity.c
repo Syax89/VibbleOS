@@ -388,6 +388,65 @@ static void prv_spo2_subscription_update(uint32_t now_ts) {
 #endif // CONFIG_SERVICE_HRM
 }
 
+#ifdef CONFIG_SERVICE_HRM
+static void prv_hr_spo2_review_cb(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_hr_spo2_review, prv_hr_spo2_review_cb);
+
+//! Keeps a sampling window from outliving its deadline when the sensor produces no events.
+//! The minute handler starts and stops windows, but the early abort and maximum on-time are
+//! shorter than a minute: arm a work item for the next deadline while either window is open.
+static void prv_schedule_hr_spo2_review_locked(uint32_t now_ts) {
+  uint32_t next_deadline = UINT32_MAX;
+
+  if (s_activity_state.hr.currently_sampling) {
+    const uint32_t started_ts = s_activity_state.hr.toggled_sampling_at_ts;
+    const uint32_t early = started_ts + ACTIVITY_HR_EARLY_ABORT_SEC;
+    const uint32_t off = started_ts + ACTIVITY_DEFAULT_HR_ON_TIME_SEC;
+    if (early > now_ts) {
+      next_deadline = PBL_MIN(next_deadline, early);
+    }
+    if (off > now_ts) {
+      next_deadline = PBL_MIN(next_deadline, off);
+    }
+  }
+
+  if (s_activity_state.spo2.currently_sampling) {
+    const uint32_t started_ts = s_activity_state.spo2.toggled_sampling_at_ts;
+    const uint32_t early = started_ts + ACTIVITY_SPO2_EARLY_ABORT_SEC;
+    const uint32_t off = started_ts + ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC;
+    if (early > now_ts) {
+      next_deadline = PBL_MIN(next_deadline, early);
+    }
+    if (off > now_ts) {
+      next_deadline = PBL_MIN(next_deadline, off);
+    }
+  }
+
+  if (!s_activity_state.hr.currently_sampling && !s_activity_state.spo2.currently_sampling) {
+    (void)pbl_delayed_work_cancel(&s_hr_spo2_review);
+    return;
+  }
+
+  // A window whose deadline passed but could not be closed yet (shared optical path, wearer
+  // moving) retries shortly, as the minute handler does on its next tick.
+  const uint32_t delay_sec = (next_deadline > now_ts) ? (next_deadline - now_ts) : 1U;
+  pbl_delayed_work_reschedule(&pbl_sys_workq, &s_hr_spo2_review, PBL_MSEC(delay_sec * 1000U));
+}
+
+static void prv_hr_spo2_review_cb(struct pbl_work *work) {
+  if (!s_activity_state.started) {
+    return;
+  }
+
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  const uint32_t now_ts = time_get_uptime_seconds();
+  prv_heart_rate_subscription_update(now_ts);
+  prv_spo2_subscription_update(now_ts);
+  prv_schedule_hr_spo2_review_locked(now_ts);
+  pbl_mutex_unlock(&s_activity_state.mutex);
+}
+#endif // CONFIG_SERVICE_HRM
+
 // ------------------------------------------------------------------------------------------------
 // Kernel BG callback called by the Heart Rate Manager when new SpO2 data arrives
 #ifdef CONFIG_SERVICE_HRM
@@ -702,10 +761,14 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
     }
 
     // Update the heart rate sampling period if necessary
-    prv_heart_rate_subscription_update(time_get_uptime_seconds());
+    const uint32_t now_ts = time_get_uptime_seconds();
+    prv_heart_rate_subscription_update(now_ts);
 
     // Update the SpO2 sampling period if necessary
-    prv_spo2_subscription_update(time_get_uptime_seconds());
+    prv_spo2_subscription_update(now_ts);
+
+    // End sampling windows at their own deadlines, not only on minute boundaries
+    prv_schedule_hr_spo2_review_locked(now_ts);
   }
   pbl_mutex_unlock(&s_activity_state.mutex);
 
@@ -1056,6 +1119,9 @@ static void prv_stop_tracking_cb(void *context) {
   }
 
   // Close down heart rate support
+#ifdef CONFIG_SERVICE_HRM
+  (void)pbl_delayed_work_cancel(&s_hr_spo2_review);
+#endif
   prv_heart_rate_deinit();
   prv_spo2_deinit();
 
