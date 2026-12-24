@@ -536,6 +536,7 @@ static int prv_measure_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
   if (ret != 0) {
     PBL_LOG_ERR("F0 detection did not reach standby (%d)", ret);
     (void)prv_write_register(dev, AW862XX_REG_PLAYCFG4, AW862XX_PLAYCFG4_STOP);
+    return ret;
   }
 
   ret = prv_read_f0_period(dev, AW862XX_REG_CONTRD14, &period);
@@ -774,6 +775,8 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
   const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
   const int f0_min = (int)dev->haptics.props.f0_hz - (int)dev->f0_tolerance_hz;
   const int f0_max = (int)dev->haptics.props.f0_hz + (int)dev->f0_tolerance_hz;
+  const uint8_t old_trim = dev->state->trim_lra;
+  const bool old_trim_valid = dev->state->trim_valid;
   int f0 = 0;
   int step;
   int ret;
@@ -792,13 +795,14 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
   ret = prv_detect_f0(dev, &f0);
   if (ret != 0) {
     PBL_LOG_ERR("F0 detection failed (%d)", ret);
-    return ret;
+    goto restore_trim;
   }
 
   if (f0 < f0_min || f0 > f0_max) {
     PBL_LOG_ERR("F0 out of range (measured %d Hz, expected %d +/- %d Hz)", f0,
                 (int)dev->haptics.props.f0_hz, (int)dev->f0_tolerance_hz);
-    return -ERANGE;
+    ret = -ERANGE;
+    goto restore_trim;
   }
 
   // TRIM_LRA is a 6-bit two's complement step of AW862XX_F0_CALI_LSB_PERMYRIAD (0.24%),
@@ -811,14 +815,14 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
     step = (step % 10 <= -5) ? (step / 10 - 1) : (step / 10);
   }
 
-  dev->state->trim_lra = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, (uint8_t)step);
-
-  dev->state->trim_valid = true;
-
-  ret = prv_set_trim(dev, dev->state->trim_lra);
+  const uint8_t new_trim = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, (uint8_t)step);
+  ret = prv_set_trim(dev, new_trim);
   if (ret != 0) {
-    return ret;
+    goto restore_trim;
   }
+
+  dev->state->trim_lra = new_trim;
+  dev->state->trim_valid = true;
 
   PBL_LOG_DBG("F0 measured %d Hz, trim 0x%02x", f0, dev->state->trim_lra);
 
@@ -826,6 +830,11 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
   *len = 1U;
 
   return 0;
+
+restore_trim:
+  // Leave the motor with the trim it had before calibration started.
+  (void)prv_set_trim(dev, old_trim_valid ? old_trim : 0U);
+  return ret;
 }
 
 static int prv_set_calibration(const struct pbl_haptics *haptics, const uint8_t *data, size_t len) {
