@@ -147,6 +147,9 @@ jobs:
             --slot1-pbz "${prefix}_slot1.pbz" \
             --output "release/VibbleOS-${TAG##*-vibble}-time2.pbz"
           rm "$slot0" "${prefix}_slot1.pbz"
+          # Debug symbols and log dictionaries stay in the workflow artifacts:
+          # on the release page they are noise for whoever updates a watch
+          rm release/*.elf release/*_loghash_dict.json
 
       - name: Build the Italian language pack
         env:
