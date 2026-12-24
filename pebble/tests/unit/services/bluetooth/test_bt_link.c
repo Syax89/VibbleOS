@@ -415,6 +415,8 @@ PBL_TEST(bt_link, deinit_of_the_gateway) {
   prv_encrypt(0);
 
   bt_link_deinit();
+  pbl_test_assert(!TIMER(ble_conn_itvl_min_time_ms));
+  pbl_test_assert(!TIMER(ble_conn_slave_lat0_time_ms));
   // Reported now: the stack may not once it stops.
   pbl_test_assert_eq(s_disconnected_events, 1);
   pbl_test_assert_eq(s_gateway_disconnected, 1);
