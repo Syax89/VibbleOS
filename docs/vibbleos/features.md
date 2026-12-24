@@ -42,11 +42,15 @@ to `c1a1bb315`, passed. The third block of imports passed, up to `4d0f7aadf`.
 | Launcher memory fix | Keeping the app list open while notifications arrive no longer restarts the watch | upstream PR 3488 | Angel Lopez | Unit tested |
 | Stray touch protection | An accidental tap or swipe no longer shuts down, clears the notification history, cancels an app download or answers or ends a call | VibbleOS | VibbleOS | Emulator (shutdown, clear history, app download, calls); not tried on a watch |
 | Clearer texts | The lock message names touch and the unlock gesture, two menu rows say what they change, Gentle Wake and Smart Alarm only show when they can work, and Sunset to Sunrise says where its times come from. English only | VibbleOS | VibbleOS | Unit tests; screens seen in the emulator (Emery); not tried on a watch |
+| Charge limit | Optional (off by default): stops charging at 80% or 90% and runs from USB power; the phone may set 50 to 95% | upstream PR 1156, watch menu by VibbleOS | Shashvat Prabhu | Unit tests; menu seen in the emulator (Emery); **never tried on a real charger** |
+| Flags at a line end | A flag emoji no longer leaves a piece of the next word, or a second flag, at a line end | VibbleOS | VibbleOS | Unit test and emulator (Emery); not tried on a watch |
 
 ### Under the hood
 
 | Change | What it does | Source | Original author | Status |
 | --- | --- | --- | --- | --- |
+| Compass read timing | Waits for the measurement before reading it | upstream commit 70ad674c8 | Gerard Marull-Paretas | Builds; compass not tried on a watch |
+| Gauge and statistics fixes | Battery gauge interval keeps fractions of a second; Bluetooth interval timers stop with the stack; once-a-second ticking is reported at each heartbeat | VibbleOS (upstream reports 3473, 3474, 3475) | VibbleOS | Unit tests |
 | Backlight LED write | Skips writing the LED again when the color has not changed, to avoid needless work; no effect on use | VibbleOS | VibbleOS | Builds and targeted tests (3 of 3); power saving not measured |
 | Bluetooth accessories for apps | Apps can connect to Bluetooth LE accessories such as heart rate straps (SDK revision 123). **Off in the standard builds**: no board sets `CONFIG_BT_CENTRAL` | upstream PR 3454 | Scott Harrison | Unit tested; not in the standard firmware (option off) |
 | Compass in the emulator | Apps in `qemu_pebble` get the compass heading sent from the computer; no effect on a watch | upstream PR 3343 | Eric Migicovsky | Unit tested; not tried in the emulator here |

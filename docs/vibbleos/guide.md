@@ -167,8 +167,25 @@ From emulator captures (`d81cb936f`).
   - the rainbow flag shows as a white flag followed by a rainbow;
   - the national flags tried show as a plain white flag;
   - a keycap such as 1️⃣ shows as the digit 1;
-  - a flag emoji near the end of a line can leave a piece of a word drawn twice.
-    This also happens in PebbleOS without this change.
+  - a flag emoji near the end of a line could leave a piece of a word drawn
+    twice; VibbleOS fixes this, see the feature list.
+
+## Charge limit
+
+Never tried on a real charger.
+
+- Where: *Settings > System > Charge Limit*.
+- Steps: choose *Off* (the default), *80%* or *90%*. A phone app may set any
+  level from 50 to 95%, but no released app does yet.
+- What the wearer should see: on the charger, charging stops at the chosen
+  level and the watch runs from USB power. The charging screen goes away and
+  nothing else says that the limit is holding the charge. Charging resumes when
+  the level drops below the limit.
+- Unplugging, switching the watch off or restarting it lets the charger go, so
+  the next charge starts normally.
+- Limits: the battery percentage is an estimate that is corrected by full
+  charges, so with the limit always on it may drift. Turn the limit off and
+  charge to 100% now and then.
 
 ## Call app
 

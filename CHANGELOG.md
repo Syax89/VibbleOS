@@ -11,6 +11,8 @@ by one on the watch.
 
 ### Added
 
+- Optional charge limit, off by default: *Settings > System > Charge Limit*,
+  80% or 90% (upstream PR 1156). Not tried on a real charger.
 - Sunset to sunrise dark mode (upstream PR 2923).
 - Apps can set the microphone gain; higher default on Time 2
   (upstream PR 3484).
@@ -52,6 +54,11 @@ by one on the watch.
 
 ### Fixed
 
+- A flag emoji no longer leaves a piece of the next word, or a second flag, at
+  a line end.
+- Compass: the measurement is no longer read before it is ready.
+- Battery gauge timing keeps fractions of a second, and two usage statistics
+  (Bluetooth intervals, once-a-second watchfaces) are counted correctly.
 - Dark theme legibility of the factory reset, notification group header and
   download errors; shutdown and Auto-Lock texts that were cut off.
 - 42 emoji that showed as boxes (upstream PR 3412).
