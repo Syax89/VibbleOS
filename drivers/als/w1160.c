@@ -126,21 +126,17 @@ static int prv_write_register(const struct pbl_als_w1160 *dev, uint8_t reg, uint
 }
 
 static int prv_read_data(const struct pbl_als_w1160 *dev, uint16_t *level) {
-  uint8_t hi;
-  uint8_t lo;
+  uint8_t data[2];
   int ret;
 
-  ret = prv_read_register(dev, W1160_DATA1_ALS_REG, &hi);
+  // Both bytes in one burst so an update between them cannot mix two samples.
+  ret = pbl_i2c_burst_read(&dev->i2c, W1160_DATA1_ALS_REG, data, sizeof(data));
   if (ret != 0) {
+    PBL_LOG_ERR("Could not read data 0x%02x (%d)", W1160_DATA1_ALS_REG, ret);
     return ret;
   }
 
-  ret = prv_read_register(dev, W1160_DATA2_ALS_REG, &lo);
-  if (ret != 0) {
-    return ret;
-  }
-
-  *level = (uint16_t)((hi << 8) | lo);
+  *level = (uint16_t)(((uint16_t)data[0] << 8) | data[1]);
 
   return 0;
 }
@@ -209,6 +205,10 @@ static int prv_read_oneshot(const struct pbl_als_w1160 *dev, uint32_t *level) {
   ret = prv_read_cached(dev, level, true);
 
   ret_dis = prv_write_register(dev, W1160_STATE_REG, 0);
+  if (ret_dis != 0) {
+    // Do not leave the part sampling after a one-shot: try once more to stop it.
+    ret_dis = prv_write_register(dev, W1160_STATE_REG, 0);
+  }
   if (ret != 0) {
     return ret;
   }
@@ -268,7 +268,8 @@ static int prv_read(const struct pbl_als *als, uint32_t *level) {
   }
 
   if (state->sampling && prv_sampling_has_settled(dev)) {
-    return prv_read_cached(dev, level, false);
+    // Even after settling, check the data-ready flag before taking a sample.
+    return prv_read_cached(dev, level, true);
   }
 
   if (state->cache_valid) {
@@ -302,6 +303,8 @@ static int prv_set_state(const struct pbl_als *als, bool active, bool sampling) 
 
     state->sampling = sampling;
     if (sampling) {
+      // Resuming after a suspended window must not hand out the pre-suspension sample.
+      state->cache_valid = false;
       state->sampling_started_ticks = pbl_uptime_ticks();
     }
   }
