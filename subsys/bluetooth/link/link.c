@@ -29,6 +29,8 @@ static_assert(PBL_BT_LINK_ADDR_LEN == BLE_DEV_ADDR_LEN, "address length");
 /* A peer that picks a shorter interval than this is asked again, a few times */
 #define SNIFF_INTERVAL_MIN 100U
 #define SNIFF_RETRIES      3U
+/* A request the host refuses is tried again, a limited number of times */
+#define SNIFF_FAIL_RETRIES 3U
 
 #define DISCOVERABLE_TIMEOUT_S CONFIG_BT_LINK_DISCOVERABLE_TIMEOUT_S
 
@@ -50,6 +52,7 @@ struct link {
   bool paging;
   bool sniffing;
   uint8_t sniff_retries;
+  uint8_t sniff_failures;
   /* Clients that keep the link out of sniff mode */
   uint8_t busy;
   /* Getting back to the peer */
@@ -182,6 +185,7 @@ static struct link *prv_get(const uint8_t *addr) {
   link->ready = false;
   link->unwanted = false;
   link->sniffing = false;
+  link->sniff_failures = 0U;
   link->busy = 0U;
   pbl_bt_link__reconnect_end(&link->reconnect);
 
@@ -337,6 +341,8 @@ static void prv_reconnect_timeout(struct pbl_work *work) {
                         PBL_CONTAINER_OF(work, struct link, reconnect_work.work));
 }
 
+static void prv_sniff_later(struct link *link);
+
 /* The peer may put the idle link in sniff mode itself; if it has not by now, ask for it */
 static int prv_sniff_call(void *arg) {
   struct link *link = arg;
@@ -348,8 +354,17 @@ static int prv_sniff_call(void *arg) {
 
   const int rc =
       ble_br_gap_sniff(link->handle, SNIFF_INTERVAL, SNIFF_INTERVAL, SNIFF_ATTEMPT, SNIFF_TIMEOUT);
-  if (rc != 0 && rc != BLE_HS_EALREADY) {
-    PBL_LOG_WRN("Classic sniff request failed (%d)", rc);
+  if (rc == 0 || rc == BLE_HS_EALREADY) {
+    link->sniff_failures = 0U;
+    return 0;
+  }
+
+  PBL_LOG_WRN("Classic sniff request failed (%d)", rc);
+  if (link->sniff_failures < SNIFF_FAIL_RETRIES) {
+    link->sniff_failures++;
+    prv_sniff_later(link);
+  } else {
+    PBL_LOG_WRN("Giving up on Classic sniff for now");
   }
 
   return 0;
@@ -404,6 +419,7 @@ static void prv_link_up(const struct ble_br_gap_event *event) {
 
   link->sniffing = false;
   link->sniff_retries = SNIFF_RETRIES;
+  link->sniff_failures = 0U;
   prv_sniff_later(link);
   link->handle = event->connect.conn_handle;
   PBL_ANALYTICS_ADD(bt_classic_connect_count, 1);
@@ -456,6 +472,7 @@ static void prv_link_down(const struct ble_br_gap_event *event) {
   link->encrypted = false;
   link->ready = false;
   link->sniffing = false;
+  link->sniff_failures = 0U;
   link->busy = 0U;
   prv_update_radio_timers();
   (void)pbl_delayed_work_cancel(&link->sniff_work);
@@ -529,6 +546,7 @@ static void prv_link_mode(const struct ble_br_gap_event *event) {
   prv_emit(&out);
 
   if (!link->sniffing) {
+    link->sniff_failures = 0U;
     prv_sniff_later(link);
     return;
   }
@@ -842,6 +860,7 @@ static int prv_set_busy_call(void *arg) {
     link->busy--;
     if (link->busy == 0U) {
       link->sniff_retries = SNIFF_RETRIES;
+      link->sniff_failures = 0U;
       prv_sniff_later(link);
     }
   }

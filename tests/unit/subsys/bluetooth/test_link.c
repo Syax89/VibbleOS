@@ -38,6 +38,7 @@ static unsigned int s_sniffs;
 static uint16_t s_sniff_exited;
 static unsigned int s_sniff_exits;
 static unsigned int s_securings;
+static int s_sniff_rc;
 
 void ble_br_gap_set_event_cb(ble_br_gap_event_fn *cb, void *cb_arg) {
   s_gap_fn = cb;
@@ -83,7 +84,7 @@ int ble_br_gap_sniff(uint16_t conn_handle, uint16_t min_interval, uint16_t max_i
                      uint16_t attempt, uint16_t timeout) {
   pbl_test_assert(s_sniffs < 8U);
   s_sniffed[s_sniffs++] = conn_handle;
-  return 0;
+  return s_sniff_rc;
 }
 
 int ble_br_gap_exit_sniff(uint16_t conn_handle) {
@@ -281,6 +282,7 @@ PBL_TEST_SETUP(link) {
   s_event_count = 0U;
   s_sniff_exits = 0U;
   s_securings = 0U;
+  s_sniff_rc = 0;
   s_last_known = false;
   s_scan_mode = 0xffU;
   s_connect_rc = 0;
@@ -893,4 +895,44 @@ PBL_TEST(link, counts_failed_page_after_cancellation) {
   prv_connected(s_a, 0, BLE_HS_HCI_ERR(BLE_ERR_PAGE_TMO));
   pbl_test_assert(!s_running_timer[PBL_ANALYTICS_KEY(bt_classic_page_time_ms)]);
   pbl_test_assert_eq(s_count[PBL_ANALYTICS_KEY(bt_classic_connect_failure_count)], 1);
+}
+
+PBL_TEST(link, retries_failed_sniff_requests_a_limited_number_of_times) {
+  pbl_test_assert_eq(pbl_bt_link_start(), 0);
+  prv_connected(s_a, HANDLE_A, 0);
+  s_sniff_rc = BLE_HS_EBUSY;
+
+  prv_time_passes();
+  pbl_test_assert_eq(s_sniffs, 1);
+  pbl_test_assert_eq(s_sniffed[0], HANDLE_A);
+
+  for (unsigned int i = 1U; i < 4U; i++) {
+    prv_time_passes();
+    pbl_test_assert_eq(s_sniffs, i + 1U);
+    pbl_test_assert_eq(s_sniffed[i], HANDLE_A);
+  }
+
+  /* No more attempts after the last retry */
+  prv_time_passes();
+  pbl_test_assert_eq(s_sniffs, 4);
+
+  /* Releasing the link asks again and starts with a fresh set of retries */
+  s_sniff_rc = 0;
+  pbl_bt_link_set_busy(s_a, true);
+  pbl_bt_link_set_busy(s_a, false);
+  prv_time_passes();
+  pbl_test_assert_eq(s_sniffs, 5);
+  pbl_test_assert_eq(s_sniffed[4], HANDLE_A);
+}
+
+PBL_TEST(link, an_already_asked_sniff_request_is_not_retried) {
+  pbl_test_assert_eq(pbl_bt_link_start(), 0);
+  prv_connected(s_a, HANDLE_A, 0);
+  s_sniff_rc = BLE_HS_EALREADY;
+
+  prv_time_passes();
+  pbl_test_assert_eq(s_sniffs, 1);
+
+  prv_time_passes();
+  pbl_test_assert_eq(s_sniffs, 1);
 }
