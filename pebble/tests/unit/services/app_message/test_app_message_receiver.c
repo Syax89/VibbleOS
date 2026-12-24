@@ -64,10 +64,14 @@ static void prv_protocol_msg_callback(struct pbl_pp_session *session, const uint
 void app_message_inbox_handle_dropped_messages(uint32_t num_drops) {
 }
 
+static uint32_t s_fast_connection_requests;
 void pbl_pp_session_set_responsiveness(struct pbl_pp_session *session,
                                        struct pbl_bt_responsiveness_req *req,
                                        enum pbl_bt_response_time_state state,
                                        uint16_t max_period_secs) {
+  if (state == PBL_BT_RESPONSE_TIME_MIN) {
+    ++s_fast_connection_requests;
+  }
 }
 
 static bool s_kernel_receiver_available;
@@ -145,6 +149,7 @@ PBL_TEST_SETUP(app_message_receiver) {
   memset(s_kernel_receiver_buffer, 0, sizeof(s_kernel_receiver_buffer));
   s_app_message_pp_received_length = 0;
   memset(s_app_message_pp_buffer, 0, sizeof(s_app_message_pp_buffer));
+  s_fast_connection_requests = 0;
   fake_kernel_malloc_init();
   fake_kernel_malloc_enable_stats(true);
   RESET_FAKE(app_install_mark_prioritized);
@@ -188,6 +193,24 @@ PBL_TEST(app_message_receiver, receive_push_but_inbox_not_opened) {
   prv_process_events();
   pbl_test_assert(!s_kernel_receiver_is_receiving);
   pbl_test_assert(s_kernel_receiver_finish_called);
+}
+
+PBL_TEST(app_message_receiver, small_push_keeps_connection_relaxed) {
+  struct pbl_pp_receiver *r =
+      s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
+  s_rcv_imp->write(r, (const uint8_t *)&s_push, sizeof(s_push));
+  s_rcv_imp->finish(r);
+  prv_process_events();
+  pbl_test_assert_eq(s_fast_connection_requests, 0);
+}
+
+PBL_TEST(app_message_receiver, large_push_requests_fast_connection) {
+  struct pbl_pp_receiver *r = s_rcv_imp->prepare(s_session, &s_app_message_endpoint,
+                                                 APP_MESSAGE_FAST_CONNECTION_MIN_SIZE + 1);
+  pbl_test_assert_eq(s_fast_connection_requests, 1);
+  s_rcv_imp->write(r, (const uint8_t *)&s_push, sizeof(s_push));
+  pbl_test_assert_eq(s_fast_connection_requests, 2);
+  s_rcv_imp->cleanup(r);
 }
 
 PBL_TEST(app_message_receiver, receive_push_but_inbox_not_opened_then_cleanup) {
