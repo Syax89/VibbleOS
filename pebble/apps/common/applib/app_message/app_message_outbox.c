@@ -47,6 +47,12 @@ static void prv_handle_outbox_error_cb(void *data) {
   AppMessageResult result = (AppMessageResult)(uintptr_t)data;
   static_assert(sizeof(result) <= sizeof(data), "AppMessageResult expected to fit in void *");
   AppMessageCtxOutbox *outbox = &app_state_get_app_message_ctx()->outbox;
+  if (outbox->phase == OUT_AWAITING_OUTBOX_CALLBACK) {
+    // The (N)ACK or its timeout already set outbox->result and only the transport was left to
+    // wait for: finish with that result, or the outbox stays busy until the app restarts.
+    prv_transition_to_accepting(outbox);
+    return;
+  }
   if (outbox->phase != OUT_AWAITING_REPLY_AND_OUTBOX_CALLBACK) {
     APP_LOG(LOG_LEVEL_ERROR, "Outbox failure, but unexpected state: %u", outbox->phase);
     return;
