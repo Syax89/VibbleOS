@@ -194,6 +194,13 @@ static int prv_gap_event(struct ble_gap_event *event, void *arg) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   if (s_config != nullptr) {
     if (event->type == BLE_GAP_EVENT_CONNECT) {
+      if (event->connect.status != 0 && (s_connected || s_airing == nullptr)) {
+        /* A failed connection attempt from an accessory, or while the phone holds the
+         * advertising off, is not a connection of ours that ended. The event carries no role
+         * when it fails, and there is no descriptor for a connection that never was. */
+        pbl_mutex_unlock(&s_lock);
+        return 0;
+      }
       /* A connection that failed ended the advertising all the same. */
       s_connected = (event->connect.status == 0);
       prv_set_airing(nullptr, false);

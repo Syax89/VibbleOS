@@ -340,6 +340,40 @@ PBL_TEST(bt_adv, failed_connection_airs_again) {
   prv_expect_airing(&s_adv_b, false);
 }
 
+PBL_TEST(bt_adv, failed_central_connection_while_connected_keeps_advertising_off) {
+  pbl_bt_adv_enable(&s_adv_a, 0);
+  pbl_test_assert_eq(s_num_starts, 1);
+
+  /* The phone connects: advertising stops. */
+  s_adv_active = false;
+  prv_gap_event(BLE_GAP_EVENT_CONNECT, 0);
+  pbl_test_assert_eq(s_num_starts, 1);
+  pbl_test_assert(s_changed_adv == nullptr);
+
+  /* A connection attempt to an accessory fails meanwhile: the phone is still connected. */
+  prv_conn_event(BLE_GAP_EVENT_CONNECT, BLE_HS_ETIMEOUT, CENTRAL_HANDLE);
+  pbl_test_assert(!s_adv_active);
+  pbl_test_assert_eq(s_num_starts, 1);
+  pbl_test_assert(s_changed_adv == nullptr);
+
+  /* Advertising comes back once the phone disconnects. */
+  prv_gap_event(BLE_GAP_EVENT_DISCONNECT, 0);
+  pbl_test_assert_eq(s_num_starts, 2);
+  prv_expect_airing(&s_adv_a, true);
+  pbl_test_assert_eq(fake_work_timeout_ms(prv_work()), 30000);
+}
+
+PBL_TEST(bt_adv, failed_connection_without_advertising_does_nothing) {
+  pbl_bt_adv_enable(&s_adv_b, 0);
+  pbl_bt_adv_disable(&s_adv_b);
+  pbl_test_assert_eq(s_num_starts, 1);
+
+  prv_conn_event(BLE_GAP_EVENT_CONNECT, BLE_HS_ETIMEOUT, CENTRAL_HANDLE);
+  pbl_test_assert(!s_adv_active);
+  pbl_test_assert_eq(s_num_starts, 1);
+  pbl_test_assert(s_changed_adv == nullptr);
+}
+
 PBL_TEST(bt_adv, churning_connections_keep_the_long_interval) {
   pbl_bt_adv_enable(&s_adv_a, 0);
 
