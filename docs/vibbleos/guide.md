@@ -17,7 +17,8 @@ was tried in the emulator or on a watch, except where an entry says so.
 - Picking it shows "Sunset times come from phone / Open the Pebble app to
   update" for 3 seconds.
 - Open points: until the phone has sent those times, the watch uses 6:00 to
-  18:00. The message does not say which of the two is in use.
+  18:00. The message does not say which of the two is in use. The message was
+  seen in the emulator.
 
 ## Missing emoji
 
@@ -56,7 +57,8 @@ was tried in the emulator or on a watch, except where an entry says so.
   turn it all off, set Lock Combo and Auto-Lock to Off and remove the Quick
   Launch binding. *Toggle Auto-Lock* in Quick Launch only pauses Auto-Lock.
 - Open points: setup is split between two menus, and tapping the locked screen
-  shows no hint: the touch sensor is off while locked.
+  shows no hint: the touch sensor is off while locked. The popups were seen in
+  the emulator, after an automatic lock.
 
 ## Auto-dismiss in Quiet Time
 
@@ -108,8 +110,8 @@ was tried in the emulator or on a watch, except where an entry says so.
 - What the wearer sees: at the alarm, the same vibration pattern starts at 25%
   strength and reaches full strength in 2 minutes. Sound is unchanged; low power
   mode skips the ramp.
-- With Vibration off, *Gentle Wake* is not listed. Its setting is kept and comes
-  back with Vibration.
+- With Vibration off, *Gentle Wake* is not listed (seen in the emulator). Its
+  setting is kept and comes back with Vibration.
 - Open points: the ramp itself was not tried, and the 2 minutes are not explained
   on the watch.
 
@@ -119,7 +121,8 @@ was tried in the emulator or on a watch, except where an entry says so.
 - What the wearer sees: with activity tracking off, the alarm rings at its set
   time and is shown as a basic one: titled "Alarm" in the timeline, without the
   smart icon in Alarms. Turn tracking on again and it is a smart alarm as before.
-  *Convert to Basic Alarm* stays in its menu.
+  *Convert to Basic Alarm* stays in its menu. Both states of the list and the
+  timeline were seen in the emulator.
 - Open points: if tracking is switched while the watch is on the charger, the
   timeline may keep the old title until the alarms are next rebuilt.
 
