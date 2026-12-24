@@ -708,9 +708,11 @@ static void prv_button_pressed(bool touch) {
 
   s_touch_lit = touch;
   s_num_buttons_down++;
-  if (s_num_buttons_down > 4) {
-    PBL_LOG_ERR("More buttons were pressed than have been released.");
-    s_num_buttons_down = 0;
+  // Four buttons plus a touch contact can be held at once; saturate rather than reset the
+  // count, which would drop the remaining holds and turn the light off early.
+  if (s_num_buttons_down > 5) {
+    PBL_LOG_ERR("More buttons were pressed than can be held.");
+    s_num_buttons_down = 5;
   }
 
   prv_als_prime_for_interaction();
