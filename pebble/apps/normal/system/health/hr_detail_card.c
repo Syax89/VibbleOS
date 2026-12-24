@@ -174,12 +174,15 @@ static void prv_set_spo2(HealthHrDetailCardData *card_data, const HealthData *he
 
   if (enabled) {
     card_data->spo2_state = HrSpo2State_NoData;
-    strncpy(card_data->spo2_message, pbl_i18n_get("No data available", card_data),
-            sizeof(card_data->spo2_message) - 1);
+    strncpy(card_data->spo2_line, pbl_i18n_get("SpO2 · No data", card_data),
+            sizeof(card_data->spo2_line) - 1);
   } else {
     card_data->spo2_state = HrSpo2State_Off;
     strncpy(card_data->spo2_message, pbl_i18n_get("SpO2 off", card_data),
             sizeof(card_data->spo2_message) - 1);
+    /// Where blood oxygen is turned on, in small text below "SpO2 off"
+    strncpy(card_data->spo2_line, pbl_i18n_get("Settings > Health", card_data),
+            sizeof(card_data->spo2_line) - 1);
   }
 }
 
@@ -233,19 +236,15 @@ static void prv_draw_spo2_page(GContext *ctx, const GRect *page, GColor bg_color
   if (card_data->spo2_state == HrSpo2State_Reading) {
     graphics_draw_text(ctx, card_data->spo2_value, fonts_get_system_font(SPO2_VALUE_FONT),
                        value_rect, GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
-    graphics_draw_text(ctx, card_data->spo2_line, fonts_get_system_font(SPO2_LABEL_FONT),
-                       label_rect, GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
-    return;
+  } else {
+    const char *value = card_data->spo2_state == HrSpo2State_NoData ? EM_DASH
+                                                                     : card_data->spo2_message;
+    graphics_draw_text(ctx, value, fonts_get_system_font(SPO2_MESSAGE_FONT), message_rect,
+                       GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
   }
-
-  const char *value = card_data->spo2_state == HrSpo2State_NoData ? EM_DASH
-                                                                   : card_data->spo2_message;
-  graphics_draw_text(ctx, value, fonts_get_system_font(SPO2_MESSAGE_FONT), message_rect,
-                     GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
-  if (card_data->spo2_state == HrSpo2State_NoData) {
-    graphics_draw_text(ctx, card_data->spo2_message, fonts_get_system_font(SPO2_LABEL_FONT),
-                       label_rect, GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
-  }
+  // The small line: the reading's time, what is missing, or where to turn it on
+  graphics_draw_text(ctx, card_data->spo2_line, fonts_get_system_font(SPO2_LABEL_FONT),
+                     label_rect, GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
 }
 
 Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChartData *today) {

@@ -3403,3 +3403,11 @@ msgstr "SpO2 spento"
 #. VibbleOS
 msgid "SpO2 · %s"
 msgstr "SpO2 · %s"
+
+#. VibbleOS
+msgid "SpO2 · No data"
+msgstr "SpO2 · Nessun dato"
+
+#. VibbleOS
+msgid "Settings > Health"
+msgstr "Impostazioni > Salute"

@@ -160,8 +160,9 @@ is a change: before, the sensor ran for every manual workout.
   are off by default. Wear the watch and keep still: a reading is taken every 10,
   30 or 60 minutes, as set in *SpO2 Monitoring*.
 - What the wearer sees: the last reading as a big percentage, with *SpO2* and
-  the time below it. A dash with *No data available* before the first reading,
-  after a restart or after 24 hours without one; *SpO2 off* while SpO2 is off.
+  the time below it. A dash with *SpO2 · No data* before the first reading,
+  after a restart or after 24 hours without one. While SpO2 is off the page says
+  *SpO2 off*, with *Settings > Health* below it to show where to turn it on.
 - There is no history and no on-demand measurement. It is not a medical device.
 - Usability check: the three states were seen in Italian in the emulator, the
   percentage with a made-up test value. **A real reading has never been seen**,
