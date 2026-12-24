@@ -539,8 +539,11 @@ static int prv_get_measurements(const struct pbl_charger *charger,
         ((int32_t)chg->battery->constant_charge_current_ua * NPM1300_BCHARGER_ADC_CALC_CHARGE_MUL) /
         NPM1300_BCHARGER_ADC_CALC_CHARGE_DIV;
   } else {
+    // Until both halves of a new limit are written, the old one is the best scale available
+    const uint32_t limit_ma = (chg->data->dischg_limit_ma != 0U) ? chg->data->dischg_limit_ma
+                                                                 : chg->cfg.dischg_limit_ma;
     full_scale_ua =
-        ((int32_t)chg->data->dischg_limit_ma * 1000 * NPM1300_BCHARGER_ADC_CALC_DISCHARGE_MUL) /
+        ((int32_t)limit_ma * 1000 * NPM1300_BCHARGER_ADC_CALC_DISCHARGE_MUL) /
         NPM1300_BCHARGER_ADC_CALC_DISCHARGE_DIV;
   }
 
@@ -656,6 +659,9 @@ static int prv_set_dischg_limit_ma(const struct pbl_charger_npm1300 *chg, uint32
     PBL_LOG_ERR("Invalid discharge limit: %" PRIu32 " mA", ma);
     return -EINVAL;
   }
+
+  // The two registers may not both change: forget what was set, so the next call writes them again
+  chg->data->dischg_limit_ma = 0U;
 
   pbl_mfd_npm1300_lock(pmic);
   ret = pbl_mfd_npm1300_write(pmic, NPM1300_BCHGISETDISCHARGEMSB, msb);
