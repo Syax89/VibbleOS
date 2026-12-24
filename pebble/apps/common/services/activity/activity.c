@@ -767,8 +767,10 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
     // Update the SpO2 sampling period if necessary
     prv_spo2_subscription_update(now_ts);
 
+#ifdef CONFIG_SERVICE_HRM
     // End sampling windows at their own deadlines, not only on minute boundaries
     prv_schedule_hr_spo2_review_locked(now_ts);
+#endif // CONFIG_SERVICE_HRM
   }
   pbl_mutex_unlock(&s_activity_state.mutex);
 
