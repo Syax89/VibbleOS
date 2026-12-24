@@ -41,6 +41,7 @@ to `c1a1bb315`, passed. The third block of imports passed, up to `4d0f7aadf`.
 | Alarm and audio animations | A shredder when dismissing also deletes the alarm; the Call Audio menu opens and closes with the usual animation | VibbleOS | VibbleOS | Emulator |
 | Launcher memory fix | Keeping the app list open while notifications arrive no longer restarts the watch | upstream PR 3488 | Angel Lopez | Unit tested |
 | Stray touch protection | An accidental tap or swipe no longer shuts down, clears the notification history, cancels an app download or answers or ends a call | VibbleOS | VibbleOS | Emulator (shutdown, clear history, app download, calls); not tried on a watch |
+| Clearer texts | The lock message names touch and the unlock gesture, two menu rows say what they change, Gentle Wake and Smart Alarm only show when they can work, and Sunset to Sunrise says where its times come from. English only | VibbleOS | VibbleOS | Unit tested; not tried on a watch |
 
 ### Under the hood
 

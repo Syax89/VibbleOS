@@ -32,6 +32,12 @@ by one on the watch.
 
 ### Changed
 
+- Clearer texts for existing features: the button lock message names touch and
+  the unlock gesture; picking *Sunset to Sunrise* says where the times come from;
+  *Gentle Wake* is listed only with vibration on; the Quiet Time row *Touch* is
+  now *Light on touch* and the notification row *Status Bar* is *Clock & Music*;
+  a smart alarm is shown as a basic one while activity tracking is off. New texts
+  are in English only.
 - App download errors say what happened and what to do, and Health details say
   why a figure is missing (new texts in English only).
 - Right swipe goes back in Weather; clearer detected workout and alarm deletion

@@ -14,8 +14,10 @@ was tried in the emulator or on a watch, except where an entry says so.
 - Steps: highlight the option and press Select, or tap it.
 - What the wearer sees: dark theme after sunset, light after sunrise, using the
   times the phone sends. Choose *Off* in the same menu to stop.
-- Open points: without those times from the phone the watch never darkens, and
-  nothing says why.
+- Picking it shows "Sunset times come from phone / Open the Pebble app to
+  update" for 3 seconds.
+- Open points: until the phone has sent those times, the watch uses 6:00 to
+  18:00. The message does not say which of the two is in use.
 
 ## Missing emoji
 
@@ -48,12 +50,13 @@ was tried in the emulator or on a watch, except where an entry says so.
   and Not While Charging appear there too.
 - Steps: hold the Quick Launch gesture on the watchface, or hold the Lock Combo
   anywhere. Unlock the same way.
-- What the wearer sees: "Buttons Locked" with a vibration; buttons and touch stop
-  working, and pressing a button shows how to unlock. A reboot unlocks. To turn
-  it all off, set Lock Combo and Auto-Lock to Off and remove the Quick Launch
-  binding. *Toggle Auto-Lock* in Quick Launch only pauses Auto-Lock.
-- Open points: setup is split between two menus; the message does not mention
-  touch, and tapping the locked screen shows no hint.
+- What the wearer sees: "Buttons and touch locked", with the unlock gesture
+  underneath, for 3 seconds and with a vibration ("Buttons Locked" on watches
+  without touch). Pressing a button shows the gesture again. A reboot unlocks. To
+  turn it all off, set Lock Combo and Auto-Lock to Off and remove the Quick
+  Launch binding. *Toggle Auto-Lock* in Quick Launch only pauses Auto-Lock.
+- Open points: setup is split between two menus, and tapping the locked screen
+  shows no hint: the touch sensor is off while locked.
 
 ## Auto-dismiss in Quiet Time
 
@@ -67,19 +70,20 @@ was tried in the emulator or on a watch, except where an entry says so.
 
 ## Music clock size
 
-- Where: *Settings > Notifications > Status Bar* (the "Clock Style" menu), on
+- Where: *Settings > Notifications > Clock & Music* (the "Clock Style" menu), on
   rectangular watches.
 - What the wearer sees: the Music app clock follows that style. Over album art it
   is outlined and at least "Big & Bold"; without art it may use a smaller size
   than chosen to clear the artist line. *Default* restores the usual clock.
-- Open points: nothing says that this setting also changes Music.
 
 ## Backlight and touch
 
-- Where: *Settings > Quiet Time > Backlight > Touch*; applies when it is Off.
+- Where: *Settings > Quiet Time > Backlight > Light on touch*; applies when it is
+  Off.
 - What the wearer sees: touch never lights a dark screen, but keeps an already
-  lit one on until the usual delay after the finger lifts.
-- Open points: the setting does not explain this, so it is hard to discover.
+  lit one on until the usual delay after the finger lifts. Touch keeps working
+  for navigation.
+- Open points: the menu row does not say that a lit screen stays on.
 
 ## Call Audio
 
@@ -104,17 +108,20 @@ was tried in the emulator or on a watch, except where an entry says so.
 - What the wearer sees: at the alarm, the same vibration pattern starts at 25%
   strength and reaches full strength in 2 minutes. Sound is unchanged; low power
   mode skips the ramp.
-- Open points: only the "Gentle Wake: Off" menu entry was seen in the emulator.
-  The item is offered even with Vibration off, where it does nothing, and the
-  2 minute ramp is not explained.
+- With Vibration off, *Gentle Wake* is not listed. Its setting is kept and comes
+  back with Vibration.
+- Open points: the ramp itself was not tried, and the 2 minutes are not explained
+  on the watch.
 
 ## Smart alarm fixes
 
 - Where and steps: smart alarms work as before.
 - What the wearer sees: with activity tracking off, the alarm rings at its set
-  time.
-- Open points: it still shows as a smart alarm in that case, with no explanation.
-  To be tried in the emulator.
+  time and is shown as a basic one: titled "Alarm" in the timeline, without the
+  smart icon in Alarms. Turn tracking on again and it is a smart alarm as before.
+  *Convert to Basic Alarm* stays in its menu.
+- Open points: if tracking is switched while the watch is on the charger, the
+  timeline may keep the old title until the alarms are next rebuilt.
 
 ## Full caller name
 
