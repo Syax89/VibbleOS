@@ -892,31 +892,50 @@ static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_
   int ret;
 
   switch (attr) {
-    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
+    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY: {
       if (*val < 0) {
         return -EINVAL;
       }
       mult =
           (*val == 0) ? 0U : (uint32_t)(((uint64_t)state->base_rate_hz * 1000U) / (uint32_t)*val);
+      const uint16_t old_mult = state->sr_mult;
       state->sr_mult = (*val == 0) ? 0U : (uint16_t)PBL_CLAMP(mult, 1U, GH3X2X_SR_MULT_MAX);
       ret = prv_apply(gh);
+      if (ret != 0) {
+        state->sr_mult = old_mult;
+        return ret;
+      }
       *val = (state->sr_mult == 0U) ? 0 : (int32_t)((state->base_rate_hz * 1000U) / state->sr_mult);
-      return ret;
-    case PBL_SENSOR_ATTR_REPORT_LATENCY:
+      return 0;
+    }
+    case PBL_SENSOR_ATTR_REPORT_LATENCY: {
+      const int32_t old_latency = state->latency_us;
       state->latency_us = (*val < 0) ? PBL_SENSOR_LATENCY_NONE : *val;
       ret = prv_apply(gh);
+      if (ret != 0) {
+        state->latency_us = old_latency;
+        return ret;
+      }
       if (state->sampling) {
         *val =
             (int32_t)(state->batch * ((state->sr_mult * PBL_USEC_PER_SEC) / state->base_rate_hz));
       }
-      return ret;
-    case PBL_SENSOR_ATTR_ENABLE:
+      return 0;
+    }
+    case PBL_SENSOR_ATTR_ENABLE: {
       if (c < 0) {
         return c;
       }
+      const uint16_t old_enabled = state->enabled;
       state->enabled = (*val != 0) ? (state->enabled | PBL_BIT(c)) : (state->enabled & ~PBL_BIT(c));
+      ret = prv_apply(gh);
+      if (ret != 0) {
+        state->enabled = old_enabled;
+        return ret;
+      }
       *val = (*val != 0) ? 1 : 0;
-      return prv_apply(gh);
+      return 0;
+    }
     case PBL_SENSOR_ATTR_LED_CURRENT:
       if (c < 0 || state->setup->slots[slot].led == PBL_GH3X2X_NO_LED) {
         return -ENOTSUP;
