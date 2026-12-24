@@ -159,6 +159,7 @@ jobs:
           command -v msgfmt || (sudo apt-get update && sudo apt-get install -y gettext)
           python3 tools/language_pack.py pebble/lang/it_IT/it_IT.po \
             "release/VibbleOS-${TAG##*-vibble}-italiano.pbl"
+          cat pebble/lang/it_IT/NOTICE pebble/lang/it_IT/LICENSE > "release/VibbleOS-${TAG##*-vibble}-italiano-LICENSE.txt"
 
       - name: Name the release
         env:
