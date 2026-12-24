@@ -39,6 +39,8 @@ On `main`; not tried on a real watch.
   (upstream PR 3486).
 - Smart alarm scheduling and state transitions (upstream PR 3112).
 - Restart when notifications arrive with the app list open (upstream PR 3488).
+- Stray touches no longer shut down, clear the notification history, cancel an
+  app download or answer or end a call.
 
 ### Internal and documentation
 

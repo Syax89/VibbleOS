@@ -8,8 +8,8 @@ Status levels are defined in {doc}`index`.
 
 ## Landed
 
-**Code review:** the two blocks of imports, up to `9d3deeaab`, passed. The
-changes made after that commit are still to be reviewed.
+**Code review:** the two blocks of imports and the changes made after them, up
+to `c1a1bb315`, passed.
 
 ### For the wearer
 
@@ -29,6 +29,7 @@ changes made after that commit are still to be reviewed.
 | Smart alarm fixes | A smart alarm with activity tracking off rings at its set time; reloading no longer repeats or skips an occurrence | upstream PR 3112 | Justin Sunseri | Unit tested; to be tried in the emulator before relying on it |
 | Full caller name | The incoming call screen shows the whole name when it fits, instead of initials; names up to 63 bytes are kept | upstream PR 3368 | Will Garza | Unit tested; visual check still to do |
 | Launcher memory fix | Keeping the app list open while notifications arrive no longer restarts the watch | upstream PR 3488 | Angel Lopez | Unit tested |
+| Stray touch protection | An accidental tap or swipe no longer shuts down, clears the notification history, cancels an app download or answers or ends a call | VibbleOS | VibbleOS | Emulator (shutdown, clear history, app download, calls); not tried on a watch |
 
 ### Under the hood
 
@@ -54,6 +55,8 @@ PebbleOS.
 - Later changes: release build for `obelix@pvt` passed; unit tests passed, 682
   of 682 with fuzz tests at `968b48d7b`, and 645 of 645 without them at
   `a97f28e41`, which adds the backlight LED change.
+- Stray touch protection (`c1a1bb315`): release build for `obelix@pvt` passed;
+  tests, 687 of 687, passed.
 - Nothing has been tried on a real watch.
 
 ## How to use new features
@@ -157,8 +160,8 @@ was tried in the emulator or on a watch, except where an entry says so.
 - What the wearer sees: a "Call audio" menu with the current route checked. The
   *Watch* route, hands-free answering and iOS Call Back are not in standard
   builds.
-- Open points: depends on the phone app; no real call tried. The route button is
-  registered for touch, while answer and decline stay on the physical buttons.
+- Open points: depends on the phone app; no real call tried. For answering and
+  ending calls by touch, see *Stray touch protection* below.
 
 ### Blood oxygen for apps
 
@@ -193,6 +196,28 @@ was tried in the emulator or on a watch, except where an entry says so.
 ### Launcher memory fix
 
 - No effect on use.
+
+### Stray touch protection
+
+From reading the code at `c1a1bb315`. The shutdown, clear history, download and
+call screens were also tried in the emulator with injected taps, swipes and button
+presses.
+
+- Where: on touch watches such as Time 2, with touch navigation on. No setting of
+  its own.
+- *Settings > System > Shut Down* and *Clear All* in Notifications: by touch,
+  only a tap on the check icon on the right confirms. A tap elsewhere or a left
+  swipe does nothing; a right swipe still cancels. Buttons work as before.
+- App download: while it runs, taps and swipes do nothing; Back, Up or Select
+  cancels. Once it has finished or failed, touch works as before.
+- Incoming, outgoing and active calls: only a tap on an icon on the right acts,
+  including the X that ends the call. Swipes do nothing. Buttons work as before.
+- Missed call notice: a right swipe still closes it, as Back does.
+- Ringing alarm: unchanged, buttons only.
+- Limits: nothing on screen says that a tap or swipe was ignored. The missed call
+  notice, the ringing alarm and touch after a download ends were not tried in the
+  emulator. Nothing was tried on a watch, so how easy the icons are to hit is
+  still to be checked.
 
 ## Adding an entry
 
