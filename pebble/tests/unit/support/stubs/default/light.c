@@ -16,3 +16,7 @@ void PBL_WEAK light_system_color_release(void) {
 
 void PBL_WEAK light_set_dark_threshold(uint32_t threshold) {
 }
+
+bool PBL_WEAK light_is_on(void) {
+  return false;
+}

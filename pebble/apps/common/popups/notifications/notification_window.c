@@ -220,7 +220,8 @@ static void prv_handle_shake(void *unused, void *context) {
   if (!s_shake_subscribed || (modal_manager_get_top_window() != &data->window)) {
     return;
   }
-  if (notification_shake_detected(&s_shake, pbl_uptime_ms())) {
+  // The motion backlight acts on this shake after this handler, so the light is as it was before
+  if (notification_shake_detected(&s_shake, pbl_uptime_ms(), light_is_on())) {
     prv_pop_notification_window(data);
   }
 }

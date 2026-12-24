@@ -9,17 +9,21 @@ void notification_shake_arm(NotificationShake *shake, uint64_t now_ms) {
   };
 }
 
-bool notification_shake_detected(NotificationShake *shake, uint64_t now_ms) {
+bool notification_shake_detected(NotificationShake *shake, uint64_t now_ms, bool lit) {
   if (now_ms < shake->armed_at_ms) {
     return false;
   }
 
   const uint64_t gap_ms = now_ms - shake->first_shake_ms;
-  if (shake->first_shake_ms == 0 || gap_ms > NOTIFICATION_SHAKE_MAX_GAP_MS) {
-    shake->first_shake_ms = now_ms;
+  const bool have_first = (shake->first_shake_ms != 0) && (gap_ms <= NOTIFICATION_SHAKE_MAX_GAP_MS);
+  if (have_first && (gap_ms < NOTIFICATION_SHAKE_MIN_GAP_MS)) {
     return false;
   }
-  if (gap_ms < NOTIFICATION_SHAKE_MIN_GAP_MS) {
+
+  // Start a pair with this shake: there is none, or the previous one is what lit the screen
+  if (!have_first || (shake->first_in_dark && lit)) {
+    shake->first_shake_ms = now_ms;
+    shake->first_in_dark = !lit;
     return false;
   }
 
