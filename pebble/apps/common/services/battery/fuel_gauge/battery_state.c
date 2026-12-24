@@ -47,6 +47,9 @@ static PBL_DELAYED_WORK_DEFINE(s_periodic_timer, prv_update_callback);
 
 static volatile bool s_update_pending = false;
 static volatile bool s_pending_force_update = false;
+// battery_state_init() already took the first measurement; the queued first update only announces
+// that state instead of measuring again.
+static bool s_initial_update_pending;
 
 static enum pbl_charger_status s_last_chg_status;
 static uint64_t prv_ref_time;
@@ -437,6 +440,24 @@ static void prv_update_state(void *force_update) {
   update = (force_update != nullptr) || s_pending_force_update;
   s_pending_force_update = false;
 
+  if (s_initial_update_pending) {
+    s_initial_update_pending = false;
+
+    // prv_start() read the charger and updated the gauge already. Publish that state and enable
+    // charging for the first time without taking another measurement right after boot.
+    if (!s_charger_enabled) {
+      s_charger_enabled = true;
+      (void)pbl_charger_enable(CHARGER, true);
+    }
+    pbl_wire_publish(&battery_state_chan, nullptr);
+    s_last_log = pbl_uptime_ticks();
+#if FUEL_GAUGE_STATEFUL
+    s_save_counter = 0;
+    prv_save_state();
+#endif
+    return;
+  }
+
   if (!s_started) {
     if (prv_start() < 0) {
       s_last_battery_charge_state.is_plugged = prv_charger_online();
@@ -631,7 +652,7 @@ static int prv_start(void) {
 }
 
 void battery_state_init(void) {
-  (void)prv_start();
+  s_initial_update_pending = (prv_start() == 0);
 
   battery_state_force_update();
 

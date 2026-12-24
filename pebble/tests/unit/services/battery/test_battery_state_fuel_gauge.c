@@ -186,6 +186,21 @@ PBL_TEST(battery_state_fuel_gauge, boot_enables_charging_after_the_first_update)
   pbl_test_assert_eq(s_charger.enable_calls, 1);
 }
 
+PBL_TEST(battery_state_fuel_gauge, startup_measures_once_before_the_first_update) {
+  battery_state_init();
+  pbl_test_assert_eq(s_charger.meas_calls, 1);
+
+  // The queued first update announces the state measured at init, without measuring again.
+  prv_force_update();
+  pbl_test_assert_eq(s_charger.meas_calls, 1);
+  pbl_test_assert_eq(s_charger.enable_calls, 1);
+  pbl_test_assert(s_num_state_changes > 0U);
+
+  // The next regular sample measures again.
+  prv_minute();
+  pbl_test_assert_eq(s_charger.meas_calls, 2);
+}
+
 PBL_TEST(battery_state_fuel_gauge, starts_from_the_resting_voltage) {
   battery_state_init();
 

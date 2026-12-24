@@ -15,6 +15,7 @@ static struct {
   enum pbl_charger_status status;
   struct pbl_charger_measurements meas;
   int meas_ret;
+  int meas_calls;
   int status_ret;
   bool enabled;
   int enable_calls;
@@ -44,6 +45,7 @@ int pbl_charger_is_charging(const struct pbl_charger *charger, bool *charging) {
 
 int pbl_charger_get_measurements(const struct pbl_charger *charger,
                                  struct pbl_charger_measurements *meas) {
+  s_charger.meas_calls++;
   if (s_charger.meas_ret != 0) {
     return s_charger.meas_ret;
   }
