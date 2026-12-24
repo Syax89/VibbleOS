@@ -99,8 +99,8 @@ static void prv_get_text_box(GSize frame_size, GSize icon_size, int icon_top_mar
 //! Layout for dialogs with fit_text set. Returns the font that holds the whole message.
 static const char *prv_fit_text(const Dialog *dialog, GSize frame_size, GSize icon_size,
                                 int *icon_top_margin_px_out, GRect *text_box_out) {
-  const char *const font_keys[] = {dialog_get_style()->text_font_key, FONT_KEY_GOTHIC_24_BOLD,
-                                   FONT_KEY_GOTHIC_18_BOLD};
+  const char *const font_keys[] = {dialog_get_style()->text_font_key, FONT_KEY_GOTHIC_28_BOLD,
+                                   FONT_KEY_GOTHIC_24_BOLD, FONT_KEY_GOTHIC_18_BOLD};
   const int top = dialog->show_status_layer ? ui_metrics_get_system()->status_bar_height : 0;
   const int icon_block_height = icon_size.h + ICON_TEXT_SPACING_PX;
   const int available_height = frame_size.h - top - icon_block_height;
