@@ -325,6 +325,11 @@ PBL_TEST(battery_state_nrf_fuel_gauge, updates_feed_the_measurements) {
   pbl_test_assert(s_fg.last_t == 20.0f);
   pbl_test_assert(s_fg.last_dt == 60.0f);
   pbl_test_assert_eq(battery_state_get_temperature(), 20000);
+
+  // Fractions of a second reach the gauge too
+  fake_rtc_increment_ticks(PBL_TICK_HZ / 2U);
+  prv_minute();
+  pbl_test_assert(s_fg.last_dt == 60.5f);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, saved_state_is_restored) {
