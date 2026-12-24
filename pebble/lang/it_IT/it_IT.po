@@ -2878,8 +2878,8 @@ msgid "Shake to Close"
 msgstr "Scuoti per chiudere"
 
 #: apps/normal/system/health/hr_detail_card.c
-msgid "BLOOD OXYGEN"
-msgstr "OSSIGENO"
+msgid "SpO2 off"
+msgstr "SpO2 spento"
 
 #: apps/normal/system/health/hr_detail_card.c
 msgid "TIME"
