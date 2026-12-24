@@ -1,0 +1,77 @@
+# Install on a Pebble Time 2
+
+> **Experimental firmware.** A bad firmware can leave a watch unable to start.
+> Install it only if you can do without the watch for a while.
+
+VibbleOS is tried only on the **Pebble Time 2** (board `obelix_pvt`). If the
+phone app says the board does not match, stop: the file is not for your watch.
+
+One first install on a real Time 2 (`v4.48.0-1593-g035f5c192`) was reported to
+work in general use. Features were not checked one by one, and **going back to
+the official firmware has not been tried yet**.
+
+## Get the two files
+
+No VibbleOS release is published yet, so you build the file yourself.
+
+**VibbleOS.** Set up the tools as in
+[Getting started](../getting_started/index.md), but clone VibbleOS:
+`git clone --recurse-submodules https://github.com/Syax89/VibbleOS`. The watch
+has two firmware slots, so build both and merge them:
+
+```shell
+pbl configure --board obelix@pvt -DCONFIG_FIRMWARE_SLOT=0 -DCONFIG_RELEASE=y pebble/apps/normal
+pbl build
+pbl bundle
+
+pbl -b build-slot1 configure --board obelix@pvt -DCONFIG_FIRMWARE_SLOT=1 -DCONFIG_RELEASE=y pebble/apps/normal
+pbl -b build-slot1 build
+pbl -b build-slot1 bundle
+
+python3 pebble/tools/merge_pbz.py \
+  --slot0-pbz build/normal_obelix_pvt_*_slot0.pbz \
+  --slot1-pbz build-slot1/normal_obelix_pvt_*_slot1.pbz \
+  --output build/normal_obelix_pvt.pbz
+```
+
+The file to install is `build/normal_obelix_pvt.pbz`. Use a clean `build`
+folder, so that each pattern matches one file.
+
+**The official firmware, to go back.** From the
+[PebbleOS releases](https://github.com/coredevices/PebbleOS/releases), download
+`normal_obelix_pvt_<version>.pbz` (the file without `_slot`). Do this before you
+install VibbleOS.
+
+## Install
+
+1. Copy both files to the phone paired with the watch.
+2. Charge the watch and the phone. Note the current version, shown on the watch
+   in *Settings > System > Information*.
+3. In the Pebble app turn on *Settings > Show debug options*.
+4. In *Devices*, tap your watch, then *Firmware Update Debug > Sideload FW*, and
+   choose the VibbleOS file.
+5. Keep the app open and the watch close until it restarts, then check the
+   version again.
+
+The Pebble app may offer an official update later. Accepting it would replace
+VibbleOS. Whether the app does offer it has not been checked.
+
+## Go back to the official firmware
+
+If the watch works, follow the same steps and choose the official file.
+
+## If the watch does not start
+
+1. **Restart:** hold *Back* for 15 seconds.
+2. **Recovery mode:** hold *Back*, *Up* and *Select* together until the QR code
+   screen appears.
+3. In the Pebble app, forget the watch in *Devices*, and remove it from the
+   phone's Bluetooth settings too.
+4. In *Devices*, tap *+*, pair the watch again and accept the update.
+
+These steps come from the official help pages on
+[recovery mode](https://help.repebble.com/en/articles/14489518-recovery-sos-mode)
+and
+[restarting and resetting](https://help.repebble.com/en/articles/15403048-restarting-resetting-your-watch).
+They have not been tried with VibbleOS. The package built above does not include
+the bootloader or the recovery firmware.

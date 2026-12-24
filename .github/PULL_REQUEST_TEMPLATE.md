@@ -11,7 +11,7 @@ No personal data, tokens, serial numbers or unredacted logs: this repository is 
 ## How to use it
 
 <!-- New features only: where it is, the steps, on or off by default.
-     It gets a UX review and goes into docs/vibbleos/features.md. -->
+     It gets a UX review and goes into docs/vibbleos/guide.md. -->
 
 ## Source
 

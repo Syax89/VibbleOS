@@ -16,6 +16,10 @@ It is an independent fork, not affiliated with or endorsed by Core Devices.
 
 - [What VibbleOS is](docs/vibbleos/index.md): goals, how changes land and how to read
   test status.
+- [Install on a Pebble Time 2](docs/vibbleos/install.md): also how to go back to
+  the official firmware.
+- [Using the new features](docs/vibbleos/guide.md): where each one is and how to
+  use it.
 - [Features added on top of PebbleOS](docs/vibbleos/features.md): what each one
   does, where it comes from and how far it has been tested.
 - [Changelog](CHANGELOG.md): what landed, in order.

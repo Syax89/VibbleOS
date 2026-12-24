@@ -25,7 +25,7 @@ repository, which VibbleOS never writes to.
 
 ## Test status
 
-Each entry in {doc}`features` carries one of these levels. Each level only
+Each entry in the [feature list](features.md) carries one of these levels. Each level only
 claims what it says.
 
 | Status | Meaning |
@@ -50,19 +50,23 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 
 ## Working on it
 
+- [Install on a Pebble Time 2](install.md), and how to go back.
+- [Using the new features](guide.md): where each one is and what it does.
 - `AGENTS.md`: the guide for AI agents (code map, commands, safety rules).
 - `CONTRIBUTING.md`: how to send a change.
-- {doc}`design/Standard`: the graphic and interaction standard for anything on
+- [Graphic and interaction standard](design/Standard.md): the graphic and interaction standard for anything on
   screen. It states the intended look and behavior; it does not say that the
   current code already does all of it.
-- {doc}`design/Review-notes`: verdict, remaining limits and Italian wording still
+- [Visual review notes](design/Review-notes.md): verdict, remaining limits and Italian wording still
   to add, from the visual review.
-- {doc}`../getting_started/index`: installing the tools. Where it says to clone
+- [Getting started](../getting_started/index.md): installing the tools. Where it says to clone
   the PebbleOS repository, clone VibbleOS instead.
 
 ```{toctree}
 :hidden:
 
+install.md
+guide.md
 features.md
 design/Standard.md
 design/Review-notes.md

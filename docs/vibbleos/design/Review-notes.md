@@ -1,7 +1,7 @@
 # Visual review notes
 
 What the VibbleOS visual and usability review found on the design corrections.
-The corrections themselves are listed in {doc}`../features`. All of it rests on
+The corrections themselves are listed in the [feature list](../features.md). All of it rests on
 emulator captures and tests: nothing was tried on a watch.
 
 ## Verdict (`74160ee5c`)
