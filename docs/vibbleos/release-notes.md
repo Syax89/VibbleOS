@@ -32,8 +32,8 @@ VibbleOS adds, among other things:
   locked. **It is not security:** there is no PIN, a restart unlocks, and calls
   and alarms still show.
 - **Shake to close**, off by default: two wrist shakes close a notification.
-- **Blood oxygen:** the last reading in the Health app. Measuring is off by
-  default.
+- **Blood oxygen:** the last reading on its own card in the Health app, listed
+  only while *SpO2* is on. Measuring is off by default.
 - **Screen:** dark mode from sunset to sunrise, bigger emoji at the largest text
   size, missing emoji, clearer texts and a new start-up logo.
 - **Notifications and calls:** a peek at the next notification, the full caller
@@ -133,8 +133,9 @@ l'orologio inutilizzabile: installalo solo se puoi farne a meno per un po'.
   non c'è un PIN, il riavvio sblocca, chiamate e sveglie compaiono.
 - **Scuoti per chiudere** (spento di serie, in *Impostazioni > Notifiche*): due
   scosse del polso chiudono la notifica. Da provare al polso.
-- **Ossigeno:** l'app Salute mostra l'ultima lettura. La misura è spenta di
-  serie e una lettura vera non è mai stata vista.
+- **Ossigeno:** l'app Salute mostra l'ultima lettura in una scheda propria. La
+  scheda c'è solo con *SpO2* acceso (*Impostazioni > Salute*, dopo *Monitora
+  salute*), spento di serie. Una lettura vera non è mai stata vista.
 - **Risparmio quadrante** (spento di serie): predisposizione per sviluppatori.
   Non si conosce un quadrante compatibile: oggi non cambia nulla e non è stato
   misurato alcun risparmio.

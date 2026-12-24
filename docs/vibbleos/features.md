@@ -204,7 +204,8 @@ number, Privacy Lock and Watchface Saver, up to `06ecbe858`, and the blood oxyge
 page and shake to close, up to `30cde3993`, passed on two separate branches.
 The two together with the final Italian texts, up to `eb94cd365` and including
 the developer shell fix, and the new blood oxygen page, up to `53d47f625`,
-passed too.
+passed too, and so did the blood oxygen card that replaced that page, at
+`075bb6af3`.
 
 ## Test log
 
@@ -254,6 +255,10 @@ PebbleOS.
   developer shell (three models) built for this commit; tests, 694 of 694,
   passed; the page states seen in Italian in the emulator, the percentage with a
   made-up value. Nothing tried on a watch.
+- Blood oxygen card instead of the page (`075bb6af3`): firmware, recovery
+  firmware and developer shell (three models) built for Pebble Time 2 and the
+  emulator; tests, 697 of 697, passed; the card without a reading and the order
+  of the cards seen in Italian in the emulator. Nothing tried on a watch.
 - First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
   Pebble Time 2 and reported to work without problems in a first use. Features
   were not checked one by one, so their status stays as listed. Calls, touch,
