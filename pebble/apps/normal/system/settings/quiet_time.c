@@ -585,7 +585,7 @@ static void prv_backlight_submenu_push(void) {
   };
 
   Window *window = settings_window_create_with_title(SettingsMenuItemQuietTime,
-                                                     pbl_i18n_noop("Backlight"), &data->callbacks);
+                                                     pbl_i18n_noop("Light While Silent"), &data->callbacks);
   app_window_stack_push(window, true /* animated */);
 }
 
@@ -628,7 +628,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = prv_get_dnd_notifications_subtitle(data);
       break;
     case QuietTimeItemBacklight:
-      title = pbl_i18n_get("Backlight", data);
+      title = pbl_i18n_get("Light While Silent", data);
       break;
 #ifdef CONFIG_SPEAKER
     case QuietTimeItemMuteSpeaker:

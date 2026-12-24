@@ -6,3 +6,6 @@
 #include <pebble/apps/system/settings/menu.h>
 
 const SettingsModuleMetadata *settings_activity_tracker_get_info(void);
+
+//! Push the background app picker, opened from System > Debug.
+void settings_activity_tracker_push(void);

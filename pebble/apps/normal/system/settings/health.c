@@ -76,16 +76,45 @@ static int prv_spo2_interval_to_index(HRMonitoringInterval interval) {
 }
 #endif
 
+// Sleep algorithm
+///////////////////
+
+// Indexed by ActivitySleepAlgorithm
+static const char *s_sleep_algorithm_labels[] = {
+  pbl_i18n_noop("Kraepelin"),
+  pbl_i18n_noop("van Hees"),
+};
+static_assert(PBL_ARRAY_SIZE(s_sleep_algorithm_labels) == ActivitySleepAlgorithmCount);
+
+static void prv_sleep_algorithm_menu_select(OptionMenu *option_menu, int selection, void *context) {
+  if (selection >= 0 && selection < ActivitySleepAlgorithmCount) {
+    activity_prefs_set_sleep_algorithm((ActivitySleepAlgorithm)selection);
+  }
+  app_window_stack_remove(&option_menu->window, true /* animated */);
+}
+
+static void prv_sleep_algorithm_menu_push(SettingsHealthData *data) {
+  const OptionMenuCallbacks callbacks = {
+    .select = prv_sleep_algorithm_menu_select,
+  };
+  const char *title = pbl_i18n_noop("Sleep Algorithm");
+  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
+                            activity_prefs_get_sleep_algorithm(), &callbacks,
+                            PBL_ARRAY_SIZE(s_sleep_algorithm_labels), true /* icons_enabled */,
+                            s_sleep_algorithm_labels, data);
+}
+
 enum SettingsHealthItem {
   SettingsHealthTrackingEnabled,
-  SettingsHealthUnitDistance,
-  SettingsHealthInsightsStyle,
 #ifdef CONFIG_SERVICE_HRM
   SettingsHealthHRMonitoringInterval,
   SettingsHealthHRActivityTracking,
   SettingsHealthSpO2Enabled,
   SettingsHealthSpO2MonitoringInterval,
 #endif
+  SettingsHealthUnitDistance,
+  SettingsHealthInsightsStyle,
+  SettingsHealthSleepAlgorithm,
   NumSettingsHealthItems
 };
 
@@ -164,32 +193,22 @@ static void prv_deinit_cb(SettingsCallbacks *context) {
   app_free(data);
 }
 
+static bool prv_tracking_is_off(void) {
+  return !activity_prefs_tracking_is_enabled();
+}
+
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,
                             uint16_t row, bool selected) {
   SettingsHealthData *data = (SettingsHealthData *)context;
 
   const char *title = nullptr;
   const char *subtitle = nullptr;
+  const bool tracking_off = prv_tracking_is_off();
 
   switch (row) {
     case SettingsHealthTrackingEnabled: {
       title = pbl_i18n_noop("Health Tracking");
       subtitle = activity_prefs_tracking_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
-      break;
-    }
-    case SettingsHealthUnitDistance: {
-      title = pbl_i18n_noop("Distance Unit");
-      UnitsDistance unit = shell_prefs_get_units_distance();
-      if (unit >= UnitsDistanceCount) {
-        subtitle = pbl_i18n_noop("Unknown");
-      } else {
-        subtitle = s_units_distance_labels[unit];
-      }
-      break;
-    }
-    case SettingsHealthInsightsStyle: {
-      title = pbl_i18n_noop("Insights Style");
-      subtitle = s_insights_style_labels[activity_prefs_get_insights_style()];
       break;
     }
 #ifdef CONFIG_SERVICE_HRM
@@ -219,14 +238,40 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
     }
 #endif
+    case SettingsHealthUnitDistance: {
+      title = pbl_i18n_noop("Distance Unit");
+      UnitsDistance unit = shell_prefs_get_units_distance();
+      if (unit >= UnitsDistanceCount) {
+        subtitle = pbl_i18n_noop("Unknown");
+      } else {
+        subtitle = s_units_distance_labels[unit];
+      }
+      break;
+    }
+    case SettingsHealthInsightsStyle: {
+      title = pbl_i18n_noop("Insights Style");
+      subtitle = s_insights_style_labels[activity_prefs_get_insights_style()];
+      break;
+    }
+    case SettingsHealthSleepAlgorithm: {
+      title = pbl_i18n_noop("Sleep Algorithm");
+      subtitle = s_sleep_algorithm_labels[activity_prefs_get_sleep_algorithm()];
+      break;
+    }
     default:
       pbl_panic();
+  }
+  if (tracking_off && row != SettingsHealthTrackingEnabled) {
+    subtitle = pbl_i18n_noop("Turn on Health Tracking to use these items");
   }
   menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
                        nullptr);
 }
 
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
+  if (row != SettingsHealthTrackingEnabled && prv_tracking_is_off()) {
+    return;
+  }
   switch (row) {
     case SettingsHealthTrackingEnabled: {
       bool new_value = !activity_prefs_tracking_is_enabled();
@@ -262,6 +307,9 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       prv_spo2_interval_menu_push((SettingsHealthData *)context);
       break;
 #endif
+    case SettingsHealthSleepAlgorithm:
+      prv_sleep_algorithm_menu_push((SettingsHealthData *)context);
+      break;
     default:
       pbl_panic();
   }
@@ -270,9 +318,6 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
 }
 
 static uint16_t prv_num_rows_cb(SettingsCallbacks *context) {
-  if (!activity_prefs_tracking_is_enabled()) {
-    return 1; // Only show the Health Tracking toggle
-  }
   return NumSettingsHealthItems;
 }
 

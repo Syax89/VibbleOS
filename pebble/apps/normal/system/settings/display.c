@@ -4,6 +4,8 @@
 #include "display.h"
 
 #include "content_size.h"
+#include "dark_mode_menu.h"
+#include "themes.h"
 #include "window.h"
 
 #include <stdio.h>
@@ -38,6 +40,7 @@ static void prv_backlight_submenu_push(void);
 
 typedef struct SettingsDisplayData {
   SettingsCallbacks callbacks;
+  DarkModeMenu dark_mode_menu;
   struct pbl_i18n_catalog_info packs[LANGUAGE_PACK_COUNT];
   uint8_t pack_slots[LANGUAGE_PACK_COUNT];
   uint8_t pack_count;
@@ -346,7 +349,8 @@ static void prv_timeout_menu_push(SettingsBacklightData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_timeout_menu_select,
   };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("TIMEOUT"), pbl_i18n_noop("Timeout"));
+  const char *title =
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT OFF TIMEOUT"), pbl_i18n_noop("Light Off Timeout"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_timeout_labels), true /* icons_enabled */,
                             s_timeout_labels, data);
@@ -433,7 +437,8 @@ static void prv_preset_menu_push(SettingsDisplayData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_preset_menu_select,
   };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("BACKLIGHT"), pbl_i18n_noop("Backlight"));
+  const char *title =
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT MODE"), pbl_i18n_noop("Light Mode"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_backlight_preset_labels), true /* icons_enabled */,
                             s_backlight_preset_labels, data);
@@ -624,7 +629,7 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       subtitle = s_intensity_labels[prv_intensity_get_selection_index()];
       break;
     case SettingsBacklightTimeout:
-      title = pbl_i18n_noop("Timeout");
+      title = pbl_i18n_noop("Light Off Timeout");
       subtitle = s_timeout_labels[prv_timeout_get_selection_index()];
       break;
     default:
@@ -712,7 +717,7 @@ static void prv_backlight_submenu_push(void) {
     .hide = prv_backlight_hide_cb,
   };
 
-  const char *title = pbl_i18n_noop("Backlight Settings");
+  const char *title = pbl_i18n_noop("Light & Wake");
   Window *window =
       settings_window_create_with_title(SettingsMenuItemDisplay, title, &data->callbacks);
   app_window_stack_push(window, true /* animated */);
@@ -727,13 +732,6 @@ enum SettingsDisplayItem {
   SettingsDisplayBacklight,
   SettingsDisplayBacklightSettings,
 #endif
-#ifdef CONFIG_TOUCH
-  SettingsDisplayTouchNav,
-  SettingsDisplayTouchNavMenus,
-#ifdef CONFIG_HAPTICS
-  SettingsDisplayTouchHaptics,
-#endif
-#endif
 #ifdef CONFIG_ORIENTATION_MANAGER
   SettingsDisplayOrientation,
 #endif
@@ -743,6 +741,9 @@ enum SettingsDisplayItem {
 #ifdef CONFIG_APP_SCALING
   SettingsDisplayLegacyAppMode,
 #endif
+  SettingsDisplayDarkMode,
+  SettingsDisplayDarkModeSchedule,
+  SettingsDisplayAccentColor,
   NumSettingsDisplayItems
 };
 
@@ -754,19 +755,12 @@ static bool prv_display_item_is_visible(uint16_t item) {
     return backlight_get_preset() == BacklightPreset_Advanced;
   }
 #endif
-#ifdef CONFIG_TOUCH
-  // The Touch Navigation row (native menu gestures) only has an effect while the master Touch
-  // switch is on.
-  if (item == SettingsDisplayTouchNavMenus) {
-    return touch_is_globally_enabled();
+  if (item == SettingsDisplayDarkModeSchedule) {
+    return shell_prefs_get_dark_mode() == DarkModeScheduled;
   }
-#ifdef CONFIG_HAPTICS
-  // Touch haptics answer the menu gestures, so they need touch navigation too.
-  if (item == SettingsDisplayTouchHaptics) {
-    return touch_is_globally_enabled() && touch_navigation_menu_is_enabled();
+  if (item == SettingsDisplayAccentColor) {
+    return PBL_IF_COLOR_ELSE(true, false);
   }
-#endif
-#endif
   return true;
 }
 
@@ -785,49 +779,44 @@ static uint16_t prv_display_item_from_row(uint16_t row) {
 }
 
 static void prv_display_select_click_cb(SettingsCallbacks *context, uint16_t row) {
+  SettingsDisplayData *data = (SettingsDisplayData *)context;
   switch (prv_display_item_from_row(row)) {
 #ifdef CONFIG_BACKLIGHT
     case SettingsDisplayBacklight:
-      prv_preset_menu_push((SettingsDisplayData *)context);
+      prv_preset_menu_push(data);
       break;
     case SettingsDisplayBacklightSettings:
       prv_backlight_submenu_push();
       break;
 #endif
-#ifdef CONFIG_TOUCH
-    case SettingsDisplayTouchNav:
-      // The master "Touch" row IS the global touch kill switch:
-      // off = sensor down, events dropped, nothing touch-driven anywhere.
-      touch_set_globally_enabled(!touch_is_globally_enabled());
-      break;
-    case SettingsDisplayTouchNavMenus:
-      touch_set_navigation_menu_enabled(!touch_navigation_menu_is_enabled());
-      break;
-#ifdef CONFIG_HAPTICS
-    case SettingsDisplayTouchHaptics:
-      touch_set_haptics_enabled(!touch_haptics_is_enabled());
-      break;
-#endif
-#endif
 #ifdef CONFIG_ORIENTATION_MANAGER
     case SettingsDisplayOrientation:
-      prv_display_orientation_menu_push((SettingsDisplayData *)context);
+      prv_display_orientation_menu_push(data);
       break;
 #endif
     case SettingsDisplayTextSize:
-      prv_text_size_menu_push((SettingsDisplayData *)context);
+      prv_text_size_menu_push(data);
       break;
     case SettingsDisplayLanguage:
-      prv_language_menu_push((SettingsDisplayData *)context);
+      prv_language_menu_push(data);
       break;
     case SettingsDisplayWatchfaceSaver:
       prv_watchface_saver_submenu_push();
       break;
 #ifdef CONFIG_APP_SCALING
     case SettingsDisplayLegacyAppMode:
-      prv_legacy_app_mode_menu_push((SettingsDisplayData *)context);
+      prv_legacy_app_mode_menu_push(data);
       break;
 #endif
+    case SettingsDisplayDarkMode:
+      dark_mode_menu_push(&data->dark_mode_menu);
+      break;
+    case SettingsDisplayDarkModeSchedule:
+      dark_mode_menu_schedule_push(&data->dark_mode_menu);
+      break;
+    case SettingsDisplayAccentColor:
+      settings_themes_color_menu_push();
+      break;
     default:
       pbl_panic();
   }
@@ -840,32 +829,17 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
   SettingsDisplayData *data = (SettingsDisplayData *)context;
   const char *title = nullptr;
   const char *subtitle = nullptr;
+  char time_buf[32];
   switch (prv_display_item_from_row(row)) {
 #ifdef CONFIG_BACKLIGHT
     case SettingsDisplayBacklight:
-      title = pbl_i18n_noop("Backlight");
+      title = pbl_i18n_noop("Light Mode");
       subtitle = backlight_is_enabled() ? s_backlight_preset_labels[backlight_get_preset()]
                                         : pbl_i18n_ctx_noop("DeviceState", "Off");
       break;
     case SettingsDisplayBacklightSettings:
-      title = pbl_i18n_noop("Backlight Settings");
+      title = pbl_i18n_noop("Light & Wake");
       break;
-#endif
-#ifdef CONFIG_TOUCH
-    case SettingsDisplayTouchNav:
-      title = pbl_i18n_noop("Touch");
-      subtitle = touch_is_globally_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
-      break;
-    case SettingsDisplayTouchNavMenus:
-      title = pbl_i18n_noop("Touch Navigation");
-      subtitle = touch_navigation_menu_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
-      break;
-#ifdef CONFIG_HAPTICS
-    case SettingsDisplayTouchHaptics:
-      title = pbl_i18n_noop("Touch Haptics");
-      subtitle = touch_haptics_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
-      break;
-#endif
 #endif
 #ifdef CONFIG_ORIENTATION_MANAGER
     case SettingsDisplayOrientation:
@@ -894,6 +868,19 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       subtitle = s_legacy_app_mode_labels[shell_prefs_get_legacy_app_render_mode()];
       break;
 #endif
+    case SettingsDisplayDarkMode:
+      title = pbl_i18n_noop("Dark Mode");
+      subtitle = dark_mode_menu_get_mode_label();
+      break;
+    case SettingsDisplayDarkModeSchedule:
+      title = pbl_i18n_noop("Schedule Time");
+      dark_mode_menu_format_schedule(time_buf, sizeof(time_buf));
+      subtitle = time_buf;
+      break;
+    case SettingsDisplayAccentColor:
+      title = pbl_i18n_noop("Accent Color");
+      subtitle = settings_themes_get_color_label();
+      break;
     default:
       pbl_panic();
   }
@@ -913,6 +900,7 @@ static uint16_t prv_display_num_rows_cb(SettingsCallbacks *context) {
 
 static void prv_display_deinit_cb(SettingsCallbacks *context) {
   SettingsDisplayData *data = (SettingsDisplayData *)context;
+  dark_mode_menu_deinit(&data->dark_mode_menu);
   pbl_i18n_free_all(data);
   app_free(data);
 }
@@ -927,6 +915,8 @@ static Window *prv_init(void) {
     .select_click = prv_display_select_click_cb,
     .num_rows = prv_display_num_rows_cb,
   };
+  dark_mode_menu_init(&data->dark_mode_menu, SettingsMenuItemDisplay,
+                      shell_prefs_get_theme_highlight_color);
 
   return settings_window_create(SettingsMenuItemDisplay, &data->callbacks);
 }

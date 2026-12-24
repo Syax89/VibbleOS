@@ -15,6 +15,7 @@
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/kino/reel.h>
 #include <pebble/ui/option_menu_window.h>
 #include <pebble/ui/ui.h>
@@ -248,6 +249,11 @@ static Window *prv_init(void) {
   pbl_wire_subscribe(&data->worker_launch_subscriber);
 
   return &data->option_menu.window;
+}
+
+void settings_activity_tracker_push(void) {
+  Window *window = prv_init();
+  app_window_stack_push(window, true /* animated */);
 }
 
 const SettingsModuleMetadata *settings_activity_tracker_get_info(void) {

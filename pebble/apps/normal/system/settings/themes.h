@@ -3,6 +3,8 @@
 
 #pragma once
 
-#include <pebble/apps/system/settings/menu.h>
+//! @return The label of the currently selected accent color.
+const char *settings_themes_get_color_label(void);
 
-const SettingsModuleMetadata *settings_themes_get_info(void);
+//! Push the accent color picker (shown inside Display).
+void settings_themes_color_menu_push(void);

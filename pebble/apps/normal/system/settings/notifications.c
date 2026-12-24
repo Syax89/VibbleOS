@@ -34,15 +34,15 @@ typedef struct {
 enum NotificationsItem {
   NotificationsItemFilter,
   NotificationsItemTextSize,
-  NotificationsItemWindowTimeout,
-  NotificationsItemShakeToDismiss,
 #if PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationsItemDesignStyle,
 #endif
+  NotificationsItemWindowTimeout,
   NotificationsItemVibeDelay,
-  NotificationsItemBacklight,
   NotificationsItemGroupBySender,
   NotificationsItemStatusBarStyle,
+  NotificationsItemShakeToDismiss,
+  NotificationsItemBacklight,
   NotificationsItem_Count,
 };
 
@@ -193,7 +193,7 @@ static void prv_window_timeout_menu_push(SettingsNotificationsData *data) {
     .select = prv_window_timeout_menu_select,
   };
   /// Status bar title for the Notification Window Timeout settings screen
-  const char *title = pbl_i18n_noop("Timeout");
+  const char *title = pbl_i18n_noop("Notification Duration");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_window_timeouts_labels), true /* icons_enabled */,
                             s_window_timeouts_labels, data);
@@ -360,7 +360,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
     case NotificationsItemWindowTimeout: {
       /// String within Settings->Notifications that describes the window timeout setting
-      title = pbl_i18n_noop("Timeout");
+      title = pbl_i18n_noop("Notification Duration");
       subtitle = s_window_timeouts_labels[prv_window_timeout_get_selection_index()];
       break;
     }
@@ -380,7 +380,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     }
     case NotificationsItemBacklight: {
       /// String within Settings->Notifications that describes backlight setting
-      title = pbl_i18n_noop("Backlight");
+      title = pbl_i18n_noop("Notification Light");
       subtitle = alerts_preferences_get_notification_backlight() ? pbl_i18n_noop("On")
                                                                  : pbl_i18n_noop("Off");
       break;

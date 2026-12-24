@@ -17,14 +17,16 @@ typedef enum {
   SettingsMenuItemVibrations,
 #endif
   SettingsMenuItemQuietTime,
-  SettingsMenuItemTimeline,
-  SettingsMenuItemQuickLaunch,
-  SettingsMenuItemDateTime,
+  SettingsMenuItemButtonsGestures,
   SettingsMenuItemDisplay,
   SettingsMenuItemHealth,
-  SettingsMenuItemThemes,
-  SettingsMenuItemActivity,
+  SettingsMenuItemTimeline,
+  SettingsMenuItemDateTime,
+  SettingsMenuItemBattery,
   SettingsMenuItemSystem,
+  //! Quick Launch is opened from Buttons & Gestures, but keeps its own
+  //! category so its window reloads and the setup app can push it.
+  SettingsMenuItemQuickLaunch,
   SettingsMenuItem_Count,
   SettingsMenuItem_Invalid
 } SettingsMenuItem;
@@ -74,6 +76,12 @@ typedef const SettingsModuleMetadata *(*SettingsModuleGetMetadata)(void);
 void settings_menu_mark_dirty(SettingsMenuItem category);
 void settings_menu_reload_data(SettingsMenuItem category);
 int16_t settings_menu_get_selected_row(SettingsMenuItem category);
+
+//! Number of entries in the top-level Settings list.
+uint16_t settings_menu_get_top_level_count(void);
+
+//! Top-level Settings list entry for \a row, in display order.
+SettingsMenuItem settings_menu_get_top_level_item(uint16_t row);
 
 const SettingsModuleMetadata *settings_menu_get_submodule_info(SettingsMenuItem category);
 void settings_menu_push(SettingsMenuItem category);

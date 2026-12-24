@@ -1768,7 +1768,7 @@ msgid "None"
 msgstr "Nessuno"
 
 msgid "Background App"
-msgstr "App attive"
+msgstr "App in secondo piano"
 
 msgid "<Untitled>"
 msgstr "<Senza nome>"
@@ -1888,7 +1888,7 @@ msgid "TIMEOUT"
 msgstr "SOSPENSIONE"
 
 msgid "Timeout"
-msgstr "Sospensione"
+msgstr "Durata notifica"
 
 msgid "Double Tap"
 msgstr "Doppio tocco"
@@ -1938,7 +1938,7 @@ msgid "BACKLIGHT"
 msgstr "RETROILLUMINAZIONE"
 
 msgid "Backlight"
-msgstr "Retroilluminazione"
+msgstr "Luce"
 
 msgid "Centered"
 msgstr "Centrato"
@@ -1978,19 +1978,19 @@ msgid "Max Intensity"
 msgstr "Intensità max"
 
 msgid "Backlight Settings"
-msgstr "Imp. retroilluminazione"
+msgstr "Luce e risveglio"
 
 msgid "Touch"
 msgstr "Tocco"
 
 msgid "Touch Navigation"
-msgstr "Navigazione touch"
+msgstr "Menu al tocco"
 
 msgid "Touch Haptics"
-msgstr "Feedback tattile"
+msgstr "Vibrazione al tocco"
 
 msgid "Legacy Apps"
-msgstr "App legacy"
+msgstr "Compatibilità app"
 
 msgid "Display"
 msgstr "Display"
@@ -2023,13 +2023,13 @@ msgid "Disabled"
 msgstr "Disabilitato"
 
 msgid "Insights Style"
-msgstr "Stile delle analisi"
+msgstr "Stile analisi"
 
 msgid "HR Monitoring"
-msgstr "Monitoraggio FC ❤"
+msgstr "Monitoraggio FC"
 
 msgid "SpO2 Monitoring"
-msgstr "Monitoraggio SpO2"
+msgstr "Ogni quanto"
 
 msgid "Health Tracking"
 msgstr "Monitora salute"
@@ -2038,7 +2038,7 @@ msgid "Distance Unit"
 msgstr "Unità distanza"
 
 msgid "HR During Activity"
-msgstr "FC ❤ durante attività"
+msgstr "FC in allenamento"
 
 msgid "SpO2"
 msgstr "SpO2"
@@ -2083,7 +2083,7 @@ msgid "Beginning"
 msgstr "Inizio"
 
 msgid "Vibe Timing"
-msgstr "Timing perfetto"
+msgstr "Quando vibra"
 
 msgctxt "StatusBar"
 msgid "Default"
@@ -2150,7 +2150,7 @@ msgid "Unassigned"
 msgstr "Non assegnato"
 
 msgid "Quick Launch"
-msgstr "Avvio rapido"
+msgstr "Azioni rapide"
 
 msgid ""
 "Open favorite apps quickly with a long button press from your watchface."
@@ -2166,10 +2166,10 @@ msgid "Change Schedule"
 msgstr "Modifica orario"
 
 msgid "On - Auto Dismiss"
-msgstr "On - Ignora automatico"
+msgstr "On - Si chiude da sola"
 
 msgid "On - Persistent"
-msgstr "On - Persistente"
+msgstr "On - Resta a schermo"
 
 msgid "Motion"
 msgstr "Movimento"
@@ -2187,7 +2187,7 @@ msgid "Mute Speaker"
 msgstr "Silenzia audio"
 
 msgid "Quiet Time"
-msgstr "Silenzioso"
+msgstr "Non disturbare"
 
 msgid "You're all set"
 msgstr "Terminato"
@@ -2208,7 +2208,7 @@ msgid "Certification"
 msgstr "Certificazioni"
 
 msgid "Stand-By Mode"
-msgstr "Standby"
+msgstr "Risparmio in sosta"
 
 msgid "Debugging"
 msgstr "Debug"
@@ -2268,7 +2268,7 @@ msgid "van Hees"
 msgstr "Algoritmo van Hees"
 
 msgid "Sleep Algorithm"
-msgstr "Algoritmo analisi sonno"
+msgstr "Algoritmo sonno"
 
 msgid "CoreDump now"
 msgstr "CoreDump ora"
@@ -2436,7 +2436,7 @@ msgid "On Disconnect"
 msgstr "Alla disconnessione"
 
 msgid "Sounds & Haptics"
-msgstr "Suoni e aptica"
+msgstr "Suoni e vibrazioni"
 
 msgid "Sounds"
 msgstr "Suoni"
@@ -3463,3 +3463,63 @@ msgstr "Tieni premuto sul quadrante per aprire %s"
 #. VibbleOS
 msgid "No action"
 msgstr "Nessuna"
+
+#. VibbleOS
+msgid "Buttons & Gestures"
+msgstr "Tasti e gesti"
+
+#. VibbleOS
+msgid "Battery"
+msgstr "Batteria"
+
+#. VibbleOS
+msgid "Notification Duration"
+msgstr "Durata notifica"
+
+#. VibbleOS
+msgid "Notification Light"
+msgstr "Luce notifica"
+
+#. VibbleOS
+msgid "Light While Silent"
+msgstr "Luce durante il silenzio"
+
+#. VibbleOS
+msgid "Light Mode"
+msgstr "Modalità luce"
+
+#. VibbleOS
+msgid "LIGHT MODE"
+msgstr "Modalità luce"
+
+#. VibbleOS
+msgid "Light & Wake"
+msgstr "Luce e risveglio"
+
+#. VibbleOS
+msgid "Light Off Timeout"
+msgstr "Spegnimento luce"
+
+#. VibbleOS
+msgid "LIGHT OFF TIMEOUT"
+msgstr "Spegnimento luce"
+
+#. VibbleOS
+msgid "Calls"
+msgstr "Chiamate"
+
+#. VibbleOS
+msgid "Set a combo first"
+msgstr "Prima imposta una combinazione"
+
+#. VibbleOS
+msgid "Touch off"
+msgstr "Tocco spento"
+
+#. VibbleOS
+msgid "Turn on Health Tracking to use these items"
+msgstr "Attiva Monitora salute per usare queste voci"
+
+#. VibbleOS
+msgid "Saves power when the watch is still. Move it to wake."
+msgstr "Risparmia batteria quando l'orologio è fermo. Muovilo per riattivarlo."

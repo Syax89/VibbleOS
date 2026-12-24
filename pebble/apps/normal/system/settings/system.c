@@ -3,6 +3,7 @@
 
 #include "system.h"
 
+#include "activity_tracker.h"
 #include "certifications.h"
 #include "factory_reset.h"
 #include "firmware_version.h"
@@ -32,16 +33,12 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/recognizer/swipe.h>
 #include <pebble/process_management/app_manager.h>
-#include <pebble/services/activity/activity.h>
-#include <pebble/services/battery/battery_charge_limit.h>
-#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/light.h>
 #include <pebble/services/mfg_info.h>
 #include <pebble/services/mfg_serials.h>
-#include <pebble/services/stationary.h>
 #include <pebble/services/time.h>
 #include <pebble/shell/normal/battery_ui.h>
 #include <pebble/shell/normal/button_lock.h>
@@ -71,6 +68,7 @@ enum {
   SystemInformationItemHardware,
   SystemInformationItemSerial,
   SystemInformationItemUptime,
+  SystemInformationItemCertification,
   SystemInformationItemLegal,
   SystemInformationItem_Count,
 };
@@ -81,23 +79,20 @@ enum {
 #ifdef CONFIG_ALS
   DebuggingItemALSThreshold,
 #endif
-#ifdef CONFIG_ACCEL_SENSITIVITY
-  DebuggingItemMotionSensitivity,
-#endif
 #ifdef CONFIG_SENSOR_ACCEL
   DebuggingItemAccelShakeLogInfo,
 #endif
 #ifdef CONFIG_HAPTICS
   DebuggingItemVibeLogInfo,
 #endif
-  DebuggingItemSleepAlgorithm,
   DebuggingItemCompactSettingsDbs,
 #if defined(CONFIG_SERVICE_HRM) && defined(CONFIG_DEMO_APP_HRM_TEST)
   DebuggingItemHrmTest,
 #endif
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-  DebuggingItemHandsfreeCalls,
+  DebuggingItemCalls,
 #endif
+  DebuggingItemBackgroundApp,
   DebuggingItem_Count,
 };
 
@@ -132,6 +127,10 @@ typedef struct SystemCertificationData {
   SystemCertificationMenuItem *menu_items;
   uint16_t menu_count;
 
+  Window window;
+  MenuLayer menu_layer;
+  StatusBarLayer window_status_layer;
+
   Window kcc_window;
   BitmapLayer bmp_layer;
   TextLayer title_text;
@@ -161,7 +160,7 @@ typedef struct SettingsSystemData {
   SystemInformationData information_data;
   SystemCertificationData certification_data;
 
-  // The following components are shared by information, and certification.
+  // Components used by the information and debug windows (not the certification window).
   Window window;
   MenuLayer menu_layer;
   StatusBarLayer status_layer;
@@ -176,12 +175,6 @@ typedef struct SettingsSystemData {
 
 typedef enum {
   SystemMenuItemInformation,
-  SystemMenuItemCertification,
-  SystemMenuItemStationaryToggle,
-#ifdef CONFIG_CHARGER
-  SystemMenuItemChargeLimit,
-#endif
-  SystemMenuItemButtonLock,
   SystemMenuItemDebugging,
   SystemMenuItemShutDown,
   SystemMenuItemFactoryReset,
@@ -190,367 +183,15 @@ typedef enum {
 
 static const char *s_item_titles[SystemMenuItem_Count] = {
   [SystemMenuItemInformation] = pbl_i18n_noop("Information"),
-  [SystemMenuItemCertification] = pbl_i18n_noop("Certification"),
-  [SystemMenuItemStationaryToggle] = pbl_i18n_noop("Stand-By Mode"),
-#ifdef CONFIG_CHARGER
-  [SystemMenuItemChargeLimit] = pbl_i18n_noop("Charge Limit"),
-#endif
-  [SystemMenuItemButtonLock] = pbl_i18n_noop("Button Lock"),
   [SystemMenuItemDebugging] = pbl_i18n_noop("Debugging"),
   [SystemMenuItemShutDown] = pbl_i18n_noop("Shut Down"),
   [SystemMenuItemFactoryReset] = pbl_i18n_noop("Factory Reset"),
 };
 
-// Charge Limit
-/////////////////////////////
-
-#ifdef CONFIG_CHARGER
-// The phone may set any level in range: the watch offers these
-static const uint8_t s_charge_limit_values[] = {CHARGE_LIMIT_PCT_OFF, 80, 90};
-
-static const char *s_charge_limit_labels[] = {
-  pbl_i18n_noop("Off"),
-  pbl_i18n_noop("80%"),
-  pbl_i18n_noop("90%"),
-};
-
-static int prv_charge_limit_get_selection_index(void) {
-  const uint8_t pct = shell_prefs_get_charge_limit_pct();
-  if (pct == CHARGE_LIMIT_PCT_OFF) {
-    return 0;
-  }
-  return (pct <= 85) ? 1 : 2;
-}
-
-static void prv_charge_limit_menu_select(OptionMenu *option_menu, int selection, void *context) {
-  shell_prefs_set_charge_limit_pct(s_charge_limit_values[selection]);
-  // Apply it now rather than at the next change of the battery
-  battery_state_force_update();
-  settings_menu_reload_data(SettingsMenuItemSystem);
-  settings_menu_mark_dirty(SettingsMenuItemSystem);
-  app_window_stack_remove(&option_menu->window, true /* animated */);
-}
-
-static void prv_charge_limit_menu_push(SettingsSystemData *data) {
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_charge_limit_menu_select,
-  };
-  const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("CHARGE LIMIT"), pbl_i18n_noop("Charge Limit"));
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
-                            prv_charge_limit_get_selection_index(), &callbacks,
-                            PBL_ARRAY_SIZE(s_charge_limit_labels), true /* icons_enabled */,
-                            s_charge_limit_labels, data);
-}
-#endif
-
-// Button Lock Settings
-/////////////////////////////
-
-typedef struct {
-  SettingsCallbacks callbacks;
-} SettingsButtonLockData;
-
-static const uint32_t BUTTON_LOCK_PRIVACY_NOTICE_TIMEOUT_MS = 3000;
-
-static const uint32_t s_button_lock_hold_values[] = {1000, 2000, 3000, 5000};
-
-static const char *s_button_lock_hold_labels[] = {
-  pbl_i18n_noop("1 Second"),
-  pbl_i18n_noop("2 Seconds"),
-  pbl_i18n_noop("3 Seconds"),
-  pbl_i18n_noop("5 Seconds"),
-};
-
-static const char *s_button_lock_combo_labels[] = {
-  [ButtonLockComboOff] = pbl_i18n_noop("Off"),
-  [ButtonLockComboBackDown] = pbl_i18n_noop("Back + Down"),
-  [ButtonLockComboUpSelect] = pbl_i18n_noop("Up + Center"),
-  [ButtonLockComboSelectDown] = pbl_i18n_noop("Center + Down"),
-};
-
-static const uint32_t s_button_lock_auto_values[] = {0, 10000, 30000, 60000, 300000};
-
-static const char *s_button_lock_auto_labels[] = {
-  pbl_i18n_noop("Off"),      pbl_i18n_noop("10 Seconds"), pbl_i18n_noop("30 Seconds"),
-  pbl_i18n_noop("1 Minute"), pbl_i18n_noop("5 Minutes"),
-};
-
-static const char *s_button_lock_scope_labels[] = {
-  [ButtonLockAutoScopeGeneralUse] = pbl_i18n_noop("General Use"),
-  [ButtonLockAutoScopeDuringActivity] = pbl_i18n_noop("During Activity"),
-  [ButtonLockAutoScopeBoth] = pbl_i18n_noop("Both"),
-};
-
-static int prv_button_lock_get_selection_index(void) {
-  const uint32_t hold_ms = shell_prefs_get_button_lock_hold_ms();
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_button_lock_hold_values); i++) {
-    if (s_button_lock_hold_values[i] == hold_ms) {
-      return i;
-    }
-  }
-  return 0;
-}
-
-static int prv_button_lock_auto_get_selection_index(void) {
-  const uint32_t auto_ms = shell_prefs_get_button_lock_auto_ms();
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_button_lock_auto_values); i++) {
-    if (s_button_lock_auto_values[i] == auto_ms) {
-      return i;
-    }
-  }
-  return 0;
-}
-
-//! Refresh the submenu: changing the lock combo or the auto-lock duration
-//! shows or hides the rows below them.
-static void prv_button_lock_settings_changed(void) {
-  settings_menu_reload_data(SettingsMenuItemSystem);
-  settings_menu_mark_dirty(SettingsMenuItemSystem);
-}
-
-static void prv_button_lock_hold_menu_select(OptionMenu *option_menu, int selection,
-                                             void *context) {
-  shell_prefs_set_button_lock_hold_ms(s_button_lock_hold_values[selection]);
-  prv_button_lock_settings_changed();
-  app_window_stack_remove(&option_menu->window, true /* animated */);
-}
-
-static void prv_button_lock_hold_menu_push(SettingsButtonLockData *data) {
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_button_lock_hold_menu_select,
-  };
-  const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("HOLD DURATION"), pbl_i18n_noop("Hold Duration"));
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
-                            prv_button_lock_get_selection_index(), &callbacks,
-                            PBL_ARRAY_SIZE(s_button_lock_hold_labels), true /* icons_enabled */,
-                            s_button_lock_hold_labels, data);
-}
-
-static void prv_button_lock_combo_menu_select(OptionMenu *option_menu, int selection,
-                                              void *context) {
-  shell_prefs_set_button_lock_combo((ButtonLockCombo)selection);
-  prv_button_lock_settings_changed();
-  app_window_stack_remove(&option_menu->window, true /* animated */);
-}
-
-static void prv_button_lock_combo_menu_push(SettingsButtonLockData *data) {
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_button_lock_combo_menu_select,
-  };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("LOCK COMBO"), pbl_i18n_noop("Lock Combo"));
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
-                            (int)shell_prefs_get_button_lock_combo(), &callbacks,
-                            PBL_ARRAY_SIZE(s_button_lock_combo_labels), true /* icons_enabled */,
-                            s_button_lock_combo_labels, data);
-}
-
-static void prv_button_lock_auto_menu_select(OptionMenu *option_menu, int selection,
-                                             void *context) {
-  shell_prefs_set_button_lock_auto_ms(s_button_lock_auto_values[selection]);
-  prv_button_lock_settings_changed();
-  app_window_stack_remove(&option_menu->window, true /* animated */);
-}
-
-//! Explain what the privacy lock does as soon as it is switched on.
-static void prv_button_lock_show_privacy_notice(void) {
-  SimpleDialog *simple_dialog = simple_dialog_create("PrivacyLock");
-  if (!simple_dialog) {
-    return;
-  }
-  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
-  dialog_set_text(dialog, pbl_i18n_get("Notifications hidden while locked\n"
-                                       "Auto-Lock makes it lock by itself",
-                                       dialog));
-  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
-  dialog_set_timeout(dialog, BUTTON_LOCK_PRIVACY_NOTICE_TIMEOUT_MS);
-  pbl_i18n_free_all(dialog);
-  simple_dialog_set_fit_text(simple_dialog);
-  app_simple_dialog_push(simple_dialog);
-}
-
-static void prv_button_lock_auto_menu_push(SettingsButtonLockData *data) {
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_button_lock_auto_menu_select,
-  };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("AUTO-LOCK"), pbl_i18n_noop("Auto-Lock"));
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
-                            prv_button_lock_auto_get_selection_index(), &callbacks,
-                            PBL_ARRAY_SIZE(s_button_lock_auto_labels), true /* icons_enabled */,
-                            s_button_lock_auto_labels, data);
-}
-
-static void prv_button_lock_scope_menu_select(OptionMenu *option_menu, int selection,
-                                              void *context) {
-  shell_prefs_set_button_lock_auto_scope((ButtonLockAutoScope)selection);
-  prv_button_lock_settings_changed();
-  app_window_stack_remove(&option_menu->window, true /* animated */);
-}
-
-static void prv_button_lock_scope_menu_push(SettingsButtonLockData *data) {
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_button_lock_scope_menu_select,
-  };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("APPLIES TO"), pbl_i18n_noop("Applies To"));
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
-                            (int)shell_prefs_get_button_lock_auto_scope(), &callbacks,
-                            PBL_ARRAY_SIZE(s_button_lock_scope_labels), true /* icons_enabled */,
-                            s_button_lock_scope_labels, data);
-}
-
-enum SettingsButtonLockItem {
-  SettingsButtonLockHoldDuration,
-  SettingsButtonLockCombo,
-  SettingsButtonLockPrivacy,
-  SettingsButtonLockAutoLock,
-  SettingsButtonLockScope,
-  SettingsButtonLockNotCharging,
-  NumSettingsButtonLockItems,
-};
-
-//! Auto-lock needs an unlock gesture, a Quick Launch one or the lock combo,
-//! since that is the only way to release the lock, and its details are
-//! pointless while auto-lock is off.
-static bool prv_button_lock_item_is_visible(uint16_t item) {
-  if ((item == SettingsButtonLockHoldDuration) || (item == SettingsButtonLockCombo)) {
-    return true;
-  }
-  if (!button_lock_has_unlock_gesture()) {
-    return false;
-  }
-  if (item == SettingsButtonLockPrivacy) {
-    return true;
-  }
-  if (item == SettingsButtonLockAutoLock) {
-    return true;
-  }
-  return shell_prefs_get_button_lock_auto_ms() != 0;
-}
-
-static uint16_t prv_button_lock_item_from_row(uint16_t row) {
-  uint16_t visible_row = 0;
-  for (uint16_t item = 0; item < NumSettingsButtonLockItems; item++) {
-    if (!prv_button_lock_item_is_visible(item)) {
-      continue;
-    }
-    if (visible_row == row) {
-      return item;
-    }
-    visible_row++;
-  }
-  pbl_panic();
-}
-
-static uint16_t prv_button_lock_num_rows_cb(SettingsCallbacks *context) {
-  uint16_t rows = 0;
-  for (uint16_t item = 0; item < NumSettingsButtonLockItems; item++) {
-    if (prv_button_lock_item_is_visible(item)) {
-      rows++;
-    }
-  }
-  return rows;
-}
-
-static void prv_button_lock_select_click_cb(SettingsCallbacks *context, uint16_t row) {
-  SettingsButtonLockData *data = (SettingsButtonLockData *)context;
-  switch (prv_button_lock_item_from_row(row)) {
-    case SettingsButtonLockHoldDuration:
-      prv_button_lock_hold_menu_push(data);
-      break;
-    case SettingsButtonLockCombo:
-      prv_button_lock_combo_menu_push(data);
-      break;
-    case SettingsButtonLockPrivacy: {
-      const bool enabled = !shell_prefs_get_button_lock_privacy();
-      shell_prefs_set_button_lock_privacy(enabled);
-      if (enabled) {
-        prv_button_lock_show_privacy_notice();
-      }
-      prv_button_lock_settings_changed();
-      break;
-    }
-    case SettingsButtonLockAutoLock:
-      prv_button_lock_auto_menu_push(data);
-      break;
-    case SettingsButtonLockScope:
-      prv_button_lock_scope_menu_push(data);
-      break;
-    case SettingsButtonLockNotCharging:
-      shell_prefs_set_button_lock_auto_not_charging(
-          !shell_prefs_get_button_lock_auto_not_charging());
-      prv_button_lock_settings_changed();
-      break;
-    default:
-      pbl_panic();
-  }
-}
-
-static void prv_button_lock_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
-                                        const Layer *cell_layer, uint16_t row, bool selected) {
-  SettingsButtonLockData *data = (SettingsButtonLockData *)context;
-  const char *title = nullptr;
-  const char *subtitle = nullptr;
-  switch (prv_button_lock_item_from_row(row)) {
-    case SettingsButtonLockHoldDuration:
-      title = pbl_i18n_noop("Hold Duration");
-      subtitle = s_button_lock_hold_labels[prv_button_lock_get_selection_index()];
-      break;
-    case SettingsButtonLockCombo:
-      title = pbl_i18n_noop("Lock Combo");
-      subtitle = s_button_lock_combo_labels[shell_prefs_get_button_lock_combo()];
-      break;
-    case SettingsButtonLockPrivacy:
-      title = pbl_i18n_noop("Privacy Lock");
-      subtitle = shell_prefs_get_button_lock_privacy() ? pbl_i18n_noop("On")
-                                                       : pbl_i18n_noop("Off");
-      break;
-    case SettingsButtonLockAutoLock:
-      title = pbl_i18n_noop("Auto-Lock");
-      // Surface the Quick Launch action's pause here, so the row never claims
-      // auto-lock is active when the user switched it off from the watchface.
-      subtitle = shell_prefs_get_button_lock_auto_paused()
-                     ? pbl_i18n_noop("Paused")
-                     : s_button_lock_auto_labels[prv_button_lock_auto_get_selection_index()];
-      break;
-    case SettingsButtonLockScope:
-      title = pbl_i18n_noop("Applies To");
-      subtitle = s_button_lock_scope_labels[shell_prefs_get_button_lock_auto_scope()];
-      break;
-    case SettingsButtonLockNotCharging:
-      title = pbl_i18n_noop("Not While Charging");
-      subtitle = shell_prefs_get_button_lock_auto_not_charging() ? pbl_i18n_noop("On")
-                                                                 : pbl_i18n_noop("Off");
-      break;
-    default:
-      pbl_panic();
-  }
-  menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
-                       nullptr);
-}
-
-static void prv_button_lock_deinit_cb(SettingsCallbacks *context) {
-  SettingsButtonLockData *data = (SettingsButtonLockData *)context;
-  pbl_i18n_free_all(data);
-  app_free(data);
-}
-
-static void prv_button_lock_submenu_push(void) {
-  SettingsButtonLockData *data = app_malloc_check(sizeof(*data));
-  *data = (SettingsButtonLockData){};
-
-  data->callbacks = (SettingsCallbacks){
-    .deinit = prv_button_lock_deinit_cb,
-    .draw_row = prv_button_lock_draw_row_cb,
-    .select_click = prv_button_lock_select_click_cb,
-    .num_rows = prv_button_lock_num_rows_cb,
-  };
-
-  const char *title = pbl_i18n_noop("Button Lock");
-  Window *window =
-      settings_window_create_with_title(SettingsMenuItemSystem, title, &data->callbacks);
-  app_window_stack_push(window, true /* animated */);
-}
+static void prv_certification_window_push(SettingsSystemData *data);
+static void prv_information_window_push(SettingsSystemData *data);
+static void prv_debugging_interstitial_trigger(SettingsSystemData *context);
+static void prv_shutdown_cb(void *data);
 
 // Common status bar component is used across all windows that need them.
 // This will init it and set the correct style to be used within the settings
@@ -598,6 +239,7 @@ static const char *s_information_titles[SystemInformationItem_Count] = {
   [SystemInformationItemHardware] = pbl_i18n_noop("Hardware"),
   [SystemInformationItemSerial] = pbl_i18n_noop("Serial"),
   [SystemInformationItemUptime] = pbl_i18n_noop("Uptime"),
+  [SystemInformationItemCertification] = pbl_i18n_noop("Certification"),
   [SystemInformationItemLegal] = pbl_i18n_noop("Legal")
 };
 
@@ -628,6 +270,14 @@ static uint16_t prv_information_get_num_rows_callback(MenuLayer *menu_layer, uin
   return SystemInformationItem_Count;
 }
 
+static void prv_information_select_callback(MenuLayer *menu_layer, MenuIndex *cell_index,
+                                            void *context) {
+  SettingsSystemData *data = (SettingsSystemData *)context;
+  if (cell_index->row == SystemInformationItemCertification) {
+    prv_certification_window_push(data);
+  }
+}
+
 static void prv_information_window_load(Window *window) {
   SettingsSystemData *data = (SettingsSystemData *)window_get_user_data(window);
 
@@ -647,6 +297,7 @@ static void prv_information_window_load(Window *window) {
                              .get_num_rows = prv_information_get_num_rows_callback,
                              .get_cell_height = settings_window_get_cell_height,
                              .draw_row = prv_information_draw_row_callback,
+                             .select_click = prv_information_select_callback,
                            });
   menu_layer_set_click_config_onto_window(menu_layer, &data->window);
   menu_layer_set_scroll_wrap_around(menu_layer, shell_prefs_get_menu_scroll_wrap_around_enable());
@@ -814,75 +465,6 @@ static void prv_als_threshold_menu_push(SettingsSystemData *data) {
 }
 #endif // CONFIG_ALS
 
-// Motion Sensitivity Settings (Asterix/Obelix only)
-/////////////////////////////
-#ifdef CONFIG_ACCEL_SENSITIVITY
-static const uint8_t s_motion_sensitivity_values[] = {10, 25, 40, 55, 70, 85, 100};
-
-static const char *s_motion_sensitivity_labels[] = {
-  pbl_i18n_noop("Very Low"), pbl_i18n_noop("Low"),         pbl_i18n_noop("Medium-Low"),
-  pbl_i18n_noop("Medium"),   pbl_i18n_noop("Medium-High"), pbl_i18n_noop("High"),
-  pbl_i18n_noop("Very High")
-};
-
-static int prv_motion_sensitivity_get_selection_index() {
-  const uint8_t sensitivity = shell_prefs_get_motion_sensitivity();
-
-  // Find closest match
-  for (int i = 0; i < (int)PBL_ARRAY_SIZE(s_motion_sensitivity_values); i++) {
-    if (sensitivity <= s_motion_sensitivity_values[i]) {
-      return i;
-    }
-  }
-  return PBL_ARRAY_SIZE(s_motion_sensitivity_values) - 1;
-}
-
-static void prv_motion_sensitivity_menu_select(OptionMenu *option_menu, int selection,
-                                               void *context) {
-  shell_prefs_set_motion_sensitivity(s_motion_sensitivity_values[selection]);
-  app_window_stack_remove(&option_menu->window, true /* animated */);
-}
-
-static void prv_motion_sensitivity_menu_push(SettingsSystemData *data) {
-  int index = prv_motion_sensitivity_get_selection_index();
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_motion_sensitivity_menu_select,
-  };
-  const char *title = pbl_i18n_noop("Motion Sensitivity");
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
-                            PBL_ARRAY_SIZE(s_motion_sensitivity_labels), true /* icons_enabled */,
-                            s_motion_sensitivity_labels, data);
-}
-#endif
-
-// Sleep algorithm
-///////////////////
-
-// Indexed by ActivitySleepAlgorithm
-static const char *s_sleep_algorithm_labels[] = {
-  pbl_i18n_noop("Kraepelin"),
-  pbl_i18n_noop("van Hees"),
-};
-static_assert(PBL_ARRAY_SIZE(s_sleep_algorithm_labels) == ActivitySleepAlgorithmCount);
-
-static void prv_sleep_algorithm_menu_select(OptionMenu *option_menu, int selection, void *context) {
-  if (selection >= 0 && selection < ActivitySleepAlgorithmCount) {
-    activity_prefs_set_sleep_algorithm((ActivitySleepAlgorithm)selection);
-  }
-  app_window_stack_remove(&option_menu->window, true /* animated */);
-}
-
-static void prv_sleep_algorithm_menu_push(SettingsSystemData *data) {
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_sleep_algorithm_menu_select,
-  };
-  const char *title = pbl_i18n_noop("Sleep Algorithm");
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
-                            activity_prefs_get_sleep_algorithm(), &callbacks,
-                            PBL_ARRAY_SIZE(s_sleep_algorithm_labels), true /* icons_enabled */,
-                            s_sleep_algorithm_labels, data);
-}
-
 // Compact growable settings DBs
 ////////////////////////////////
 
@@ -903,24 +485,71 @@ static const char *s_debugging_titles[DebuggingItem_Count] = {
 #ifdef CONFIG_ALS
   [DebuggingItemALSThreshold] = pbl_i18n_noop("ALS Threshold"),
 #endif
-#ifdef CONFIG_ACCEL_SENSITIVITY
-  [DebuggingItemMotionSensitivity] = pbl_i18n_noop("Motion Sensitivity"),
-#endif
 #ifdef CONFIG_SENSOR_ACCEL
   [DebuggingItemAccelShakeLogInfo] = pbl_i18n_noop("Shake Log Info"),
 #endif
 #ifdef CONFIG_HAPTICS
   [DebuggingItemVibeLogInfo] = pbl_i18n_noop("Vibe Log Info"),
 #endif
-  [DebuggingItemSleepAlgorithm] = pbl_i18n_noop("Sleep Algorithm"),
   [DebuggingItemCompactSettingsDbs] = pbl_i18n_noop("Compact Settings DBs"),
 #if defined(CONFIG_SERVICE_HRM) && defined(CONFIG_DEMO_APP_HRM_TEST)
   [DebuggingItemHrmTest] = pbl_i18n_noop("HRM Test"),
 #endif
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-  [DebuggingItemHandsfreeCalls] = pbl_i18n_noop("Hands-free Calls"),
+  [DebuggingItemCalls] = pbl_i18n_noop("Calls"),
 #endif
+  [DebuggingItemBackgroundApp] = pbl_i18n_noop("Background App"),
 };
+
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+// Calls submenu (reached from Debug)
+////////////////////////////////////
+
+typedef struct {
+  SettingsCallbacks callbacks;
+} SettingsCallsData;
+
+static void prv_calls_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
+                                  const Layer *cell_layer, uint16_t row, bool selected) {
+  SettingsCallsData *data = (SettingsCallsData *)context;
+  PBL_ASSERTN(row == 0);
+  const char *title = pbl_i18n_noop("Hands-free Calls");
+  const char *subtitle =
+      bt_handsfree_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+  menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
+                       nullptr);
+}
+
+static void prv_calls_select_click_cb(SettingsCallbacks *context, uint16_t row) {
+  PBL_ASSERTN(row == 0);
+  bt_handsfree_set_enabled(!bt_handsfree_is_enabled());
+  settings_menu_reload_data(SettingsMenuItemSystem);
+  settings_menu_mark_dirty(SettingsMenuItemSystem);
+}
+
+static uint16_t prv_calls_num_rows_cb(SettingsCallbacks *context) {
+  return 1;
+}
+
+static void prv_calls_deinit_cb(SettingsCallbacks *context) {
+  pbl_i18n_free_all(context);
+  app_free(context);
+}
+
+static void prv_handsfree_calls_submenu_push(void) {
+  SettingsCallsData *data = app_malloc_check(sizeof(*data));
+  *data = (SettingsCallsData){};
+  data->callbacks = (SettingsCallbacks){
+    .deinit = prv_calls_deinit_cb,
+    .draw_row = prv_calls_draw_row_cb,
+    .select_click = prv_calls_select_click_cb,
+    .num_rows = prv_calls_num_rows_cb,
+  };
+  Window *window = settings_window_create_with_title(
+      SettingsMenuItemSystem, pbl_i18n_noop("Calls"), &data->callbacks);
+  app_window_stack_push(window, true /* animated */);
+}
+#endif
 
 static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_layer,
                                             MenuIndex *cell_index, void *context) {
@@ -953,12 +582,6 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
     subtitle_text = data->als_threshold_buffer;
   }
 #endif
-#ifdef CONFIG_ACCEL_SENSITIVITY
-  else if (cell_index->row == DebuggingItemMotionSensitivity) {
-    subtitle_text = pbl_i18n_get(
-        s_motion_sensitivity_labels[prv_motion_sensitivity_get_selection_index()], data);
-  }
-#endif
 #ifdef CONFIG_SENSOR_ACCEL
   else if (cell_index->row == DebuggingItemAccelShakeLogInfo) {
     subtitle_text = shell_prefs_get_accel_shake_log_info_enabled() ? pbl_i18n_get("Enabled", data)
@@ -971,16 +594,7 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
                                                             : pbl_i18n_get("Disabled", data);
   }
 #endif
-  else if (cell_index->row == DebuggingItemSleepAlgorithm) {
-    subtitle_text =
-        pbl_i18n_get(s_sleep_algorithm_labels[activity_prefs_get_sleep_algorithm()], data);
-  }
-#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-  else if (cell_index->row == DebuggingItemHandsfreeCalls) {
-    subtitle_text =
-        bt_handsfree_is_enabled() ? pbl_i18n_get("Enabled", data) : pbl_i18n_get("Disabled", data);
-  }
-#endif
+
   menu_cell_basic_draw(ctx, cell_layer, title, subtitle_text, nullptr);
 }
 
@@ -1005,11 +619,6 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
       prv_als_threshold_menu_push(data);
       break;
 #endif
-#ifdef CONFIG_ACCEL_SENSITIVITY
-    case DebuggingItemMotionSensitivity:
-      prv_motion_sensitivity_menu_push(data);
-      break;
-#endif
 #ifdef CONFIG_SENSOR_ACCEL
     case DebuggingItemAccelShakeLogInfo:
       shell_prefs_set_accel_shake_log_info_enabled(!shell_prefs_get_accel_shake_log_info_enabled());
@@ -1020,9 +629,6 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
       shell_prefs_set_vibe_log_info_enabled(!shell_prefs_get_vibe_log_info_enabled());
       break;
 #endif
-    case DebuggingItemSleepAlgorithm:
-      prv_sleep_algorithm_menu_push(data);
-      break;
     case DebuggingItemCompactSettingsDbs:
       prv_compact_settings_dbs();
       break;
@@ -1035,10 +641,13 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
       break;
 #endif
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
-    case DebuggingItemHandsfreeCalls:
-      bt_handsfree_set_enabled(!bt_handsfree_is_enabled());
+    case DebuggingItemCalls:
+      prv_handsfree_calls_submenu_push();
       break;
 #endif
+    case DebuggingItemBackgroundApp:
+      settings_activity_tracker_push();
+      break;
     default:
       pbl_panic();
   }
@@ -1373,7 +982,7 @@ static void prv_certification_draw_row_callback(GContext *ctx, const Layer *cell
   PBL_ASSERTN(cell_index->section == 0);
 
   SystemCertificationData *cd = &data->certification_data;
-  const bool is_selected = menu_layer_is_index_selected(&data->menu_layer, cell_index);
+  const bool is_selected = menu_layer_is_index_selected(&cd->menu_layer, cell_index);
   SystemCertificationMenuItem *const item = &cd->menu_items[cell_index->row];
   item->draw_cell_fn(ctx, cell_layer, cd, is_selected, item->arg1, item->arg2);
 }
@@ -1397,11 +1006,10 @@ static void prv_certification_select_callback(MenuLayer *menu_layer, MenuIndex *
 
 static void prv_certification_window_load(Window *window) {
   SettingsSystemData *data = (SettingsSystemData *)window_get_user_data(window);
-
-  prv_init_status_bar(&data->status_layer, &data->window, pbl_i18n_get("Certification", data));
-
   SystemCertificationData *cd = &data->certification_data;
-  *cd = (SystemCertificationData){};
+
+  prv_init_status_bar(&cd->window_status_layer, &cd->window,
+                      pbl_i18n_get("Certification", data));
 
   // Load up the assets
   gbitmap_init_with_resource(&cd->fcc_mark, RESOURCE_ID_SYSTEM_FCC_MARK);
@@ -1560,8 +1168,8 @@ static void prv_certification_window_load(Window *window) {
   }
 
   // Create the menu
-  MenuLayer *menu_layer = &data->menu_layer;
-  GRect bounds = data->window.layer.bounds;
+  MenuLayer *menu_layer = &cd->menu_layer;
+  GRect bounds = cd->window.layer.bounds;
   // Round: full height so rows reach the bottom edge, under the status bar at the top
   const GEdgeInsets menu_layer_insets = (GEdgeInsets){
     .top = PBL_IF_RECT_ELSE(STATUS_BAR_LAYER_HEIGHT, 0),
@@ -1575,7 +1183,7 @@ static void prv_certification_window_load(Window *window) {
                              .draw_row = prv_certification_draw_row_callback,
                              .select_click = prv_certification_select_callback,
                            });
-  menu_layer_set_click_config_onto_window(menu_layer, &data->window);
+  menu_layer_set_click_config_onto_window(menu_layer, &cd->window);
   menu_layer_set_scroll_wrap_around(menu_layer, shell_prefs_get_menu_scroll_wrap_around_enable());
   menu_layer_set_scroll_vibe_on_wrap(
       menu_layer, shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnWrapAround);
@@ -1583,38 +1191,44 @@ static void prv_certification_window_load(Window *window) {
       menu_layer, shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnLocked);
 
   layer_insert_below_sibling(menu_layer_get_layer(menu_layer),
-                             status_bar_layer_get_layer(&data->status_layer));
+                             status_bar_layer_get_layer(&cd->window_status_layer));
 }
 
 static void prv_certification_window_unload(Window *window) {
   SettingsSystemData *data = (SettingsSystemData *)window_get_user_data(window);
+  SystemCertificationData *cd = &data->certification_data;
 
-  menu_layer_deinit(&data->menu_layer);
+  menu_layer_deinit(&cd->menu_layer);
 
-  gbitmap_deinit(&data->certification_data.fcc_mark);
-  gbitmap_deinit(&data->certification_data.kcc_mark);
-  gbitmap_deinit(&data->certification_data.ce_mark);
-  gbitmap_deinit(&data->certification_data.weee_mark);
-  gbitmap_deinit(&data->certification_data.ukca_mark);
-  gbitmap_deinit(&data->certification_data.r_mark);
-  gbitmap_deinit(&data->certification_data.t_mark);
-  gbitmap_deinit(&data->certification_data.aus_rcm_mark);
-  gbitmap_deinit(&data->certification_data.nom_nyce_mark);
+  gbitmap_deinit(&cd->fcc_mark);
+  gbitmap_deinit(&cd->kcc_mark);
+  gbitmap_deinit(&cd->ce_mark);
+  gbitmap_deinit(&cd->weee_mark);
+  gbitmap_deinit(&cd->ukca_mark);
+  gbitmap_deinit(&cd->r_mark);
+  gbitmap_deinit(&cd->t_mark);
+  gbitmap_deinit(&cd->aus_rcm_mark);
+  gbitmap_deinit(&cd->nom_nyce_mark);
 
-  app_free(data->certification_data.regulatory_marks);
-  app_free(data->certification_data.menu_items);
+  app_free(cd->regulatory_marks);
+  cd->regulatory_marks = nullptr;
+  app_free(cd->menu_items);
+  cd->menu_items = nullptr;
+  cd->menu_count = 0;
 
-  prv_deinit_status_bar(&data->status_layer);
+  prv_deinit_status_bar(&cd->window_status_layer);
 }
 
 static void prv_certification_window_push(SettingsSystemData *data) {
-  window_init(&data->window, WINDOW_NAME("System Certification"));
-  window_set_user_data(&data->window, data);
-  window_set_window_handlers(&data->window, &(WindowHandlers){
+  SystemCertificationData *cd = &data->certification_data;
+  *cd = (SystemCertificationData){};
+  window_init(&cd->window, WINDOW_NAME("System Certification"));
+  window_set_user_data(&cd->window, data);
+  window_set_window_handlers(&cd->window, &(WindowHandlers){
                                               .load = prv_certification_window_load,
                                               .unload = prv_certification_window_unload,
                                             });
-  app_window_stack_push(&data->window, true);
+  app_window_stack_push(&cd->window, true);
 }
 
 static void prv_kcc_window_load(Window *window) {
@@ -1751,42 +1365,8 @@ static void prv_deinit_cb(SettingsCallbacks *context) {
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,
                             uint16_t row, bool selected) {
   SettingsSystemData *data = (SettingsSystemData *)context;
-  const char *subtitle = nullptr;
-#ifdef CONFIG_CHARGER
-  char charge_limit[8];
-#endif
   PBL_ASSERTN(row < SystemMenuItem_Count);
-  switch (row) {
-#ifdef CONFIG_CHARGER
-    case SystemMenuItemChargeLimit: {
-      const uint8_t pct = shell_prefs_get_charge_limit_pct();
-      if (pct == CHARGE_LIMIT_PCT_OFF) {
-        subtitle = pbl_i18n_get("Off", data);
-      } else {
-        snprintf(charge_limit, sizeof(charge_limit), "%u%%", (unsigned int)pct);
-        subtitle = charge_limit;
-      }
-      break;
-    }
-#endif
-    case SystemMenuItemStationaryToggle:
-      subtitle = stationary_get_enabled() ? pbl_i18n_get("On", data) : pbl_i18n_get("Off", data);
-      break;
-    case SystemMenuItemButtonLock:
-      subtitle =
-          pbl_i18n_get(s_button_lock_hold_labels[prv_button_lock_get_selection_index()], data);
-      break;
-    case SystemMenuItemShutDown:
-    case SystemMenuItemInformation:
-    case SystemMenuItemCertification:
-    case SystemMenuItemDebugging:
-    case SystemMenuItemFactoryReset:
-    case SystemMenuItem_Count:
-      break;
-    default:
-      pbl_panic();
-  }
-  menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(s_item_titles[row], data), subtitle, nullptr);
+  menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(s_item_titles[row], data), nullptr, nullptr);
 }
 
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
@@ -1795,20 +1375,6 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   switch (row) {
     case SystemMenuItemInformation:
       prv_information_window_push(data);
-      break;
-    case SystemMenuItemCertification:
-      prv_certification_window_push(data);
-      break;
-    case SystemMenuItemStationaryToggle:
-      stationary_set_enabled(!stationary_get_enabled());
-      break;
-#ifdef CONFIG_CHARGER
-    case SystemMenuItemChargeLimit:
-      prv_charge_limit_menu_push(data);
-      break;
-#endif
-    case SystemMenuItemButtonLock:
-      prv_button_lock_submenu_push();
       break;
     case SystemMenuItemShutDown:
       main_work_call(prv_shutdown_cb, 0);

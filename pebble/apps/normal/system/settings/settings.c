@@ -34,13 +34,13 @@ static const uint32_t SETTINGS_MENU_ICON_RESOURCES[SettingsMenuItem_Count] = {
   [SettingsMenuItemVibrations] = RESOURCE_ID_SETTINGS_MENU_ICON_VIBRATIONS,
 #endif
   [SettingsMenuItemQuietTime] = RESOURCE_ID_SETTINGS_MENU_ICON_QUIET_TIME,
+  [SettingsMenuItemButtonsGestures] = RESOURCE_ID_SETTINGS_MENU_ICON_QUICK_LAUNCH,
   [SettingsMenuItemTimeline] = RESOURCE_ID_SETTINGS_MENU_ICON_TIMELINE,
   [SettingsMenuItemQuickLaunch] = RESOURCE_ID_SETTINGS_MENU_ICON_QUICK_LAUNCH,
   [SettingsMenuItemDateTime] = RESOURCE_ID_SETTINGS_MENU_ICON_DATE_TIME,
   [SettingsMenuItemDisplay] = RESOURCE_ID_SETTINGS_MENU_ICON_DISPLAY,
   [SettingsMenuItemHealth] = RESOURCE_ID_SETTINGS_MENU_ICON_HEALTH,
-  [SettingsMenuItemThemes] = RESOURCE_ID_SETTINGS_MENU_ICON_THEMES,
-  [SettingsMenuItemActivity] = RESOURCE_ID_SETTINGS_MENU_ICON_BACKGROUND_APP,
+  [SettingsMenuItemBattery] = RESOURCE_ID_SETTINGS_MENU_ICON_BACKGROUND_APP,
   [SettingsMenuItemSystem] = RESOURCE_ID_SETTINGS_MENU_ICON_SYSTEM,
 };
 #endif
@@ -66,16 +66,17 @@ static void prv_pref_change_handler(void *key, void *context) {
 
 static uint16_t prv_get_num_rows_callback(MenuLayer *menu_layer, uint16_t section_index,
                                           void *context) {
-  return SettingsMenuItem_Count;
+  return settings_menu_get_top_level_count();
 }
 
 static void prv_draw_row_callback(GContext *ctx, const Layer *cell_layer, MenuIndex *cell_index,
                                   void *context) {
   SettingsAppData *data = context;
 
-  PBL_ASSERTN(cell_index->row < SettingsMenuItem_Count);
+  PBL_ASSERTN(cell_index->row < settings_menu_get_top_level_count());
+  const SettingsMenuItem category = settings_menu_get_top_level_item(cell_index->row);
 
-  const char *category_title = settings_menu_get_submodule_info(cell_index->row)->name;
+  const char *category_title = settings_menu_get_submodule_info(category)->name;
   const char *title = pbl_i18n_get(category_title, data);
   GColor highlight_bg = shell_prefs_get_theme_highlight_color();
   menu_layer_set_highlight_colors(&(data->menu_layer), highlight_bg,
@@ -89,7 +90,7 @@ static void prv_draw_row_callback(GContext *ctx, const Layer *cell_layer, MenuIn
       &(data->menu_layer), shell_prefs_get_menu_scroll_vibe_behavior() == MenuScrollVibeOnLocked);
 
 #ifdef CONFIG_SETTINGS_ICONS
-  GBitmap *icon = data->icons[cell_index->row];
+  GBitmap *icon = data->icons[category];
 #else
   GBitmap *icon = nullptr;
 #endif
@@ -97,13 +98,13 @@ static void prv_draw_row_callback(GContext *ctx, const Layer *cell_layer, MenuIn
 }
 
 static void prv_select_callback(MenuLayer *menu_layer, MenuIndex *cell_index, void *context) {
-  settings_menu_push(cell_index->row);
+  settings_menu_push(settings_menu_get_top_level_item(cell_index->row));
 }
 
 static int16_t prv_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *cell_index,
                                             void *context) {
 #if PBL_ROUND
-  PBL_ASSERTN(cell_index->row < SettingsMenuItem_Count);
+  PBL_ASSERTN(cell_index->row < settings_menu_get_top_level_count());
 
   const int16_t focused_cell_height = MENU_CELL_ROUND_FOCUSED_SHORT_CELL_HEIGHT;
   const int16_t unfocused_cell_height =
