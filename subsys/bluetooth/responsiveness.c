@@ -27,6 +27,10 @@ PBL_LOG_MODULE_DECLARE(bt, CONFIG_BT_LOG_LEVEL);
 #define REQUEST_TIMEOUT_S 5
 #define MAX_ATTEMPTS      3
 
+/* After the attempts above, one more round is asked for this often, so that a central that
+ * refused or changed the parameters is not left fast for the rest of the connection. */
+#define GIVE_UP_RETRY_S 300
+
 /* A request that collides with a procedure of the central is not an attempt. */
 #define COLLISION_RETRY_S 2
 #define MAX_COLLISIONS    10
@@ -65,7 +69,7 @@ struct conn {
   uint16_t handle;
   uint64_t connected_at;
   enum pbl_bt_response_time_state state;
-  /* When the parameters are next asked for, NEVER once granted or given up. */
+  /* When the parameters are next asked for, NEVER once granted. */
   uint64_t negotiate_at;
   /* A request is with the central. */
   bool pending;
@@ -141,8 +145,9 @@ static void prv_negotiate(struct conn *conn, uint64_t now) {
   }
 
   if (conn->attempts >= MAX_ATTEMPTS) {
-    PBL_LOG_ERR("Response time %d not granted, giving up", conn->state);
-    conn->negotiate_at = NEVER;
+    PBL_LOG_DBG("Response time %d not granted, asking again later", conn->state);
+    conn->attempts = 0;
+    conn->negotiate_at = prv_secs_from(now, GIVE_UP_RETRY_S);
     return;
   }
 

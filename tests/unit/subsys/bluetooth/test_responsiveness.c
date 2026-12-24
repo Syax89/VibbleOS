@@ -181,7 +181,7 @@ PBL_TEST(responsiveness, period_of_zero_ends_at_once) {
   pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
 }
 
-PBL_TEST(responsiveness, gives_up_after_three_requests) {
+PBL_TEST(responsiveness, asks_again_after_giving_up) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN,
@@ -189,10 +189,20 @@ PBL_TEST(responsiveness, gives_up_after_three_requests) {
   prv_spend_seconds(60);
   pbl_test_assert_eq(s_num_requests, 3);
 
+  /* After three attempts it waits, rather than asking again at once. */
+  prv_spend_seconds(200);
+  pbl_test_assert_eq(s_num_requests, 3);
+
+  /* Then the central gets another round, rather than the link staying fast for good. */
+  prv_spend_seconds(100);
+  pbl_test_assert(s_num_requests > 3);
+
   /* Asking for something else starts over. */
+  const int before = s_num_requests;
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MAX, 0);
-  prv_spend_seconds(3);
-  pbl_test_assert_eq(s_num_requests, 4);
+  prv_spend_seconds(6);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
+  pbl_test_assert(s_num_requests > before);
 }
 
 PBL_TEST(responsiveness, collisions_are_not_attempts) {
