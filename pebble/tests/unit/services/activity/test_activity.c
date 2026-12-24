@@ -1150,6 +1150,32 @@ PBL_TEST(activity, init_history) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Test that the periodic settings save skips unchanged metrics and writes changed ones
+PBL_TEST(activity, settings_update_skips_unchanged_metrics) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  // Feed one minute so that the initial settings update stores all current metrics.
+  prv_feed_canned_accel_data(PBL_SEC_PER_MIN, 100, ActivitySleepStateAwake);
+  ActivityState *state = activity_private_state();
+  pbl_test_assert(!state->need_activities_saved);
+
+  // Run another settings update without changing any metric: it must not write to flash.
+  const uint32_t writes_after_initial_update = fake_flash_write_count();
+  state->update_settings_counter = 1;
+  pbl_test_assert(activity_test_run_minute_callback());
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert_eq(fake_flash_write_count(), writes_after_initial_update);
+
+  // A changed metric must still be written.
+  activity_metrics_prv_set_metric(ActivityMetricStepCount, PBL_THURSDAY, 1234);
+  state->update_settings_counter = 1;
+  pbl_test_assert(activity_test_run_minute_callback());
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(fake_flash_write_count() > writes_after_initial_update);
+}
+
+// ---------------------------------------------------------------------------------------
 // Test that we correctly initialize the setting upon startup based on the stored settings file
 PBL_TEST(activity, settings) {
   // Should start out with defaults

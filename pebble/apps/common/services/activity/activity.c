@@ -692,13 +692,24 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
 
         if (m_info.has_history) {
           ActivitySettingsValueHistory history;
-          pbl_settings_get(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
-                           sizeof(history));
+          const int get_ret =
+              pbl_settings_get(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
+                               sizeof(history));
+          if ((get_ret == 0) && (history.values[0] == *m_info.value_p)) {
+            // Today's value is already stored and the other history entries are kept as read.
+            continue;
+          }
           history.values[0] = *m_info.value_p;
           pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
                            sizeof(history));
         } else {
           if (m_info.settings_key != ActivitySettingsKeyInvalid) {
+            ActivityScalarStore stored;
+            if ((pbl_settings_get(file, &m_info.settings_key, sizeof(m_info.settings_key), &stored,
+                                  sizeof(stored)) == 0) &&
+                (stored == *m_info.value_p)) {
+              continue;
+            }
             pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key),
                              m_info.value_p, sizeof(*m_info.value_p));
           }
