@@ -17,7 +17,7 @@
 #include <pebble/applib/platform.h>
 #include <pebble/graphics/draw/gpath.h>
 #include <pebble/graphics/fonts/codepoint.h>
-#include <pebble/graphics/fonts/fonts.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
