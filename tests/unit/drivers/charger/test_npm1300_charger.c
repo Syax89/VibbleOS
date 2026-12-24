@@ -7,6 +7,7 @@
 #include <pbl/drivers/mfd/npm1300.h>
 #include <pbl/drivers/power/charger/npm1300.h>
 #include <pbl/kernel/work.h>
+
 #include <pbl_test.h>
 
 #define REG_DISCHG_MSB 0x030AU

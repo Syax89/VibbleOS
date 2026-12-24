@@ -540,11 +540,10 @@ static int prv_get_measurements(const struct pbl_charger *charger,
         NPM1300_BCHARGER_ADC_CALC_CHARGE_DIV;
   } else {
     // Until both halves of a new limit are written, the old one is the best scale available
-    const uint32_t limit_ma = (chg->data->dischg_limit_ma != 0U) ? chg->data->dischg_limit_ma
-                                                                 : chg->cfg.dischg_limit_ma;
-    full_scale_ua =
-        ((int32_t)limit_ma * 1000 * NPM1300_BCHARGER_ADC_CALC_DISCHARGE_MUL) /
-        NPM1300_BCHARGER_ADC_CALC_DISCHARGE_DIV;
+    const uint32_t limit_ma =
+        (chg->data->dischg_limit_ma != 0U) ? chg->data->dischg_limit_ma : chg->cfg.dischg_limit_ma;
+    full_scale_ua = ((int32_t)limit_ma * 1000 * NPM1300_BCHARGER_ADC_CALC_DISCHARGE_MUL) /
+                    NPM1300_BCHARGER_ADC_CALC_DISCHARGE_DIV;
   }
 
   ret = prv_read_register(chg, NPM1300_ADCVBAT2RESULTMSB, &msb);
