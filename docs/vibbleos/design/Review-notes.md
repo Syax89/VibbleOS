@@ -1,75 +1,50 @@
-# Visual review notes: not on `main` yet
+# Visual review notes
 
-Findings and wording from the VibbleOS visual review, on emulator captures of
-candidate builds. **Nothing on this page describes what `main` does today.** Move
-each item to {doc}`../features` when its change lands.
+What the VibbleOS visual and usability review found on the design corrections.
+The corrections themselves are listed in {doc}`../features`. All of it rests on
+emulator captures and tests: nothing was tried on a watch.
 
-## Design changes: remaining limits
+## Verdict (`74160ee5c`)
 
-Reported for the candidate build with the design corrections (`57b3173a3`). The
-final visual verdict is still pending, only for the contrast of the download
-messages on the dark theme of Emery.
+- The visual review passed. The contrast of the download error text, the last
+  open item, measures 7.46:1 in the dark theme and 9.04:1 in the light one.
+- The usability review agreed on the four points it was asked about.
+
+## Remaining limits
 
 - "Tracking off" on activity rarely appears.
 - The Health summary card still shows a dash.
 - "0M" was seen only in tests.
-- Italian text is tight on Flint, the small black and white screen; the proposed
-  label there is "Luce".
 - The new texts are in English only.
 - Round screens and the JavaScript error were not evaluated.
 
-## What the design changes add
+## Italian wording still to add
 
-To move to {doc}`../features`, with a usability review, when they land. The new
-texts exist only in English.
-
-- App download errors show a cause and a remedy, and a phone that does not reply
-  has its own message.
-- Health detail says why a value is missing.
-- Better legibility in the dark theme: reset confirmation, notification group
-  headers and download errors.
-- The shutdown and Auto-Lock texts are no longer cut off.
-- A right swipe goes back in Weather.
-- Detected workout: three dots on the Down side, and a swipe cancels the
-  countdown.
-- A bin animation for a deleted alarm, and an animated audio output screen during
-  a call.
-
-## Proposed wording
-
-Proposals from the visual review; none of them is on `main`.
+Proposals from the review; the code has the English texts only.
 
 ### Health detail
 
-| Case | English | Italian |
-| --- | --- | --- |
-| Valid measure, even zero (use the unit of the metric) | 0 steps | 0 passi |
-| No data (the card keeps the dash) | No data available | Dati non disponibili |
-| Tracking is known to be off | Tracking off | Monitoraggio disattivato |
+| English | Italian |
+| --- | --- |
+| 0 steps | 0 passi |
+| No data available | Dati non disponibili |
+| Tracking off | Monitoraggio disattivato |
 
 ### App download errors
 
-Current layout, no new buttons. The slash marks a suggested line break. To be
-checked on black and white and round screens before the strings are final.
+| English: cause / remedy | Italian: cause / remedy |
+| --- | --- |
+| No phone reply / Check phone | Nessuna risposta / Verifica telefono |
+| Phone busy / Try later | Telefono occupato / Riprova dopo |
+| App not found / Check phone | App assente / Verifica telefono |
+| Transfer failed / Try again | Invio fallito / Riprova |
+| Offline / Check network | Offline / Verifica rete |
+| Disconnected / Check Bluetooth | Disconnesso / Verifica Bluetooth |
+| Incompatible JS / Check app | JS incompatibile / Verifica app |
+| Install failed / Try again | Installazione fallita / Riprova |
 
-| Case | English: cause / remedy | Italian: cause / remedy |
-| --- | --- | --- |
-| Timeout | No phone reply / Check phone | Nessuna risposta / Verifica telefono |
-| Phone busy | Phone busy / Try later | Telefono occupato / Riprova dopo |
-| App missing | App not found / Check phone | App assente / Verifica telefono |
-| Transfer | Transfer failed / Try again | Invio fallito / Riprova |
-| Network | Offline / Check network | Offline / Verifica rete |
-| Bluetooth | Disconnected / Check Bluetooth | Disconnesso / Verifica Bluetooth |
-| Incompatible JS | Incompatible JS / Check app | JS incompatibile / Verifica app |
-| Other | Install failed / Try again | Installazione fallita / Riprova |
+### Labels
 
-### Provisional Italian labels
-
-"Per mittente", "Opzioni luce" and "Tramonto–alba". The dash in the last one
-still has to be checked on screen, as does the room left for titles and
-selection buttons.
-
-### Call audio menu title
-
-The pending design changes write the title as "Call Audio". `main` shows
-"Call audio", and so does the guide: update the guide when those changes land.
+"Per mittente", "Opzioni luce" and "Tramonto–alba". On Flint, the small black and
+white screen, Italian is tight: the proposed shorter label there is "Luce". The
+dash in "Tramonto–alba" still has to be checked on screen.

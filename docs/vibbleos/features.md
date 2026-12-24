@@ -23,7 +23,7 @@ to `c1a1bb315`, passed. The third block of imports passed, up to `4d0f7aadf`.
 | Auto-dismiss in Quiet Time | Option to dismiss notifications arriving during Quiet Time; off by default on this fork | upstream PR 2989 | Eric Migicovsky | Unit tested |
 | Music clock size | The music app clock follows the notification status bar style | upstream PR 3193 | Thomas Wayne McCarthy | Unit tested |
 | Backlight and touch | In Quiet Time, touching keeps an already lit backlight on | upstream PR 3316 | Pal Marci | Unit tested |
-| Call audio | On touch watches, an audio route menu when the phone app reports a headset. Hands-free calls and iOS Call Back are **off in the standard builds** (they need `CONFIG_EXPERIMENTAL_FEATURES`) | upstream PR 3429 | Eric Migicovsky | Unit tested; hands-free is not in the standard firmware; no call tried |
+| Call Audio | On touch watches, an audio route menu when the phone app reports a headset. Hands-free calls and iOS Call Back are **off in the standard builds** (they need `CONFIG_EXPERIMENTAL_FEATURES`) | upstream PR 3429 | Eric Migicovsky | Unit tested; hands-free is not in the standard firmware; no call tried |
 | Blood oxygen for apps | Apps can read the latest SpO2 value (SDK revision 122) | upstream PR 2200 | Russell York | Unit tested |
 | Gentle wake | Per-alarm option (off by default): the alarm vibration starts weak and grows to full strength | upstream PR 3258 | Oliver Bender | Unit tested; in the emulator only the "Gentle Wake: Off" menu entry was seen, so toggle and behavior are still to be tried before relying on it |
 | Smart alarm fixes | A smart alarm with activity tracking off rings at its set time; reloading no longer repeats or skips an occurrence | upstream PR 3112 | Justin Sunseri | Unit tested; to be tried in the emulator before relying on it |
@@ -31,6 +31,13 @@ to `c1a1bb315`, passed. The third block of imports passed, up to `4d0f7aadf`.
 | Next notification peek | On rectangular screens, the next notification's banner shows a down arrow, and a notification that fits shows it at once, so one press of Down moves on | upstream PR 3194 | Thomas Wayne McCarthy | Emulator (Emery); not tried on a watch |
 | Larger emoji | At the largest text size, many emoji are drawn at 36 pt like the text. **Partial support:** sequences and line ends have limits, see below | upstream PR 2505 | Scott Anderson | Emulator (Emery), with known limits; not tried on a watch |
 | Call app | Dial a number or a favourite from the watch. **Not in the standard builds**: it needs the experimental hands-free calls | upstream PR 3437 | Eric Migicovsky | Unit tested in parts; no call tried |
+| App download errors | A failed download says what happened and what to do, and a phone that does not reply has its own message. English only | VibbleOS | VibbleOS | Emulator and unit tests |
+| Health detail without data | Says "No data available" or "Tracking off" where a figure is missing, and shows a real zero as zero. English only | VibbleOS | VibbleOS | Unit tested |
+| Dark theme legibility | Readable factory reset confirmation, notification group header and download errors | VibbleOS | VibbleOS | Emulator |
+| Texts no longer cut off | Shorter shutdown question on small screens with large text, and a shorter Auto-Lock setup hint. English only | VibbleOS | VibbleOS | Emulator and unit tests |
+| Swipe right in Weather | Goes back from the forecast, the card and the clock | VibbleOS | VibbleOS | Emulator |
+| Workout screens | A detected workout shows three dots on the Down side, and a swipe slides the countdown away | VibbleOS | VibbleOS | Emulator and unit tests |
+| Alarm and audio animations | A shredder when dismissing also deletes the alarm; the Call Audio menu opens and closes with the usual animation | VibbleOS | VibbleOS | Emulator |
 | Launcher memory fix | Keeping the app list open while notifications arrive no longer restarts the watch | upstream PR 3488 | Angel Lopez | Unit tested |
 | Stray touch protection | An accidental tap or swipe no longer shuts down, clears the notification history, cancels an app download or answers or ends a call | VibbleOS | VibbleOS | Emulator (shutdown, clear history, app download, calls); not tried on a watch |
 
@@ -65,6 +72,8 @@ PebbleOS.
 - Third block (up to `d81cb936f`): build for `obelix@pvt` passed; tests, 689 of
   689, passed. A later fix keeps the banner title clear of the new down arrow
   (`4d0f7aadf`); it was checked on emulator captures.
+- Design corrections (`74160ee5c`): build for Pebble Time 2 passed; tests, 690 of
+  690, passed.
 - Nothing has been tried on a real watch.
 
 ## How to use new features
@@ -159,13 +168,13 @@ was tried in the emulator or on a watch, except where an entry says so.
   lit one on until the usual delay after the finger lifts.
 - Open points: the setting does not explain this, so it is hard to discover.
 
-### Call audio
+### Call Audio
 
 - Where: on touch watches, during a call, only when the phone app reports audio
   routes such as a headset.
 - Steps: tap the route button, or press Select on its action bar icon, then pick
   the phone or the headset. Back closes without changing.
-- What the wearer sees: a "Call audio" menu with the current route checked. The
+- What the wearer sees: a "Call Audio" menu with the current route checked. The
   *Watch* route, hands-free answering and iOS Call Back are not in standard
   builds.
 - Open points: depends on the phone app; no real call tried. For answering and
@@ -252,6 +261,30 @@ From reading the code at `d81cb936f`. It is **not in the standard firmware**.
   *Call* button appears after "Connecting..." ("No connection" if the phone does
   not answer), then the call screen shows "Dialing...".
 - Open points: no call has been tried, on a phone or on a watch.
+
+### Design corrections
+
+From reading the code at `74160ee5c`, emulator captures and tests. Nothing was
+tried on a watch, the new texts are in English only, and neither round screens
+nor the JavaScript error were evaluated. There is nothing to enable.
+
+- **App download errors:** two lines, cause then remedy, for example "No phone
+  reply / Check phone" or "Transfer failed / Try again".
+- **Health detail:** open the activity, sleep or heart rate detail. A missing
+  figure reads "No data available" or "Tracking off". The summary card still
+  shows a dash, and "Tracking off" on activity rarely appears.
+- **Dark theme:** the factory reset confirmation, the notification group header
+  and download errors are readable.
+- **Shutdown and Auto-Lock:** small screens with large text ask "Shut down?";
+  Time 2 keeps the full question. The setup hint reads "Add Lock Buttons to Quick
+  Launch".
+- **Weather:** swipe right to go back.
+- **Workout:** on a detected workout, the three dots on the Down side open the
+  manual choice. Swipe right cancels the countdown.
+- **Alarm:** when dismissing deletes the alarm, "Alarm Deleted" shows a shredder
+  instead of the star.
+- **Known limits:** see {doc}`design/Review-notes`, which also covers Italian on
+  small screens.
 
 ### Stray touch protection
 
