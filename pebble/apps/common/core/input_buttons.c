@@ -20,6 +20,9 @@ static bool s_enabled;
 static bool s_rotated;
 // Indexed by the key's position in s_codes, whatever the rotation.
 static uint8_t s_pressed;
+// Downs actually delivered to the launcher, so a release whose press happened before the
+// buttons were enabled is not delivered as an up on its own.
+static uint8_t s_delivered;
 
 static ButtonId prv_rotate(ButtonId id) {
   if (s_rotated && id == BUTTON_ID_UP) {
@@ -73,6 +76,15 @@ static void prv_input_cb(const struct pbl_input_event *evt, void *user_data) {
 
     if (!s_enabled) {
       return;
+    }
+
+    if (evt->value) {
+      s_delivered |= 1U << key;
+    } else {
+      if ((s_delivered & (1U << key)) == 0U) {
+        return;
+      }
+      s_delivered &= ~(1U << key);
     }
 
     const struct button_event e = {
