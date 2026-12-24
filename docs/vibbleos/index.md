@@ -51,6 +51,7 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 ## Working on it
 
 - [Install on a Pebble Time 2](install.md), and how to go back.
+- [Releases and updates](releases.md): version numbers and how a watch gets a new one.
 - [Using the new features](guide.md): where each one is and what it does.
 - [Battery and power saving](battery.md): the settings that matter.
 - `AGENTS.md`: the guide for AI agents (code map, commands, safety rules).
@@ -67,6 +68,7 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 :hidden:
 
 install.md
+releases.md
 guide.md
 battery.md
 features.md

@@ -1,6 +1,8 @@
 # VibbleOS release: Pebble Time 2 (obelix@pvt) only, published only if the unit
 # tests pass, always marked as an experimental pre-release. Replaces release.yml,
 # which only runs in the original repository.
+#
+# Tags are vX.Y.Z-vibbleN.M (see docs/vibbleos/releases.md).
 name: VibbleOS release
 
 on:
@@ -30,6 +32,10 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-vibble[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not of the form vX.Y.Z-vibbleN.M"
+            exit 1
+          fi
           if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
             echo "::error::$TAG is not an annotated tag"
             exit 1
@@ -127,8 +133,11 @@ jobs:
           path: release
           merge-multiple: true
 
-      # One bundle that holds both slots, as the original release publishes
+      # One bundle that holds both slots, as the original release publishes. The
+      # single-slot bundles are not published, so nobody picks one by mistake.
       - name: Merge the slot bundles
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           slot0=$(ls release/normal_obelix_pvt_*_slot0.pbz)
@@ -136,11 +145,27 @@ jobs:
           python3 pebble/tools/merge_pbz.py \
             --slot0-pbz "$slot0" \
             --slot1-pbz "${prefix}_slot1.pbz" \
-            --output "${prefix}.pbz"
+            --output "release/VibbleOS-${TAG##*-vibble}-time2.pbz"
+          rm "$slot0" "${prefix}_slot1.pbz"
+
+      - name: Build the Italian language pack
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          command -v msgfmt || (sudo apt-get update && sudo apt-get install -y gettext)
+          python3 tools/language_pack.py pebble/lang/it_IT/it_IT.po \
+            "release/VibbleOS-${TAG##*-vibble}-italiano.pbl"
+
+      - name: Name the release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "VIBBLEOS_VERSION=${TAG##*-vibble}" >> "$GITHUB_ENV"
 
       - name: Create pre-release
         uses: softprops/action-gh-release@v3.0.6
         with:
+          name: VibbleOS ${{ env.VIBBLEOS_VERSION }}
           files: release/*
           fail_on_unmatched_files: true
           prerelease: true
@@ -150,3 +175,8 @@ jobs:
 
             The unit tests passed and the firmware built. This does not mean it
             was tried on a watch: see docs/vibbleos for what is still unverified.
+
+            **To update:** on the phone, download the `-time2.pbz` file and open
+            it with the Pebble app, then confirm. The `-italiano.pbl` file is
+            the optional Italian language pack. See
+            [how updates work](https://github.com/${{ github.repository }}/blob/main/docs/vibbleos/releases.md).
