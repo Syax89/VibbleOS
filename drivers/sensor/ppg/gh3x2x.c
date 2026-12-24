@@ -591,6 +591,8 @@ static void prv_drain(const struct pbl_gh3x2x *gh) {
   }
 }
 
+static int prv_recover_chip_reset(const struct pbl_gh3x2x *gh);
+
 static void prv_irq_work(void *data) {
   const struct pbl_gh3x2x *gh = data;
   uint16_t status;
@@ -618,17 +620,19 @@ static void prv_irq_work(void *data) {
 
   if (ret != 0) {
     PBL_LOG_ERR("Interrupt status access failed (%d)", ret);
-  } else {
-    if (status & GH3X2X_INT_CHIP_RESET) {
-      PBL_LOG_WRN("Unexpected chip reset");
+    (void)prv_finish(gh, 0);
+  } else if ((status & GH3X2X_INT_CHIP_RESET) != 0) {
+    PBL_LOG_WRN("Unexpected chip reset");
+    ret = prv_recover_chip_reset(gh);
+    if (ret != 0) {
+      PBL_LOG_ERR("Could not recover from chip reset (%d)", ret);
     }
-
+  } else {
     if (gh->state->sampling && (status & (GH3X2X_INT_FIFO_WATERMARK | GH3X2X_INT_FIFO_FULL))) {
       prv_drain(gh);
     }
+    (void)prv_finish(gh, 0);
   }
-
-  (void)prv_finish(gh, 0);
 
   pbl_sensor_unlock(&gh->sensor);
 }
@@ -818,6 +822,68 @@ static int prv_apply_awake(const struct pbl_gh3x2x *gh) {
   state->sampling = true;
 
   return 0;
+}
+
+//! Brings the part back after it reset itself: reload the setup, restore the channel and LED
+//! settings software remembered, and restart sampling if it was running.
+static int prv_recover_chip_reset(const struct pbl_gh3x2x *gh) {
+  struct pbl_gh3x2x_state *state = gh->state;
+  const uint16_t saved_sr_mult = state->sr_mult;
+  const int32_t saved_latency_us = state->latency_us;
+  const uint16_t saved_enabled = state->enabled;
+  const bool was_sampling = state->sampling;
+  uint8_t saved_gain[PBL_GH3X2X_MAX_SLOTS][PBL_GH3X2X_NUM_RX];
+  uint8_t saved_drv[PBL_GH3X2X_MAX_SLOTS];
+  int ret;
+
+  memcpy(saved_gain, state->gain_code, sizeof(saved_gain));
+  memcpy(saved_drv, state->drv_code, sizeof(saved_drv));
+
+  ret = prv_reset(gh);
+  if (ret != 0) {
+    return prv_finish(gh, ret);
+  }
+
+  ret = prv_init_awake(gh);
+  if (ret != 0) {
+    return prv_finish(gh, ret);
+  }
+
+  state->sr_mult = saved_sr_mult;
+  state->latency_us = saved_latency_us;
+  state->enabled = saved_enabled;
+  memcpy(state->gain_code, saved_gain, sizeof(saved_gain));
+  memcpy(state->drv_code, saved_drv, sizeof(saved_drv));
+
+  for (uint8_t slot = 0U; slot < state->setup->num_slots; slot++) {
+    uint16_t gain_mask = 0U;
+    uint16_t gain_val = 0U;
+
+    for (uint8_t rx = 0U; rx < PBL_GH3X2X_NUM_RX; rx++) {
+      gain_mask |= (uint16_t)GH3X2X_SLOT_CTRL4_GAIN(rx);
+      gain_val |= (uint16_t)(state->gain_code[slot][rx] << (4U * rx));
+    }
+
+    ret = prv_update(gh, GH3X2X_SLOT_REG(slot, GH3X2X_SLOT_CTRL4), gain_mask, gain_val);
+    if (ret != 0) {
+      return prv_finish(gh, ret);
+    }
+
+    const uint8_t led = state->setup->slots[slot].led;
+    if (led != PBL_GH3X2X_NO_LED) {
+      ret = prv_update(gh, GH3X2X_SLOT_REG(slot, GH3X2X_SLOT_CTRL10 + 2U * led),
+                       GH3X2X_SLOT_CTRL_DRV_CODE, state->drv_code[slot]);
+      if (ret != 0) {
+        return prv_finish(gh, ret);
+      }
+    }
+  }
+
+  if (was_sampling) {
+    ret = prv_apply_awake(gh);
+  }
+
+  return prv_finish(gh, ret);
 }
 
 static int prv_apply(const struct pbl_gh3x2x *gh) {
