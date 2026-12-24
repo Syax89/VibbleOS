@@ -13,6 +13,7 @@ typedef struct SimpleDialog {
   Dialog dialog;
   bool buttons_disabled;
   bool icon_static;
+  bool fit_text;
 } SimpleDialog;
 
 //! Creates a new SimpleDialog on the heap.
@@ -50,6 +51,12 @@ void simple_dialog_set_buttons_enabled(SimpleDialog *simple_dialog, bool enabled
 //! @param simple_dialog Pointer to a \ref SimpleDialog
 //! @param animated Whether the icon should animate or not
 void simple_dialog_set_icon_animated(SimpleDialog *simple_dialog, bool animated);
+
+//! @internal
+//! Lays out a message longer than the dialog style's line limit: icon and text are centered as one
+//! block, in a smaller font if the themed one does not fit. Call before pushing the dialog.
+//! @param simple_dialog Pointer to a \ref SimpleDialog
+void simple_dialog_set_fit_text(SimpleDialog *simple_dialog);
 
 bool simple_dialog_does_text_fit(const char *text, GSize window_size, GSize icon_size,
                                  bool has_status_bar);

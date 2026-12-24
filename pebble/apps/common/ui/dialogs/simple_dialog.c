@@ -2,8 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/assert.h>
+#include <pbl/util/size.h>
 
 #include <pebble/applib/applib_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
 #include <pebble/graphics/display.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/layer.h>
@@ -45,12 +47,12 @@
 // The lines + some space for descenders
 #define TEXT_MAX_HEIGHT_PX ((dialog_get_style()->text_max_lines * TEXT_LINE_HEIGHT_PX) + 8)
 
-static int prv_get_rendered_text_height(const char *text, const GRect *text_box) {
+static int prv_get_rendered_text_height(const char *text, GFont font, const GRect *text_box) {
   GContext *ctx = graphics_context_get_current_context();
   TextLayoutExtended layout = {};
   graphics_text_attributes_enable_screen_text_flow((GTextLayoutCacheRef)&layout,
                                                    TEXT_FLOW_INSET_PX);
-  return graphics_text_layout_get_max_used_size(ctx, text, TEXT_FONT, *text_box, TEXT_OVERFLOW,
+  return graphics_text_layout_get_max_used_size(ctx, text, font, *text_box, TEXT_OVERFLOW,
                                                 TEXT_ALIGNMENT, (GTextLayoutCacheRef)&layout)
       .h;
 }
@@ -94,6 +96,36 @@ static void prv_get_text_box(GSize frame_size, GSize icon_size, int icon_top_mar
   *text_box_out = GRect(text_x, text_y, text_w, text_h);
 }
 
+//! Layout for dialogs with fit_text set. Returns the font that holds the whole message.
+static const char *prv_fit_text(const Dialog *dialog, GSize frame_size, GSize icon_size,
+                                int *icon_top_margin_px_out, GRect *text_box_out) {
+  const char *const font_keys[] = {dialog_get_style()->text_font_key, FONT_KEY_GOTHIC_24_BOLD,
+                                   FONT_KEY_GOTHIC_18_BOLD};
+  const int top = dialog->show_status_layer ? ui_metrics_get_system()->status_bar_height : 0;
+  const int icon_block_height = icon_size.h + ICON_TEXT_SPACING_PX;
+  const int available_height = frame_size.h - top - icon_block_height;
+  const int width = frame_size.w - TEXT_LEFT_MARGIN_PX - TEXT_RIGHT_MARGIN_PX;
+  // Taller than the screen, so that the measured height is never clipped to the box
+  const GRect measure_box = GRect(TEXT_LEFT_MARGIN_PX, 0, width, frame_size.h * 2);
+
+  const char *font_key = nullptr;
+  int text_height = 0;
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(font_keys); i++) {
+    font_key = font_keys[i];
+    // The same room for descenders as TEXT_MAX_HEIGHT_PX leaves
+    text_height = prv_get_rendered_text_height(dialog->buffer, fonts_get_system_font(font_key),
+                                               &measure_box) + 8;
+    if (text_height <= available_height) {
+      break;
+    }
+  }
+
+  *icon_top_margin_px_out = top + PBL_MAX((available_height - text_height) / 2, 0);
+  *text_box_out = GRect(TEXT_LEFT_MARGIN_PX, *icon_top_margin_px_out + icon_block_height, width,
+                        text_height);
+  return font_key;
+}
+
 static void prv_simple_dialog_load(Window *window) {
   SimpleDialog *simple_dialog = window_get_user_data(window);
   Dialog *dialog = &simple_dialog->dialog;
@@ -110,27 +142,33 @@ static void prv_simple_dialog_load(Window *window) {
         dialog, &GRect(0, 0, frame.size.w, ui_metrics_get_system()->status_bar_height));
   }
 
-  uint16_t icon_top_margin_px =
+  int icon_top_margin_px =
       prv_get_icon_top_margin(dialog->show_status_layer, icon_size.h, frame.size.h);
 
   // Text
   GRect text_box;
-  prv_get_text_box(frame.size, icon_size, icon_top_margin_px, &text_box);
+  const char *font_key = dialog_get_style()->text_font_key;
+  if (simple_dialog->fit_text) {
+    font_key = prv_fit_text(dialog, frame.size, icon_size, &icon_top_margin_px, &text_box);
+  } else {
+    prv_get_text_box(frame.size, icon_size, icon_top_margin_px, &text_box);
 
-  const uint16_t text_height = prv_get_rendered_text_height(dialog->buffer, &text_box);
+    const uint16_t text_height =
+        prv_get_rendered_text_height(dialog->buffer, TEXT_FONT, &text_box);
 
-  if (text_height <= TEXT_LINE_HEIGHT_PX) {
-    const int additional_icon_top_offset_for_single_line_text_px = 13;
-    // Move the icon down by increasing the margin to vertically center things
-    icon_top_margin_px += additional_icon_top_offset_for_single_line_text_px;
-    // Move the text down as well to preserve spacing
-    // The -1 is there to preserve prior functionality ¯\_(ツ)_/¯
-    text_box.origin.y += additional_icon_top_offset_for_single_line_text_px - 1;
+    if (text_height <= TEXT_LINE_HEIGHT_PX) {
+      const int additional_icon_top_offset_for_single_line_text_px = 13;
+      // Move the icon down by increasing the margin to vertically center things
+      icon_top_margin_px += additional_icon_top_offset_for_single_line_text_px;
+      // Move the text down as well to preserve spacing
+      // The -1 is there to preserve prior functionality ¯\_(ツ)_/¯
+      text_box.origin.y += additional_icon_top_offset_for_single_line_text_px - 1;
+    }
   }
 
   TextLayer *text_layer = &dialog->text_layer;
-  text_layer_init_with_parameters(text_layer, &text_box, dialog->buffer, TEXT_FONT,
-                                  dialog->text_color, GColorClear, TEXT_ALIGNMENT, TEXT_OVERFLOW);
+  text_layer_init_with_parameters(text_layer, &text_box, dialog->buffer,
+                                  fonts_get_system_font(font_key), dialog->text_color, GColorClear, TEXT_ALIGNMENT, TEXT_OVERFLOW);
   dialog_apply_text_color(dialog, text_layer);
   layer_add_child(&window->layer, &text_layer->layer);
 
@@ -224,11 +262,17 @@ void simple_dialog_set_icon_animated(SimpleDialog *simple_dialog, bool animated)
   simple_dialog->icon_static = !animated;
 }
 
+void simple_dialog_set_fit_text(SimpleDialog *simple_dialog) {
+  // The layout is computed when the window loads
+  PBL_ASSERTN(!window_is_loaded(&simple_dialog->dialog.window));
+  simple_dialog->fit_text = true;
+}
+
 bool simple_dialog_does_text_fit(const char *text, GSize window_size, GSize icon_size,
                                  bool has_status_bar) {
   const uint16_t icon_top_margin_px =
       prv_get_icon_top_margin(has_status_bar, icon_size.h, window_size.h);
   GRect text_box;
   prv_get_text_box(window_size, icon_size, icon_top_margin_px, &text_box);
-  return prv_get_rendered_text_height(text, &text_box) <= TEXT_MAX_HEIGHT_PX;
+  return prv_get_rendered_text_height(text, TEXT_FONT, &text_box) <= TEXT_MAX_HEIGHT_PX;
 }

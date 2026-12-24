@@ -27,6 +27,9 @@ PBL_WEAK void simple_dialog_push(SimpleDialog *simple_dialog, WindowStack *windo
 PBL_WEAK void app_simple_dialog_push(SimpleDialog *simple_dialog) {
 }
 
+PBL_WEAK void simple_dialog_set_fit_text(SimpleDialog *simple_dialog) {
+}
+
 PBL_WEAK bool simple_dialog_does_text_fit(const char *text, GSize window_size, GSize icon_size,
                                           bool has_status_bar) {
   return true;
