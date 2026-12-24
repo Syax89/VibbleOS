@@ -18,6 +18,7 @@
 #include <pebble/services/notifications/notification_image.h>
 #include <pebble/services/timeline/notification_jumboji_table.h>
 #include <pebble/services/timeline/notification_layout.h>
+#include <pebble/services/timeline/swap_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_ui.h>
@@ -1079,9 +1080,12 @@ static bool prv_banner_title_get(const NotificationLayout *layout, BannerTitle *
   const int16_t text_x = CARD_ICON_LEFT_PADDING + icon_w + BANNER_TITLE_LEFT_GAP;
   // Center the caps on the icon
   const int16_t icon_center_y = CARD_ICON_UPPER_PADDING + NOTIFICATION_TINY_RESOURCE_HEIGHT / 2;
+  // A banner below its resting place is peeking or sliding in, and carries the down arrow
+  const bool has_arrow = layout->layout.layer.frame.origin.y > 0;
+  const int16_t right_margin = has_arrow ? SWAP_LAYER_NEXT_ARROW_RESERVE : BANNER_TITLE_RIGHT_MARGIN;
   title->box = (GRect){
     .origin = {text_x, icon_center_y - cap_center_y},
-    .size = {PBL_DISPLAY_WIDTH - text_x - BANNER_TITLE_RIGHT_MARGIN, font_height},
+    .size = {PBL_DISPLAY_WIDTH - text_x - right_margin, font_height},
   };
   return true;
 }

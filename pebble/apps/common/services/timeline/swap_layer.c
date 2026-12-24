@@ -41,10 +41,6 @@
 // Pixel peek amount for next layout
 #define PEEK_PX PBL_IF_RECT_ELSE(LAYOUT_BANNER_HEIGHT_RECT, 0)
 
-// Size and right margin of the arrow on the next layout's banner, clear of the centred icon
-#define NEXT_BANNER_ARROW_HEIGHT_PX 7
-#define NEXT_BANNER_ARROW_MARGIN_PX 10
-
 // Get within FUDGE_PX to the end of the layout on a scroll, and will
 // scroll the rest of the way.
 // Uses 0 for circular display to support paging
@@ -316,12 +312,12 @@ static void prv_next_banner_arrow_update_proc(Layer *layer, GContext *ctx) {
   graphics_context_set_fill_color(
       ctx,
       PBL_IF_COLOR_ELSE(gcolor_legible_over(layout_get_colors(next)->bg_color), GColorWhite));
-  const int16_t arrow_right_x = layer->frame.size.w - NEXT_BANNER_ARROW_MARGIN_PX;
+  const int16_t arrow_right_x = layer->frame.size.w - SWAP_LAYER_NEXT_ARROW_MARGIN;
   const int16_t arrow_top_y =
-      next->layer.frame.origin.y + (PEEK_PX - NEXT_BANNER_ARROW_HEIGHT_PX) / 2;
-  for (int16_t row = 0; row < NEXT_BANNER_ARROW_HEIGHT_PX; row++) {
-    const GRect row_rect = GRect(arrow_right_x - (2 * NEXT_BANNER_ARROW_HEIGHT_PX) + 1 + row,
-                                 arrow_top_y + row, 2 * (NEXT_BANNER_ARROW_HEIGHT_PX - row) - 1, 1);
+      next->layer.frame.origin.y + (PEEK_PX - SWAP_LAYER_NEXT_ARROW_HEIGHT) / 2;
+  for (int16_t row = 0; row < SWAP_LAYER_NEXT_ARROW_HEIGHT; row++) {
+    const GRect row_rect = GRect(arrow_right_x - (2 * SWAP_LAYER_NEXT_ARROW_HEIGHT) + 1 + row,
+                                 arrow_top_y + row, 2 * (SWAP_LAYER_NEXT_ARROW_HEIGHT - row) - 1, 1);
     graphics_fill_rect(ctx, &row_rect);
   }
 }
