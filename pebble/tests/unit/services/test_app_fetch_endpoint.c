@@ -145,3 +145,26 @@ PBL_TEST(app_fetch_endpoint, fetch_complete) {
 
   pbl_test_assert_eq(AppFetchEventTypeFinish, app_fetch_event_type(s_last_notification));
 }
+
+static AppFetchResult prv_fetch_fails_with(enum put_bytes_report_type type) {
+  app_fetch_binaries(&uuid_1, app_id_1, false);
+  fake_sys_work_callbacks_invoke_pending();
+  app_fetch_handle_put_bytes(&(struct put_bytes_report){
+    .type = type,
+    .object_type = ObjectUnknown,
+    .failed = true,
+  });
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert_eq(AppFetchEventTypeError, app_fetch_event_type(s_last_notification));
+  return (AppFetchResult)((uintptr_t)s_last_notification >> 8);
+}
+
+PBL_TEST(app_fetch_endpoint, phone_never_answers) {
+  pbl_test_assert_eq(prv_fetch_fails_with(PUT_BYTES_REPORT_INIT_TIMEOUT),
+                     AppFetchResultTimeoutError);
+}
+
+PBL_TEST(app_fetch_endpoint, transfer_fails) {
+  pbl_test_assert_eq(prv_fetch_fails_with(PUT_BYTES_REPORT_CLEANUP),
+                     AppFetchResultPutBytesFailure);
+}

@@ -136,6 +136,10 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
     if (s_fetch_state.cancelling) {
       PBL_LOG_WRN("Put bytes cancelled by user");
       error = AppFetchResultUserCancelled;
+    } else if (pb_event->type == PUT_BYTES_REPORT_INIT_TIMEOUT) {
+      // Reported as failed too, so it has to be told apart before the generic failure.
+      PBL_LOG_WRN("Timed out waiting for putbytes request from phone");
+      error = AppFetchResultTimeoutError;
     } else {
       PBL_LOG_ERR("Put bytes failure");
       error = AppFetchResultPutBytesFailure;
@@ -143,11 +147,6 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
 
     prv_cleanup(error);
     goto finally;
-  }
-
-  if (pb_event->type == PUT_BYTES_REPORT_INIT_TIMEOUT) {
-    PBL_LOG_WRN("Timed out waiting for putbytes request from phone");
-    prv_cleanup(AppFetchResultTimeoutError);
   }
 
   // If this is an object that doesn't have a cookie, then we won't care about it.
