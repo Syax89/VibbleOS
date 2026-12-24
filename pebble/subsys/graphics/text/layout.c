@@ -308,7 +308,11 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
       prev_cp = curr_cp;
     }
     curr_cp = next_cp;
-    state = word_state_update(state, curr_cp);
+    // Every ideograph is its own word, but the two halves of a flag draw as one glyph: keep them
+    // together, or the line counts two and the render draws on into the next word
+    if (!(skip_ligature_member && state == WordStateIdeograph)) {
+      state = word_state_update(state, curr_cp);
+    }
   } while (state != WordStateEnd);
 
   word->end = utf8_iter_state->current;

@@ -475,7 +475,7 @@ PBL_TEST(text_layout, special_codepoints) {
   pbl_test_assert_eq(layout.max_used_size.w, 0 * HORIZ_ADVANCE_PX);
 }
 
-static int16_t prv_hebrew_width(const char *text) {
+static int16_t prv_text_width(const char *text) {
   GTextContext gcontext;
   FrameBuffer *fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
@@ -494,14 +494,29 @@ static int16_t prv_hebrew_width(const char *text) {
 PBL_TEST(text_layout, hebrew_pointed_letter_folds) {
   s_has_glyph = true;
   // alef + patah, bet
-  pbl_test_assert_eq(prv_hebrew_width("\xD7\x90\xD6\xB7\xD7\x91"), 2 * HORIZ_ADVANCE_PX);
+  pbl_test_assert_eq(prv_text_width("\xD7\x90\xD6\xB7\xD7\x91"), 2 * HORIZ_ADVANCE_PX);
   // bet + qamats has no precomposed form: the point keeps its own glyph
-  pbl_test_assert_eq(prv_hebrew_width("\xD7\x91\xD6\xB8\xD7\x90"), 3 * HORIZ_ADVANCE_PX);
+  pbl_test_assert_eq(prv_text_width("\xD7\x91\xD6\xB8\xD7\x90"), 3 * HORIZ_ADVANCE_PX);
 }
 
 // Without the precomposed glyph the letter and point stay apart, as before.
 PBL_TEST(text_layout, hebrew_pointed_letter_needs_glyph) {
   s_has_glyph = false;
-  pbl_test_assert_eq(prv_hebrew_width("\xD7\x90\xD6\xB7\xD7\x91"), 3 * HORIZ_ADVANCE_PX);
+  pbl_test_assert_eq(prv_text_width("\xD7\x90\xD6\xB7\xD7\x91"), 3 * HORIZ_ADVANCE_PX);
   s_has_glyph = true;
 }
+
+// The two regional indicators of a flag draw as one glyph, and must measure as one.
+PBL_TEST(text_layout, flag_measures_as_one_glyph) {
+  // IT, then IT JP
+  pbl_test_assert_eq(prv_text_width("\xF0\x9F\x87\xAE\xF0\x9F\x87\xB9"), HORIZ_ADVANCE_PX);
+  pbl_test_assert_eq(prv_text_width("\xF0\x9F\x87\xAE\xF0\x9F\x87\xB9"
+                                    "\xF0\x9F\x87\xAF\xF0\x9F\x87\xB5"),
+                     2 * HORIZ_ADVANCE_PX);
+  // A lone indicator still draws
+  pbl_test_assert_eq(prv_text_width("\xF0\x9F\x87\xAE"), HORIZ_ADVANCE_PX);
+  // A word after the flags starts where the flags end
+  pbl_test_assert_eq(prv_text_width("\xF0\x9F\x87\xAE\xF0\x9F\x87\xB9 ab"),
+                     4 * HORIZ_ADVANCE_PX);
+}
+
