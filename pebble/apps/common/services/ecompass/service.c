@@ -63,6 +63,8 @@ static void prv_calibration_time_expired_cb(struct pbl_work *work);
 static bool s_high_freq_calib_active = false;
 static bool s_calib_run = false;
 static struct pbl_wallclock_work s_cb_info;
+//! Serializes calibration expiry with the last subscriber leaving
+static PBL_MUTEX_DEFINE(s_calib_mutex);
 
 //////////////////////////////////////////////////////////////////////////////////
 // Compass subscription state variables
@@ -154,12 +156,18 @@ static void prv_calibration_time_expired_cb(struct pbl_work *work) {
       "Calibration time expired, complete, or app exit, "
       "dropping back to low frequency");
 
-  if (pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN), PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                          &(int32_t){ECOMPASS_SAMPLING_FREQUENCY_MHZ}) != 0) {
-    PBL_LOG_WRN("Could not drop back to low frequency");
+  pbl_mutex_lock(&s_calib_mutex, PBL_FOREVER);
+  // If the last subscriber has left, the stop path writes frequency 0 itself.
+  if (s_compass_subscribers_count > 0U && s_high_freq_calib_active) {
+    if (pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                            PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
+                            &(int32_t){ECOMPASS_SAMPLING_FREQUENCY_MHZ}) != 0) {
+      PBL_LOG_WRN("Could not drop back to low frequency");
+    }
   }
-
   s_high_freq_calib_active = false;
+  pbl_mutex_unlock(&s_calib_mutex);
+
   pbl_wallclock_work_stop(&s_cb_info);
 }
 
@@ -195,30 +203,43 @@ static void prv_accel_for_compass_handler(AccelRawData *d, uint32_t num_samples,
 }
 
 static void prv_compass_data_service_stop(PebbleTask task) {
+  bool last_subscriber = false;
+  bool was_calibrating = false;
+
+  pbl_mutex_lock(&s_calib_mutex, PBL_FOREVER);
   if (s_compass_subscribers[task]) {
     s_compass_subscribers[task] = false;
-
-    if (--s_compass_subscribers_count == 0) {
-      // If this was the last subscribed process, then stop the compass
-      // service
-      if (s_high_freq_calib_active) {
-        prv_calibration_time_expired_cb(nullptr);
-        s_calib_run = false;
-      }
-      accel_session_data_unsubscribe(s_accel_session);
-      accel_session_delete(s_accel_session);
-      s_accel_session = nullptr;
-      (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
-                                PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){0});
+    last_subscriber = (--s_compass_subscribers_count == 0U);
+    if (last_subscriber) {
+      was_calibrating = s_high_freq_calib_active;
+      s_high_freq_calib_active = false;
+      s_calib_run = false;
     }
+  }
+  pbl_mutex_unlock(&s_calib_mutex);
+
+  if (last_subscriber) {
+    // If this was the last subscribed process, then stop the compass
+    // service
+    if (was_calibrating) {
+      pbl_wallclock_work_stop(&s_cb_info);
+    }
+    accel_session_data_unsubscribe(s_accel_session);
+    accel_session_delete(s_accel_session);
+    s_accel_session = nullptr;
+    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                              PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){0});
   }
   PBL_LOG_DBG("subscribers %" PRIu8, s_compass_subscribers_count);
 }
 
 static void prv_compass_data_service_start(PebbleTask task) {
   prv_compass_data_service_stop(task);
+  pbl_mutex_lock(&s_calib_mutex, PBL_FOREVER);
   s_compass_subscribers[task] = true;
-  if (++s_compass_subscribers_count == 1) {
+  const bool first_subscriber = (++s_compass_subscribers_count == 1U);
+  pbl_mutex_unlock(&s_calib_mutex);
+  if (first_subscriber) {
     // If this is the first subscriber to the compass service, start sampling
     PBL_ASSERTN(s_accel_session == nullptr);
 
@@ -360,10 +381,20 @@ static void prv_handle_sample(struct pbl_work *work) {
       (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
                                 PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
                                 &(int32_t){ECOMPASS_CALIB_SAMPLING_FREQUENCY_MHZ});
-      pbl_wallclock_work_start(&pbl_sys_workq_high, &s_cb_info, 60,
-                               ECOMPASS_CALIBRATION_FAST_MINUTES);
-      s_calib_run = true;
-      s_high_freq_calib_active = true;
+      pbl_mutex_lock(&s_calib_mutex, PBL_FOREVER);
+      const bool still_subscribed = s_compass_subscribers_count > 0U;
+      if (still_subscribed) {
+        pbl_wallclock_work_start(&pbl_sys_workq_high, &s_cb_info, 60,
+                                 ECOMPASS_CALIBRATION_FAST_MINUTES);
+        s_calib_run = true;
+        s_high_freq_calib_active = true;
+      }
+      pbl_mutex_unlock(&s_calib_mutex);
+      if (!still_subscribed) {
+        (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                                  PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){0});
+        return;
+      }
       samples_collected = 0;
       return; // if we are switching to high freq mode, don't use 1st sample
     }
