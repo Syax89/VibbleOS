@@ -20,8 +20,8 @@ It is an independent fork, not affiliated with or endorsed by Core Devices.
   the official firmware.
 - [Using the new features](docs/vibbleos/guide.md): where each one is and how to
   use it.
-- [Features added on top of PebbleOS](docs/vibbleos/features.md): what each one
-  does, where it comes from and how far it has been tested.
+- [Features added on top of PebbleOS](docs/vibbleos/features.md): every feature
+  in one list, with its default, how far it was tried and where it comes from.
 - [Changelog](CHANGELOG.md): what landed, in order.
 - [Graphic and interaction standard](docs/vibbleos/design/Standard.md): how
   screens, buttons, touch and motion should behave.

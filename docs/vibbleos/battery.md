@@ -1,10 +1,13 @@
 # Battery and power saving on Pebble Time 2
 
-Everything here comes from reading the code at `035f5c192`. **Battery drain and
+Everything here comes from reading the code at `035f5c192`, and at `7c5991219`
+for the charge limit and the percentage timing. **Battery drain and
 battery life have not been measured on a real watch yet**, so every saving
 mentioned below is an estimate.
 
-The battery percentage is shown in the app list, on the *Settings* row.
+The battery percentage is shown in the app list, on the *Settings* row. It may
+read slightly differently from earlier versions, because its timing now keeps
+fractions of a second.
 
 ## Backlight
 
@@ -45,7 +48,10 @@ means fewer measurements, but also less health data.
 
 - At 4% or less, and not charging, the watch enters its low power mode and stops
   background activity. Charge it to leave that mode.
-- You cannot set a charge limit. The watch charges at up to 190 mA, to 4.35 V.
+- The watch charges at up to 190 mA, to 4.35 V.
+- You can limit the charge to 80% or 90% in *Settings > System > Charge Limit*.
+  It is off by default and has never been tried on a real charger. Read
+  [Charge limit](guide.md#charge-limit) before turning it on.
 
 ## To make the battery last longer
 
@@ -61,5 +67,6 @@ means fewer measurements, but also less health data.
 | | |
 | --- | --- |
 | Read in the code | Menus, presets, timeouts, low power threshold, charging limits |
+| Tried on a computer | Charge limit: automated tests, menu seen in the emulator |
 | Estimated | Every saving |
 | Measured on a watch | Nothing yet |

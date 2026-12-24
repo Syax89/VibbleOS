@@ -153,6 +153,9 @@ linkcheck_ignore = [
 # Leave shell prompts and console output out of the copied text
 copybutton_exclude = ".linenos, .gp, .go"
 
+# Anchors for headings, so that links such as guide.md#button-lock work
+myst_heading_anchors = 2
+
 myst_enable_extensions = [
     "amsmath",
     "colon_fence",

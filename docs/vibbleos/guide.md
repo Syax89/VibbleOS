@@ -2,10 +2,11 @@
 
 What VibbleOS changes on the watch compared with PebbleOS, and how to use it.
 To put it on a watch, see [Install on a Pebble Time 2](install.md). How far each
-feature was tested is in the [feature list](features.md).
+feature was tested, and whether it is on by default, is in the
+[feature list](features.md).
 
-The entries below come from reading the code at `968b48d7b`. None of these flows
-was tried in the emulator or on a watch, except where an entry says so.
+The entries below come from reading the code. None of these flows was tried in
+the emulator or on a watch, except where an entry says so.
 
 ## Sunset to sunrise dark mode
 
@@ -101,7 +102,9 @@ was tried in the emulator or on a watch, except where an entry says so.
 
 ## Blood oxygen for apps
 
-- No effect on use: apps can read the latest valid value.
+- Where: nothing new on screen; apps can read the latest valid value.
+- The watch measures blood oxygen by itself only when *Settings > Health > SpO2*
+  is On. It is Off by default.
 
 ## Gentle wake
 
@@ -166,9 +169,17 @@ From emulator captures (`d81cb936f`).
   - a family shows as three separate faces;
   - the rainbow flag shows as a white flag followed by a rainbow;
   - the national flags tried show as a plain white flag;
-  - a keycap such as 1️⃣ shows as the digit 1;
-  - a flag emoji near the end of a line could leave a piece of a word drawn
-    twice; VibbleOS fixes this, see the feature list.
+  - a keycap such as 1️⃣ shows as the digit 1.
+
+## Flags at a line end
+
+- Where: any message text with a flag emoji.
+- What the wearer sees: a flag near the end of a line no longer leaves a piece
+  of the next word drawn twice, or a second flag.
+- Still the same: the other flag limits listed under
+  [Larger emoji](#larger-emoji).
+- Usability check: passed on emulator captures at the normal and largest text
+  size; not tried on a watch.
 
 ## Charge limit
 
@@ -181,11 +192,26 @@ Never tried on a real charger.
   level and the watch runs from USB power. The charging screen goes away and
   nothing else says that the limit is holding the charge. Charging resumes when
   the level drops below the limit.
+- Turning the limit on while the battery is already above it stops the charge
+  at once.
+- If charging seems to stop early, check this setting first.
 - Unplugging, switching the watch off or restarting it lets the charger go, so
   the next charge starts normally.
 - Limits: the battery percentage is an estimate that is corrected by full
   charges, so with the limit always on it may drift. Turn the limit off and
   charge to 100% now and then.
+- Usability check: passed on the code and emulator captures at the normal and
+  largest text size; charging itself not tried.
+
+## Compass and battery percentage
+
+No control changes.
+
+- The compass waits for the sensor to finish measuring before reading it. Try it
+  in a compass app: it has not been tried on a watch.
+- The battery percentage may read slightly differently from earlier versions,
+  because its timing now keeps fractions of a second. With a
+  [charge limit](#charge-limit) always on, it can also lose precision.
 
 ## Call app
 
