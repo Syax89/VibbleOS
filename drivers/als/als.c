@@ -60,7 +60,13 @@ int pbl_als_read(const struct pbl_als *als, uint32_t *level) {
   }
 
   prv_lock(als);
-  ret = als->ops->read(als, level);
+  if (als->state->suspend_count > 0U && als->state->prime_count == 0U) {
+    // The sensor is suspended while the backlight LEDs would bleed into it; without an active
+    // window, reading would start a contaminated one-shot.
+    ret = -EBUSY;
+  } else {
+    ret = als->ops->read(als, level);
+  }
   prv_unlock(als);
 
   return ret;
