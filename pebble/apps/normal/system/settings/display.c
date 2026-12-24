@@ -125,7 +125,7 @@ static void prv_watchface_saver_notice_show(const char *text) {
   }
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, pbl_i18n_get(text, dialog));
-  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_QUESTION_TINY);
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
   dialog_set_timeout(dialog, WATCHFACE_SAVER_NOTICE_TIMEOUT_MS);
   pbl_i18n_free_all(dialog);
   simple_dialog_set_fit_text(simple_dialog);
