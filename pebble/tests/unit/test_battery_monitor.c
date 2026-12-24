@@ -93,12 +93,14 @@ void pbl_power_off(void) {
   longjmp(s_power_off_jmp, 1);
 }
 
-// Runs a standby timer expiry, which may power off
+// Runs a standby timer expiry: the timer asks for a fresh battery state, whose update may power off
 static void prv_standby_timer_trigger(void) {
   PebbleTask task = pebble_task_get_current();
 
   if (setjmp(s_power_off_jmp) == 0) {
     standby_timer_trigger(1);
+    // The timer only forced a measurement; deliver it and let the monitor decide.
+    periodic_timer_trigger(1);
     return;
   }
 
@@ -416,11 +418,36 @@ PBL_TEST(battery_monitor, critical) {
   pbl_test_assert(battery_monitor_critical_lockout());
 
   pbl_test_assert_eq(standby_timer_get_timeout(), 30000);
-  standby_timer_trigger(1);
+  prv_standby_timer_trigger();
   // Low power mode is active by now, so it handles the standby
   pbl_test_assert(low_power_is_active());
   pbl_test_assert_eq(low_power_standby_fake.call_count, 1);
   pbl_test_assert_eq(s_power_off_count, 0);
+}
+
+PBL_TEST(battery_monitor, critical_recovers_before_standby) {
+  int good_mv = battery_curve_lookup_voltage_by_percent(10, false);
+  int critical_mv = battery_curve_lookup_voltage_by_percent(0, false);
+  int recovered_mv = battery_curve_lookup_voltage_by_percent(100, false);
+
+  fake_battery_init(good_mv, false, false);
+
+  battery_monitor_init();
+  periodic_timer_trigger(1);
+  pbl_test_assert(!battery_monitor_critical_lockout());
+
+  fake_battery_set_millivolts(critical_mv);
+  periodic_timer_trigger(25);
+  pbl_test_assert(battery_monitor_critical_lockout());
+  pbl_test_assert_eq(standby_timer_get_timeout(), 30000);
+
+  // The voltage rebounds before the timeout. The timer forces a fresh measurement and
+  // the monitor must not power off on the old state.
+  fake_battery_set_millivolts(recovered_mv);
+  prv_standby_timer_trigger();
+  pbl_test_assert_eq(s_power_off_count, 0);
+  pbl_test_assert_eq(low_power_standby_fake.call_count, 0);
+  pbl_test_assert(!battery_monitor_critical_lockout());
 }
 
 PBL_TEST(battery_monitor, critical_plugged_in) {

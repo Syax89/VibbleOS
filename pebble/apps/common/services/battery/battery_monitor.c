@@ -56,6 +56,8 @@ static PBL_DELAYED_WORK_DEFINE(s_standby_timer, prv_standby_timer_callback);
 PBL_T_STATIC PowerStateID s_power_state;
 static bool s_low_on_first_run;
 static bool s_first_run;
+// The standby timer expired; the next battery state decides whether to power off.
+static bool s_standby_due;
 
 static void prv_transition(PowerStateID next_state) {
   if (next_state == s_power_state) {
@@ -87,6 +89,7 @@ static void prv_exit_critical(void) {
   // Cancel the standby timer so we don't enter standby if we're no longer critical
   // (e.g. charger was plugged in before the timer expired).
   pbl_delayed_work_cancel(&s_standby_timer);
+  s_standby_due = false;
 
   // Checking the state here is a bit of a hack because the state machine does not have proper
   // transition actions, only entry/exit actions.
@@ -106,24 +109,23 @@ static void prv_exit_lpm(void) {
 }
 
 static void prv_standby_timer_callback(struct pbl_work *work) {
-  // FIXME This is so broken: battery_state_force_update schedules a new timer callback to execute
-  // immediately, which then pends a background task callback to perform the update, so this will
-  // never update before we check the power_state.
+  // The update runs in the background: leave the decision to the state change it publishes.
+  s_standby_due = true;
   battery_state_force_update();
-  if (s_power_state == PowerStateCritical) {
-    // Still critical after timeout, transition to standby
-    prv_transition(PowerStateStandby);
-  }
 }
 
 static void prv_begin_standby_timer(void) {
   PBL_LOG_INFO("Battery critical: begin standby timer");
+  s_standby_due = false;
   // If the watch was already running, give them 30s, otherwise just 2s.
   uint32_t standby_timeout = (s_first_run) ? 2000 : 30000;
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_standby_timer, PBL_MSEC(standby_timeout));
 }
 
 static void sys_work_handle_battery_critical(void *data) {
+  if (s_power_state != PowerStateStandby) {
+    return;
+  }
   PBL_LOG_INFO("Battery critical: go to standby mode");
   if (low_power_is_active()) {
     low_power_standby();
@@ -217,6 +219,12 @@ void battery_monitor_handle_state_change_event(PreciseBatteryChargeState state) 
 
   // All state transitions are valid in this state machine.
   prv_transition(new_state);
+  if (s_standby_due && new_state == PowerStateCritical) {
+    // Still critical after the timeout: enter standby. Any other state left critical and
+    // cleared the flag already.
+    s_standby_due = false;
+    prv_transition(PowerStateStandby);
+  }
 
   prv_log_battery_state(state);
 
@@ -238,6 +246,7 @@ void battery_monitor_init(void) {
   s_power_state = PowerStateGood;
   s_low_on_first_run = false;
   s_first_run = true;
+  s_standby_due = false;
 
   // Initialize driver interface
   battery_state_init();
