@@ -370,6 +370,18 @@ static bool prv_handle_irq(const struct pbl_display_sf32lb_lcdc *lcdc, uint32_t 
   return true;
 }
 
+//! Puts the converted rows back and finishes the update out of the interrupt.
+static void prv_end_work(struct pbl_work *work) {
+  struct pbl_display_sf32lb_lcdc_state *state =
+      PBL_CONTAINER_OF(work, struct pbl_display_sf32lb_lcdc_state, end_work);
+
+  if (!state->frame_active) {
+    return;
+  }
+
+  prv_update_end(prv_lcdc(state->disp), state->status);
+}
+
 void pbl_display_sf32lb_lcdc_irq_handler(const struct pbl_display_sf32lb_lcdc *lcdc) {
   uint32_t irq = prv_read(lcdc, SF32LB52_LCDC_IRQ_OFFSET);
 
@@ -378,7 +390,7 @@ void pbl_display_sf32lb_lcdc_irq_handler(const struct pbl_display_sf32lb_lcdc *l
     return;
   }
 
-  prv_update_end(lcdc, lcdc->state->status);
+  pbl_work_submit_boosted(&pbl_sys_workq, &lcdc->state->end_work);
 }
 
 static int prv_init(const struct pbl_display *disp) {
@@ -392,6 +404,9 @@ static int prv_init(const struct pbl_display *disp) {
       (disp->props.width % 4U) != 0U) {
     return -EINVAL;
   }
+
+  lcdc->state->disp = disp;
+  pbl_work_init(&lcdc->state->end_work, prv_end_work);
 
   // Power cycle the panel with its inputs as the sleep state leaves them, e.g. driven low
   ret = pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_SLEEP);
@@ -455,6 +470,9 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
   if (buf->pitch != disp->props.width) {
     return -EINVAL;
   }
+
+  // A work item left from an aborted frame must not complete this one.
+  (void)pbl_work_cancel_sync(&state->end_work);
 
   state->fb = buf->data;
   state->pitch = buf->pitch;

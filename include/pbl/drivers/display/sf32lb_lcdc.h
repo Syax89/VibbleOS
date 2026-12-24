@@ -14,6 +14,7 @@
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/drivers/reset.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/kernel/work.h>
 
 /**
  * @defgroup drivers_display_sf32lb_lcdc SF32LB LCD controller
@@ -46,6 +47,8 @@ struct pbl_display_sf32lb_lcdc_state {
   bool frame_rotated;
   bool frame_active;
   int status;
+  const struct pbl_display *disp;
+  struct pbl_work end_work;
 };
 /** @endcond */
 
