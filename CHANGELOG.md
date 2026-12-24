@@ -5,7 +5,9 @@ of each are in [the feature list](docs/vibbleos/features.md).
 
 ## Unreleased
 
-On `main`; not tried on a real watch.
+On `main`. A first install on a Pebble Time 2
+(`v4.48.0-1593-g035f5c192`) was reported to work; features were not checked one
+by one on the watch.
 
 ### Added
 

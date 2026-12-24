@@ -74,7 +74,11 @@ PebbleOS.
   (`4d0f7aadf`); it was checked on emulator captures.
 - Design corrections (`74160ee5c`): build for Pebble Time 2 passed; tests, 690 of
   690, passed.
-- Nothing has been tried on a real watch.
+- First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
+  Pebble Time 2 and reported to work without problems in a first use. Features
+  were not checked one by one, so their status stays as listed. Calls, touch,
+  battery over several days and going back to the official firmware are still
+  to be checked.
 
 ## How to use new features
 
