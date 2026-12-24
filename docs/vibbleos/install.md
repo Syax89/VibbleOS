@@ -56,6 +56,12 @@ install VibbleOS.
 The Pebble app may offer an official update later. Accepting it would replace
 VibbleOS. Whether the app does offer it has not been checked.
 
+## Update VibbleOS
+
+The watch does not update itself from VibbleOS. Once releases are published,
+download the newer `.pbz` file and open it with the Pebble app:
+[Releases and updates](releases.md). This path has not been tried.
+
 ## Go back to the official firmware
 
 If the watch works, follow the same steps and choose the official file.

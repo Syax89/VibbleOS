@@ -57,9 +57,36 @@ the emulator or on a watch, except where an entry says so.
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
   turn it all off, set Lock Combo and Auto-Lock to Off and remove the Quick
   Launch binding. *Toggle Auto-Lock* in Quick Launch only pauses Auto-Lock.
+- To also keep notifications off the locked screen, see
+  [Privacy Lock](#privacy-lock).
 - Open points: setup is split between two menus, and tapping the locked screen
   shows no hint: the touch sensor is off while locked. The popups were seen in
   the emulator, after an automatic lock.
+
+## Privacy Lock
+
+**This is not security.** There is no PIN. Pressing a button shows how to unlock,
+anyone who reads that can unlock, and a restart unlocks. It keeps notifications
+away from a passing glance, not from someone who wants to read them.
+
+- Where: *Settings > System > Button Lock > Privacy Lock*, **off by default**.
+  The row is listed only once an unlock gesture exists: a Lock Combo, or *Lock
+  Buttons* in Quick Launch.
+- Steps: switch it *On*, then lock the watch as for the
+  [button lock](#button-lock). Turning it on shows "Notifications hidden while
+  locked / Auto-Lock makes it lock by itself" for 3 seconds.
+- What the wearer sees while locked: a new notification or reminder does not pop
+  up, vibrate or light the screen. A pop-up already on screen goes away when you
+  lock. All of them stay in *Notifications*, to read after unlocking.
+- **Still shown:** incoming calls, with the caller, and alarms. The watchface
+  stays visible with whatever it shows, including Timeline Quick View.
+- With Auto-Lock on, a notification on screen no longer delays it. Once the watch
+  has locked, notifications stop announcing themselves until you unlock.
+- Turn it off in the same row. Removing the last unlock gesture unlocks the watch
+  and turns Privacy Lock off.
+- Usability check: passed on the code and emulator captures, where a locked
+  watch showed no pop-up and kept the notification. Calls, alarms and Auto-Lock
+  with it on are still to be tried, and nothing was tried on a watch.
 
 ## Auto-dismiss in Quiet Time
 
@@ -102,26 +129,47 @@ the emulator or on a watch, except where an entry says so.
 
 ## Blood oxygen for apps
 
-- Where: nothing new on screen; apps can read the latest valid value.
-- The watch measures blood oxygen by itself only when *Settings > Health > SpO2*
-  is On. It is Off by default.
+- Where: apps can read the latest valid value. To see it on the watch, read
+  [Blood oxygen on the watch](#blood-oxygen-on-the-watch).
+- The watch measures blood oxygen by itself only when *Settings > Health >
+  Health Tracking* and then *SpO2* are on. Both are off by default.
+
+## Heart rate in manual workouts
+
+**A workout you start by hand records no heart rate until you turn it on.** This
+is a change: before, the sensor ran for every manual workout.
+
+- Where: *Settings > Health > HR During Activity*, **off by default**. The row
+  is listed only while *Health Tracking* is on.
+- Steps: turn on *Health Tracking*, then *HR During Activity*, before you start
+  the workout. If you had already turned it on, it stays on.
+- With it off: the workout does not run the sensor, the screen leaves the heart
+  rate out, and no reading counts towards the workout, not even the periodic
+  ones of *HR Monitoring*. Those go on as usual outside the workout.
+- With it on: the workout screen shows the heart icon and BPM as before. The
+  sensor runs more, so it uses more battery; the difference was not measured.
+- Automatically detected activities already followed this setting.
+- Usability check: passed on the code and emulator captures; not tried on a
+  watch.
 
 ## Blood oxygen on the watch
 
-- Where: *Health >* the heart rate card *>* Select, then Down to the last page.
-- Steps: first turn on *Settings > Health > SpO2* (Off by default; Health
-  Tracking must be on too). Wear the watch and keep still: a reading is taken
-  every 10, 30 or 60 minutes, as set in *SpO2 Monitoring*.
-- What the wearer sees: the last reading and its time. *No data available*
-  before the first reading, after a restart or after 24 hours without one;
-  *SpO2 off* while SpO2 is off.
+- Where: *Health >* the heart rate card *>* Select, then Down to the last page,
+  titled *SpO2*.
+- Steps: first turn on *Settings > Health > Health Tracking*, then *SpO2*. Both
+  are off by default. Wear the watch and keep still: a reading is taken every 10,
+  30 or 60 minutes, as set in *SpO2 Monitoring*.
+- What the wearer sees: the last reading and its time. *No data available* before
+  the first reading, after a restart or after 24 hours without one; *SpO2 off*
+  while SpO2 is off.
 - There is no history and no on-demand measurement. It is not a medical device.
-- Usability check: the two empty states were seen in the emulator; the page with
-  a value only in tests, never in the emulator or on a watch.
+- Usability check: the two empty states were seen in the emulator. The page with
+  a value was checked only in tests: **a real reading has never been seen**, in
+  the emulator or on a watch.
 
 ## Shake to close
 
-- Where: *Settings > Notifications > Shake to Close*, off by default.
+- Where: *Settings > Notifications > Shake to Close*, **off by default**.
 - Steps: with a notification pop-up on screen, shake the wrist twice within a
   second and a half.
 - What the wearer sees: the pop-up closes, as with Back. The notification is not
@@ -130,7 +178,10 @@ the emulator or on a watch, except where an entry says so.
 - Shakes in the first 1.5 seconds after a notification shows are ignored, so
   that raising the wrist to read it does not close it. *Settings > System >
   Debugging > Motion Sensitivity* changes how hard the shake must be.
-- Usability check: tests and emulator; not tried on a real watch.
+- Walking, running or a gesture may close a pop-up by mistake. The notification
+  is not lost; turn the option off if this happens.
+- Usability check: tests and emulator. **It still has to be tried on a wrist**,
+  including how hard the shake must be.
 
 ## Gentle wake
 
@@ -154,6 +205,49 @@ the emulator or on a watch, except where an entry says so.
   timeline were seen in the emulator.
 - Open points: if tracking is switched while the watch is on the charger, the
   timeline may keep the old title until the alarms are next rebuilt.
+
+## Skip the next alarm
+
+- Where: *Alarms >* a repeating alarm that is on *> Skip Next*, after *Disable*
+  and before *Delete*. It is not listed for *Just Once* alarms or alarms that
+  are off.
+- Steps: select *Skip Next*. There is no confirmation question.
+- What the wearer sees: a green *Skipped once* message. The alarm stays on, the
+  list shows *Skipped once* in place of its days, and the pin for that date
+  leaves the timeline. Later pins stay.
+- Undo: open the same alarm and select *Undo Skip*. This works until the skipped
+  time passes. After that the alarm carries on by itself.
+- The skip is also dropped if you change the time or days, turn the alarm off or
+  delete it. Sound, vibration, Gentle Wake and snooze settings stay as they are,
+  and the skip is kept across a restart.
+- Only one occurrence can be skipped at a time. An alarm that is ringing or
+  snoozed is not affected: use its own buttons.
+- A smart alarm is skipped completely, including its early wake window.
+- Usability check: passed on the code and emulator captures; not tried on a
+  watch.
+- Open point: the Italian pack now uses a shorter subtitle, *Salto attivo*; it
+  was not checked on a screen.
+
+## Watchface Saver
+
+**Groundwork for developers: today it changes nothing you can see.** It works
+only with watchfaces written to support it, and we know of none. No effect on a
+watchface and no battery saving has been seen or measured.
+
+- Where: *Settings > Display > Watchface Saver*, with *Pause Animations* and *At
+  Low Battery*. Both are **off by default**.
+- Steps: switch either one *On*. A 3 second notice explains it: "Works only with
+  watchfaces that support it. They stop animating and update once a minute." or
+  "Turns saver on at 20% battery or less, and off while charging."
+- When it is active: whenever *Pause Animations* is on; or, with *At Low
+  Battery* on, at 20% or less while not charging.
+- What a compatible watchface should do: stop its animations and update at most
+  once a minute. The firmware never changes what a watchface draws.
+- **For developers:** `watchface_saver_service_peek`,
+  `watchface_saver_service_subscribe` and `watchface_saver_service_unsubscribe`
+  (SDK revision 126).
+- Usability check: the menu and notices were seen in the emulator. The effect was
+  not.
 
 ## Full caller name
 
@@ -254,11 +348,36 @@ From reading the code at `d81cb936f`. It is **not in the standard firmware**.
   not answer), then the call screen shows "Dialing...".
 - Open points: no call has been tried, on a phone or on a watch.
 
+## Start-up logo
+
+- Where: the white screen with the progress bar while the Pebble Time 2 starts.
+  There is no setting.
+- What the wearer sees: the VibbleOS mark in place of the usual logo, possibly
+  only for a moment. The recovery firmware keeps the old logo.
+- Open points: checked inside the built firmware file, never seen on a real
+  start.
+
+## More fixes
+
+Nothing to enable. None of these was tried on a watch.
+
+- **Dictation:** after you stop, the watch records for another 0.3 seconds, so
+  that the last word is not cut. Never tried with a real microphone.
+- **Messages from apps:** after a timeout and a failed send, an app can send
+  again without being restarted.
+- **Tall menu items:** a menu item taller than the screen is now drawn.
+- **Minute history:** apps that ask from the middle of a minute now get data.
+- **Battery:** the light sensor is no longer woken when the backlight cannot use
+  it, and small incoming app messages no longer speed up Bluetooth. Both savings
+  are estimates, not measured.
+- **For app developers:** vibration patterns can set the strength of each pulse
+  (SDK revision 125). Never tried on a watch.
+
 ## Design corrections
 
 From reading the code at `74160ee5c`, emulator captures and tests. Nothing was
-tried on a watch, the new texts are in English only, and neither round screens
-nor the JavaScript error were evaluated. There is nothing to enable.
+tried on a watch, the layouts were checked in English only, and neither round
+screens nor the JavaScript error were evaluated. There is nothing to enable.
 
 - **App download errors:** two lines, cause then remedy, for example "No phone
   reply / Check phone" or "Transfer failed / Try again".
@@ -299,3 +418,43 @@ presses.
   notice, the ringing alarm and touch after a download ends were not tried in the
   emulator. Nothing was tried on a watch, so how easy the icons are to hit is
   still to be checked.
+
+## Italian language pack
+
+VibbleOS itself is in English. An optional pack translates the watch into
+Italian, and you can remove it at any time. It was tried only in the emulator,
+never installed from a phone.
+
+- **Get it:** no ready-made VibbleOS pack is published yet. A release will carry
+  `VibbleOS-<number>-italiano.pbl`. Until then, build it from the source, with
+  GNU gettext installed:
+  `tools/language_pack.py pebble/lang/it_IT/it_IT.po it_IT-VibbleOS.pbl`
+- **Install it:** copy the `.pbl` file to the phone and open it with the Pebble
+  app.
+- **Choose it:** on the watch, *Settings > Display > Language*.
+- **Go back:** choose *English* in the same menu, or remove the pack. English is
+  built in.
+- What the wearer sees: the menus change language. Anything the pack does not
+  translate stays in English.
+- **Listed as `it_CH`:** *Settings > System > Information* shows this code
+  instead of `it_IT`. This is on purpose: from a reading of the app's code, the
+  phone app can replace a pack labelled `it_IT` with the published one, which
+  lacks the VibbleOS texts. A watchface that looks only for `it_IT` may not
+  recognize the watch as Italian.
+- Open points: the screens of Privacy Lock, Watchface Saver, blood oxygen and
+  shake to close were seen in Italian in the emulator. Some longer texts may
+  wrap or be cut short at the large text size, for example *FC ❤ durante
+  attività* in the Health menu.
+
+The pack starts from the community translation in
+[pebbleos-translations](https://github.com/coredevices/pebbleos-translations)
+(Apache-2.0), with the VibbleOS texts on top.
+
+## Version number and updates
+
+- Where: the *Firmware* line in *Settings > System > Information* reads
+  `VibbleOS 1.0` on a release build tagged for that number. A build you make
+  without a release tag shows its technical version instead.
+- **Updates are manual.** The watch does not update itself from VibbleOS: you
+  download the `.pbz` file and open it with the Pebble app. No release is
+  published yet. See [Releases and updates](releases.md).

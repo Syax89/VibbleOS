@@ -11,6 +11,25 @@ by one on the watch.
 
 ### Added
 
+- Its own version number: a release shows *VibbleOS 1.0* in *Settings > System >
+  Information*. Updating is manual, by opening the `.pbz` file with the Pebble
+  app.
+- Privacy Lock, off by default: no notification pop-ups while the watch is locked
+  (upstream report 1429). It is not security; calls and alarms still show.
+- Blood oxygen on the watch: the last reading in the Health app heart rate detail.
+  Measuring stays off by default, and no real reading has been seen yet.
+- Shake to close, off by default: two wrist shakes close a notification pop-up.
+  Not tried on a wrist.
+- Watchface Saver settings and API (SDK revision 126), off by default. Groundwork
+  for developers: no watchface is known to use it, and no saving was measured
+  (upstream report 663).
+- Skip only the next ring of a repeating alarm (upstream report 939).
+- Optional Italian language pack, from the PebbleOS community translation
+  (Apache-2.0) with the VibbleOS texts. It is labelled `it_CH`, so that the phone
+  app does not replace it.
+- VibbleOS mark while the Time 2 starts.
+- Apps can set the strength of a vibration pattern (SDK revision 125,
+  upstream PR 3497).
 - Optional charge limit, off by default: *Settings > System > Charge Limit*,
   80% or 90% (upstream PR 1156). Not tried on a real charger.
 - Sunset to sunrise dark mode (upstream PR 2923).
@@ -34,14 +53,19 @@ by one on the watch.
 
 ### Changed
 
+- **A workout started by hand records heart rate only with *HR During
+  Activity* on, which is off by default** (upstream report 3444).
+- Dictation records 0.3 s more after you stop, so the last word is not cut
+  (upstream report 1423).
+- Two small battery savings, not measured: the light sensor, and Bluetooth for
+  small incoming app messages (part of upstream PR 2805).
 - Clearer texts for existing features: the button lock message names touch and
   the unlock gesture; picking *Sunset to Sunrise* says where the times come from;
   *Gentle Wake* is listed only with vibration on; the Quiet Time row *Touch* is
   now *Light on touch* and the notification row *Status Bar* is *Clock & Music*;
-  a smart alarm is shown as a basic one while activity tracking is off. New texts
-  are in English only.
+  a smart alarm is shown as a basic one while activity tracking is off.
 - App download errors say what happened and what to do, and Health details say
-  why a figure is missing (new texts in English only).
+  why a figure is missing.
 - Right swipe goes back in Weather; clearer detected workout and alarm deletion
   screens.
 - Auto-dismiss of notifications in Quiet Time, off by default here (upstream PR 2989).
@@ -54,6 +78,11 @@ by one on the watch.
 
 ### Fixed
 
+- Apps can send messages again after a timeout and a failed send
+  (upstream report 3446).
+- Menu items taller than the screen are drawn (upstream report 2723).
+- Minute history asked from the middle of a minute returns data
+  (upstream report 2771).
 - A flag emoji no longer leaves a piece of the next word, or a second flag, at
   a line end.
 - Compass: the measurement is no longer read before it is ready.

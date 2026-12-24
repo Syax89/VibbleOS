@@ -18,7 +18,9 @@ says how to use it.
   simulated watch. Code review is noted below the lists.
 - **On a real watch,** no feature has been checked one by one. A general first
   use of `v4.48.0-1593-g035f5c192` on a Pebble Time 2 was reported to work; the
-  clearer texts, the charge limit and the later fixes came after that build.
+  clearer texts, the charge limit, skipping an alarm, the Italian pack, Privacy
+  Lock, blood oxygen on the watch, shake to close and the other later changes
+  came after that build.
 
 ### Notifications and messages
 
@@ -28,6 +30,7 @@ says how to use it.
 | [Next notification peek](guide.md#next-notification-peek): a down arrow and a banner show the next one | Notification pop-ups and cards, rectangular screens | On | Emulator | Round screens unchanged |
 | [Larger emoji](guide.md#larger-emoji): emoji as big as the text | *Settings > Display > Text Size > Larger* | Only with that text size | Emulator | Some flags and combined emoji draw wrongly |
 | [Flags at a line end](guide.md#flags-at-a-line-end): no more repeated word piece or extra flag | Message text | On | Tests, emulator | Other flag limits remain |
+| [Dictation keeps the last word](guide.md#more-fixes): records 0.3 s after you stop | Dictation | On | Tests | Never tried with a real microphone |
 | [Missing emoji](guide.md#missing-emoji): 42 emoji no longer show as boxes | Message text | On | Tests | Rendering not checked on a screen |
 | [No lone timestamp](guide.md#no-lone-timestamp-on-round-cards) on a last page | Round watches only, not Time 2 | On | Tests | Not checked on round hardware |
 | [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator | Never tried on a wrist, where walking or gestures may close it |
@@ -46,6 +49,7 @@ says how to use it.
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | [Gentle wake](guide.md#gentle-wake): the vibration grows gradually | *Alarms >* an alarm *> Gentle Wake* | Off, per alarm; hidden while Vibration is off | Tests; menu seen in the emulator | The 2 minute ramp itself not tried |
+| [Skip the next alarm](guide.md#skip-the-next-alarm): one ring skipped, the alarm stays on | *Alarms >* a repeating alarm *> Skip Next* | On; skips only when you choose | Tests, emulator | New shorter Italian subtitle not checked on a screen |
 | [Smart alarm fixes](guide.md#smart-alarm-fixes): rings on time, and shows as a basic alarm without activity tracking | *Alarms* and the timeline | On | Tests; list and timeline seen in the emulator | Timeline may keep the old title for a while |
 
 ### Buttons and touch
@@ -53,6 +57,7 @@ says how to use it.
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > System > Button Lock* and *Settings > Quick Launch* | Off | Tests; pop-ups seen in the emulator | Setup split between two menus; no hint when the locked screen is tapped |
+| [Privacy Lock](guide.md#privacy-lock): no notification pop-ups while locked | *Settings > System > Button Lock* | Off; listed once an unlock gesture exists | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
 | [Stray touch protection](guide.md#stray-touch-protection): no accidental shut down, clear or call action | Shut Down, Clear All, app download and call screens | On (with touch navigation, on by default) | Emulator | Nothing says a touch was ignored |
 | [Swipe right in Weather](guide.md#design-corrections) goes back | Weather app | On | Emulator | None recorded |
 | [Workout screens](guide.md#design-corrections): clearer detected workout and countdown | Workout app | On | Tests, emulator | None recorded |
@@ -65,32 +70,47 @@ says how to use it.
 | [Lit backlight stays on with touch](guide.md#backlight-and-touch) in Quiet Time | *Settings > Quiet Time > Backlight > Light on touch* | Acts only when that row is Off (it is On) | Tests | The row does not say this |
 | [Music clock size](guide.md#music-clock-size) follows the status bar style | *Settings > Notifications > Clock & Music* | On; visible after choosing a style other than Default | Tests | None recorded |
 | [Dark theme legibility](guide.md#design-corrections) | Factory reset, group header, download errors | On, in the dark theme | Emulator | Round screens not evaluated |
-| [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | English only |
+| [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | Layout checked in English only |
 | [Alarm and audio animations](guide.md#design-corrections) | Alarm dismissal, Call Audio menu | On | Emulator | None recorded |
+| [VibbleOS start-up logo](guide.md#start-up-logo) | While the Time 2 starts | On | Build | Never seen on a real start; recovery keeps the old logo |
+
+### Language
+
+| Feature | Where | Default | Tried | Known limits |
+| --- | --- | --- | --- | --- |
+| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator, with earlier wording | No ready file published; listed as `it_CH`; newest wording not seen on a screen |
 
 ### Battery and charging
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > System > Charge Limit* | Off | Tests; menu seen in the emulator | **Never tried on a real charger**; no screen says the limit is holding the charge |
+| [Watchface Saver](guide.md#watchface-saver): groundwork for watchfaces to stop animating | *Settings > Display > Watchface Saver* | Off | Tests; menu seen in the emulator | **No watchface known to support it**; no effect or saving seen |
 | [Steadier battery percentage timing](guide.md#compass-and-battery-percentage): fractions of a second are counted | Battery percentage | On | Tests | The value may read slightly differently than before |
 
 ### Health
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | English only; the summary card still shows a dash |
+| [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
+| [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate** | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
-| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): the last reading and its time | Health app heart rate detail, last page | Shown; SpO2 measuring is Off | Tests | Last reading only, forgotten on restart; not a medical reading |
+| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): the last reading and its time | Health app heart rate detail, last page | Page shown; SpO2 measuring is Off | Tests; empty states seen in the emulator | A real reading never seen; kept until restart; not a medical reading |
 
 ### Apps and SDK
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [App download errors](guide.md#design-corrections): cause and remedy | App install screen | On | Tests, emulator | English only |
+| [App download errors](guide.md#design-corrections): cause and remedy | App install screen | On | Tests, emulator | None recorded |
 | [Launcher memory fix](guide.md#launcher-memory-fix): no restart with the app list open | App list | On | Tests | None recorded |
 | [Microphone gain](guide.md#microphone-gain): apps can set it, and the Time 2 default is higher | SDK; microphone permission in the phone app | On | Tests | Not tried with a microphone |
 | [Compass reading](guide.md#compass-and-battery-percentage) waits for the sensor | Compass apps | On | Build | Not tried on a watch |
+| [Apps can send again](guide.md#more-fixes) after a failed message | Apps that talk to the phone | On | Tests | None recorded |
+| [Tall menu items are drawn](guide.md#more-fixes) | Menus in apps | On | Tests | Not seen on a screen |
+| [Minute history](guide.md#more-fixes) from the middle of a minute | Health data for apps | On | Tests | None recorded |
+| [Vibration strength for apps](guide.md#more-fixes) | SDK | On | Build | Never tried on a watch |
+| [VibbleOS version number](guide.md#version-number-and-updates), and [manual updates](releases.md) | *Settings > System > Information* | On in release builds | Tests, emulator | Update from a phone never tried; no release published |
+| [Watchface Saver API](guide.md#watchface-saver): apps can tell when the saver is active | SDK revision 126 | On for apps; the settings are Off | Tests | No watchface known to use it |
 | [Bluetooth accessories for apps](../sdk/ble_central.md), such as heart rate straps | SDK | Not in the standard firmware | Tests | Needs `CONFIG_BT_CENTRAL`, which no board sets |
 
 ### Under the hood
@@ -99,6 +119,7 @@ says how to use it.
 | --- | --- | --- | --- | --- |
 | Backlight LED write skipped when the color is unchanged | Internal, no effect on use | On | Targeted tests | Saving not measured |
 | Usage statistics: Bluetooth timers and once-a-second watchfaces counted correctly | Internal, no effect on use | On | Tests | None recorded |
+| [Two small battery savings](guide.md#more-fixes): light sensor and incoming app messages | Internal | On | Tests | Saving not measured |
 | Compass heading in the emulator | `qemu_pebble` apps | Emulator only | Tests | Not tried in the emulator here |
 | Test resource snapshots: script and check | Test workflow | On | Tests | None recorded |
 | Music position log | Diagnostic log | On | Build | None recorded |
@@ -108,7 +129,7 @@ says how to use it.
 | [`pblprog-sifli` programmer documentation](../programmers/pblprog_sifli.md) | Documentation | Not firmware | Site not built | None recorded |
 | Experimental release for Pebble Time 2 | `.github/workflows/vibbleos-release.yml` | Runs only on a `v*-vibble*` tag | Never run | No release is published |
 
-New texts added by VibbleOS are in English only. Related pages:
+The firmware is in English; the optional Italian pack translates it. Related pages:
 [install and go back](install.md), [battery and power saving](battery.md),
 [visual review notes](design/Review-notes.md) and
 [local microphone reference](../reference/local-microphone.md).
@@ -147,6 +168,22 @@ New texts added by VibbleOS are in English only. Related pages:
 | Flags at a line end | VibbleOS | VibbleOS |
 | Compass read timing | upstream commit 70ad674c8 | Gerard Marull-Paretas |
 | Gauge and statistics fixes | VibbleOS (upstream reports 3473, 3474, 3475) | VibbleOS |
+| Skip the next alarm | VibbleOS (upstream report 939) | VibbleOS |
+| Heart rate in manual workouts | VibbleOS (upstream report 3444) | VibbleOS |
+| Dictation keeps the last word | VibbleOS (upstream report 1423) | VibbleOS |
+| Apps can send again | VibbleOS (upstream report 3446) | VibbleOS |
+| Tall menu items | VibbleOS (upstream report 2723) | VibbleOS |
+| Minute history | VibbleOS (upstream report 2771) | VibbleOS |
+| Vibration strength for apps | upstream PR 3497 | Joseph Mearman |
+| Privacy Lock | VibbleOS (upstream report 1429) | VibbleOS |
+| Watchface Saver | VibbleOS (upstream report 663) | VibbleOS |
+| Blood oxygen on the watch | VibbleOS | VibbleOS |
+| Shake to close | VibbleOS | VibbleOS |
+| Version number and release files | VibbleOS | VibbleOS |
+| Light sensor saving | VibbleOS | VibbleOS |
+| Incoming app message saving | part of upstream PR 2805 | Jonah May |
+| Italian language pack | PebbleOS community translation (Apache-2.0), with VibbleOS texts | PebbleOS Italian translators |
+| Start-up logo | VibbleOS | VibbleOS |
 | Backlight LED write | VibbleOS | VibbleOS |
 | Bluetooth accessories for apps | upstream PR 3454 | Scott Harrison |
 | Compass in the emulator | upstream PR 3343 | Eric Migicovsky |
@@ -161,7 +198,11 @@ New texts added by VibbleOS are in English only. Related pages:
 **Code review:** the two blocks of imports and the changes made after them, up
 to `c1a1bb315`, passed. The third block of imports passed, up to `4d0f7aadf`, and
 so did the design corrections and the clearer texts, up to `0fabda1f0`, and the
-charge limit with the compass, battery and line end fixes, up to `7c5991219`.
+charge limit with the compass, battery and line end fixes, up to `7c5991219`, and
+the alarm, workout, language and logo changes, up to `cf86f5b7b`. The version
+number, Privacy Lock and Watchface Saver, up to `06ecbe858`, and the blood oxygen
+page and shake to close, up to `30cde3993`, passed on two separate branches.
+The two together, with the final Italian texts, are not yet reviewed.
 
 ## Test log
 
@@ -190,6 +231,21 @@ PebbleOS.
   `920c3a9e5`): build for Pebble Time 2 passed; tests, 691 of 691, passed; the
   charge limit menu and the line ends seen in the emulator. None of it tried on
   a watch or a charger.
+- Skip the next alarm, workout heart rate, Italian pack, start-up logo and the
+  other changes up to `cf86f5b7b`: firmware built for Pebble Time 2; tests, 691
+  of 691, passed; the alarm, workout and Italian screens seen in the emulator.
+  The logo was checked in the built file only. Nothing tried on a watch.
+- Version number, Italian pack label, Privacy Lock and Watchface Saver (up to
+  `06ecbe858`): firmware and recovery firmware built for Pebble Time 2; tests,
+  693 of 693, passed; the version line, menus and locked notifications seen in
+  the emulator. No compatible watchface.
+- Blood oxygen page and shake to close (up to `30cde3993`): firmware built for
+  Pebble Time 2; tests, 692 of 692, passed; screens seen in the emulator, with no
+  blood oxygen value.
+- The two entries above together, with the final Italian texts (up to
+  `8b4419e96`): firmware and recovery firmware built for Pebble Time 2, developer
+  shell built for three models; tests, 694 of 694, passed; the new screens seen
+  in Italian in the emulator at normal and large text. Nothing tried on a watch.
 - First run on a real watch: `v4.48.0-1593-g035f5c192` was installed on a
   Pebble Time 2 and reported to work without problems in a first use. Features
   were not checked one by one, so their status stays as listed. Calls, touch,
