@@ -18,6 +18,23 @@ messages on the dark theme of Emery.
 - The new texts are in English only.
 - Round screens and the JavaScript error were not evaluated.
 
+## What the design changes add
+
+To move to {doc}`../features`, with a usability review, when they land. The new
+texts exist only in English.
+
+- App download errors show a cause and a remedy, and a phone that does not reply
+  has its own message.
+- Health detail says why a value is missing.
+- Better legibility in the dark theme: reset confirmation, notification group
+  headers and download errors.
+- The shutdown and Auto-Lock texts are no longer cut off.
+- A right swipe goes back in Weather.
+- Detected workout: three dots on the Down side, and a swipe cancels the
+  countdown.
+- A bin animation for a deleted alarm, and an animated audio output screen during
+  a call.
+
 ## Proposed wording
 
 Proposals from the visual review; none of them is on `main`.
