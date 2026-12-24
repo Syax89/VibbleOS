@@ -16,6 +16,7 @@
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/activity/activity.h>
 
 typedef struct HealthSleepDetailCard {
   HealthData *health_data;
@@ -117,19 +118,19 @@ static GFont prv_time_font(const char *text) {
 #endif
 }
 
-static void prv_format_session(char *buffer, size_t buffer_size, int32_t sleep_start,
+static bool prv_format_session(char *buffer, size_t buffer_size, int32_t sleep_start,
                                int32_t sleep_end) {
   // There's no session when either time is unset; a night without sleep can also come back as
   // the same start and end time
   if (sleep_start <= 0 || sleep_end <= 0 || sleep_start == sleep_end) {
-    strncpy(buffer, EN_DASH, buffer_size);
-    return;
+    return false;
   }
   int pos = clock_format_time(buffer, buffer_size, sleep_start / PBL_SEC_PER_HOUR,
                               (sleep_start % PBL_SEC_PER_HOUR) / PBL_SEC_PER_MIN, false);
   pos += snprintf(buffer + pos, buffer_size - pos, "-");
   clock_format_time(buffer + pos, buffer_size - pos, sleep_end / PBL_SEC_PER_HOUR,
                     (sleep_end % PBL_SEC_PER_HOUR) / PBL_SEC_PER_MIN, false);
+  return true;
 }
 
 // Hypnogram
@@ -248,7 +249,8 @@ static void prv_draw_hypnogram(GContext *ctx, const GRect *rect, HealthData *hea
 //////////////
 
 static void prv_draw_stat_block(GContext *ctx, const GRect *block, GColor fill_color,
-                                const char *label, int32_t value_seconds, void *i18n_owner) {
+                                const char *label, int32_t value_seconds, void *i18n_owner,
+                                bool zero_is_real) {
   graphics_context_set_fill_color(ctx, fill_color);
   graphics_fill_round_rect(ctx, block, CORNER_RADIUS, GCornersAll);
 #if PBL_BW
@@ -265,6 +267,9 @@ static void prv_draw_stat_block(GContext *ctx, const GRect *block, GColor fill_c
   char value[32];
   if (value_seconds > 0) {
     health_util_format_hours_and_minutes(value, sizeof(value), value_seconds, i18n_owner);
+  } else if (zero_is_real) {
+    // The formatter would read "0H" for a block counted in minutes
+    snprintf(value, sizeof(value), pbl_i18n_get("%dM", i18n_owner), 0);
   } else {
     strncpy(value, EN_DASH, sizeof(value));
   }
@@ -293,12 +298,23 @@ static void prv_draw_hero(GContext *ctx, const GRect *page, void *context) {
   y += CAPTION_H;
 
   char time_text[24];
-  prv_format_session(time_text, sizeof(time_text), health_data_sleep_get_start_time(health_data),
-                     health_data_sleep_get_end_time(health_data));
+  const bool has_session = prv_format_session(time_text, sizeof(time_text),
+                                              health_data_sleep_get_start_time(health_data),
+                                              health_data_sleep_get_end_time(health_data));
   GRect time_rect = health_detail_card_page_column(page, y, TIME_H);
-  time_rect.origin.y -= TIME_DY;
-  graphics_draw_text(ctx, time_text, prv_time_font(time_text), time_rect, GTextOverflowModeFill,
-                     GTextAlignmentCenter, nullptr);
+  if (has_session) {
+    time_rect.origin.y -= TIME_DY;
+    graphics_draw_text(ctx, time_text, prv_time_font(time_text), time_rect, GTextOverflowModeFill,
+                       GTextAlignmentCenter, nullptr);
+  } else {
+    // Say why there is no session, in a font that has letters
+    graphics_draw_text(ctx,
+                       activity_prefs_tracking_is_enabled()
+                           ? pbl_i18n_get("No data available", card_data)
+                           : pbl_i18n_get("Tracking off", card_data),
+                       fonts_get_system_font(CAPTION_FONT), time_rect, GTextOverflowModeFill,
+                       GTextAlignmentCenter, nullptr);
+  }
   y += TIME_H + HERO_GAP;
 
   const GRect hypnogram_rect = health_detail_card_page_column(page, y, HYPNOGRAM_H);
@@ -312,9 +328,11 @@ static void prv_draw_hero(GContext *ctx, const GRect *page, void *context) {
       GRect(grect_get_max_x(&blocks) - block_w, blocks.origin.y, block_w, BLOCK_H);
   prv_draw_stat_block(ctx, &left_block, PBL_IF_COLOR_ELSE(DEEP_COLOR, GColorWhite),
                       pbl_i18n_get(DEEP_SLEEP_LABEL, card_data),
-                      health_data_current_deep_sleep_get(health_data), card_data);
+                      health_data_current_deep_sleep_get(health_data), card_data,
+                      has_session);
   prv_draw_stat_block(ctx, &right_block, PBL_IF_COLOR_ELSE(GColorYellow, GColorWhite),
-                      pbl_i18n_get("30 DAY", card_data), card_data->daily_avg, card_data);
+                      pbl_i18n_get("30 DAY", card_data), card_data->daily_avg, card_data,
+                      false /* no average yet is missing data */);
 }
 
 Window *health_sleep_detail_card_create(HealthData *health_data) {

@@ -11,6 +11,7 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/services/activity/health_util.h>
+#include <pebble/services/activity/activity.h>
 
 typedef struct HealthActivityDetailCard {
   int32_t daily_avg;
@@ -26,19 +27,20 @@ typedef struct HealthActivityDetailCard {
   HealthDetailZone zones[MAX_NUM_ZONES];
 } HealthActivityDetailCardData;
 
+//! A zero counted while tracking is a real one. Without tracking there is no figure to show.
+static bool prv_has_no_figure(int32_t value) {
+  return (value == 0) && !activity_prefs_tracking_is_enabled();
+}
+
 static void prv_set_calories(char *buffer, size_t buffer_size, int32_t current_calories,
                              void *i18n_owner) {
-  if (current_calories == 0) {
-    strncpy(buffer, EN_DASH, buffer_size);
-    return;
-  }
 
   snprintf(buffer, buffer_size, "%" PRId32 "%s", current_calories,
            pbl_i18n_get("kcal", i18n_owner));
 }
 
 static void prv_set_distance(char *buffer, size_t buffer_size, int32_t current_distance_meters) {
-  if (current_distance_meters == 0) {
+  if (prv_has_no_figure(current_distance_meters)) {
     strncpy(buffer, EN_DASH, buffer_size);
     return;
   }
@@ -92,11 +94,20 @@ Window *health_activity_detail_card_create(HealthData *health_data) {
     .outline_color = PBL_IF_COLOR_ELSE(GColorClear, GColorBlack),
   };
 
-  prv_set_calories(heading->primary_value, buffer_len,
-                   health_data_current_calories_get(health_data), card_data);
+  const int32_t calories = health_data_current_calories_get(health_data);
+  const int32_t distance_m = health_data_current_distance_meters_get(health_data);
+  const bool tracking_off = prv_has_no_figure(calories) && prv_has_no_figure(distance_m);
+  if (tracking_off) {
+    // One column: half of one is too narrow for the message on small displays
+    heading->primary_label = (char *)pbl_i18n_get("ACTIVITY", card_data);
+    strncpy(heading->primary_value, pbl_i18n_get("Tracking off", card_data), buffer_len - 1);
+    heading->primary_value_is_message = true;
+    heading->secondary_label = nullptr;
+  } else {
+    prv_set_calories(heading->primary_value, buffer_len, calories, card_data);
+  }
 
-  prv_set_distance(heading->secondary_value, buffer_len,
-                   health_data_current_distance_meters_get(health_data));
+  prv_set_distance(heading->secondary_value, buffer_len, distance_m);
 
   HealthDetailSubtitle *subtitle = &card_data->subtitles[card_data->num_subtitles++];
 

@@ -16,12 +16,18 @@
 
 static GTextContext s_ctx;
 static FrameBuffer s_fb;
+static bool s_tracking_enabled;
+
+bool activity_prefs_tracking_is_enabled(void) {
+  return s_tracking_enabled;
+}
 
 GContext *graphics_context_get_current_context(void) {
   return &s_ctx.gcontext;
 }
 
 PBL_TEST_SETUP(health_activity_detail_card) {
+  s_tracking_enabled = true;
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -151,5 +157,12 @@ PBL_TEST(health_activity_detail_card, render_step_data_page_2) {
 
   window_render(&card->window, &s_ctx.gcontext);
 
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_activity_detail_card, render_tracking_off) {
+  s_tracking_enabled = false;
+
+  prv_create_card_and_render(&(HealthData){});
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
