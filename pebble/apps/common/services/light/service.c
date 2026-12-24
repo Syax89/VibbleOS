@@ -321,15 +321,12 @@ AmbientLightLevel light_level_to_enum(uint32_t lux) {
     return AmbientLightLevelUnknown;
   }
 
-  if (lux < (s_dark_threshold - delta)) {
-    return AmbientLightLevelVeryDark;
-  } else if (lux < s_dark_threshold) {
-    return AmbientLightLevelDark;
-  } else if (lux < (s_dark_threshold + delta)) {
-    return AmbientLightLevelLight;
-  } else {
-    return AmbientLightLevelVeryLight;
+  if (lux < s_dark_threshold) {
+    return ((s_dark_threshold - lux) >= delta) ? AmbientLightLevelVeryDark
+                                               : AmbientLightLevelDark;
   }
+  return ((lux - s_dark_threshold) < delta) ? AmbientLightLevelLight
+                                            : AmbientLightLevelVeryLight;
 #else
   return AmbientLightLevelUnknown;
 #endif
