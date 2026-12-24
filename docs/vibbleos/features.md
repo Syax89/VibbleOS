@@ -9,7 +9,7 @@ Status levels are defined in {doc}`index`.
 ## Landed
 
 **Code review:** the two blocks of imports and the changes made after them, up
-to `c1a1bb315`, passed. The third block of imports passed at `d81cb936f`.
+to `c1a1bb315`, passed. The third block of imports passed, up to `4d0f7aadf`.
 
 ### For the wearer
 
