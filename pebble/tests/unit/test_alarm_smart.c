@@ -68,6 +68,7 @@ PBL_TEST_SETUP(alarm_smart) {
   s_pending_sys_work_data = nullptr;
   s_last_vmc = 0;
   s_rand = 0;
+  s_activity_tracking_pref = true;
 
   // Setup time
   TimezoneInfo tz_info = {
@@ -605,4 +606,26 @@ PBL_TEST(alarm_smart, switching_to_basic_cancels_user_snooze) {
   pbl_cron_wakeup();
   pbl_test_assert_eq(s_num_alarm_events_put, 2);
   pbl_test_assert_eq(alarm_get_most_recent_id(), id);
+}
+
+static void prv_assert_last_pin_title(const char *title) {
+  pbl_test_assert(s_last_timeline_item_added != nullptr);
+  pbl_test_assert_str_eq(
+      attribute_get_string(&s_last_timeline_item_added->attr_list, AttributeIdTitle, ""), title);
+}
+
+PBL_TEST(alarm_smart, pin_is_named_after_the_tracking_setting) {
+  const AlarmId id = alarm_create(
+      &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
+  prv_assert_last_pin_title("Smart Alarm");
+
+  // Without tracking there is no early window, so it is presented as a basic alarm
+  s_activity_tracking_pref = false;
+  alarm_set_time(id, 11, 0);
+  prv_assert_last_pin_title("Alarm");
+
+  // The alarm stays smart underneath and gets its name back
+  s_activity_tracking_pref = true;
+  alarm_set_time(id, 11, 30);
+  prv_assert_last_pin_title("Smart Alarm");
 }

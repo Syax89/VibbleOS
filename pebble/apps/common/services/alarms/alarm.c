@@ -271,7 +271,10 @@ static time_t prv_get_alarm_time(time_t cron_time, bool smart_window) {
 // ----------------------------------------------------------------------------------------------
 //! Pin add helper
 static int prv_add_pin(AlarmId id, const AlarmConfig *config, time_t alarm_time, Uuid *uuid_out) {
-  const AlarmType type = config->is_smart ? AlarmType_Smart : AlarmType_Basic;
+  // Without activity tracking a smart alarm has no early window, so don't present it as one. This
+  // reads the user's setting: tracking also pauses on the charger, which should not rename the pins.
+  const bool show_smart = config->is_smart && activity_prefs_tracking_is_enabled();
+  const AlarmType type = show_smart ? AlarmType_Smart : AlarmType_Basic;
   return alarm_pin_add(alarm_time, id, type, config->kind, uuid_out);
 }
 

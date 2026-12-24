@@ -56,6 +56,8 @@ typedef struct AlarmDetailData {
 
   AlarmEditorCompleteCallback alarm_editor_callback;
   void *callback_context;
+  //! Kept because its position in the main menu depends on the alarm.
+  ActionMenuLevel *snooze_level;
 } AlarmDetailData;
 
 static SimpleDialog *prv_snooze_set_confirm_dialog(void) {
@@ -252,7 +254,7 @@ void prv_cleanup_alarm_detail_menu(ActionMenu *action_menu, const ActionMenuItem
   ActionMenuLevel *root_level = action_menu_get_root_level(action_menu);
   AlarmDetailData *data = (AlarmDetailData *)context;
   pbl_i18n_free_all(data);
-  app_free((void *)root_level->items[DetailMenuItemIndexSnooze].next_level);
+  app_free((void *)data->snooze_level);
 #ifdef CONFIG_SPEAKER
   app_free((void *)root_level->items[DetailMenuItemIndexSound].next_level);
 #endif
@@ -321,22 +323,31 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
     .perform_action = prv_toggle_vibrate_handler,
     .action_data = data,
   };
-  main_menu->items[DetailMenuItemIndexGentleWake] = (ActionMenuItem){
-    .label = data->alarm_info.gentle_wake ? pbl_i18n_get("Gentle Wake: On", data)
-                                          : pbl_i18n_get("Gentle Wake: Off", data),
-    .perform_action = prv_toggle_gentle_wake_handler,
-    .action_data = data,
-  };
-  main_menu->items[DetailMenuItemIndexSnooze] = (ActionMenuItem){
+  // Gentle Wake only ramps the vibration, so it is left out while that is off. The setting itself is
+  // kept, and Snooze Delay moves up into its place.
+  int snooze_index = DetailMenuItemIndexSnooze;
+  if (data->alarm_info.vibrate_enabled) {
+    main_menu->items[DetailMenuItemIndexGentleWake] = (ActionMenuItem){
+      .label = data->alarm_info.gentle_wake ? pbl_i18n_get("Gentle Wake: On", data)
+                                            : pbl_i18n_get("Gentle Wake: Off", data),
+      .perform_action = prv_toggle_gentle_wake_handler,
+      .action_data = data,
+    };
+  } else {
+    snooze_index = DetailMenuItemIndexGentleWake;
+    main_menu->num_items--;
+  }
+  data->snooze_level = prv_create_snooze_menu(main_menu);
+  main_menu->items[snooze_index] = (ActionMenuItem){
     .label = pbl_i18n_get("Snooze Delay", data),
     .is_leaf = 0,
-    .next_level = prv_create_snooze_menu(main_menu),
+    .next_level = data->snooze_level,
   };
-  main_menu->separator_index = DetailMenuItemIndexSnooze;
+  main_menu->separator_index = snooze_index;
   data->menu_config.root_level = main_menu;
 
   // Setup snooze menu items
-  ActionMenuLevel *snooze_level = main_menu->items[DetailMenuItemIndexSnooze].next_level;
+  ActionMenuLevel *snooze_level = data->snooze_level;
   static const unsigned snooze_delays[NUM_SNOOZE_MENU_ITEMS] = {5, 10, 15, 30, 60};
   static const char *snooze_delay_strs[NUM_SNOOZE_MENU_ITEMS] = {
     pbl_i18n_noop("5 minutes"), pbl_i18n_noop("10 minutes"), pbl_i18n_noop("15 minutes"),

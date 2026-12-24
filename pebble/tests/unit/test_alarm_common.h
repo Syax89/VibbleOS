@@ -55,6 +55,13 @@ const PebbleProcessMd *alarms_app_get_info() {
   return (const PebbleProcessMd *)&s_alarms_app_info;
 }
 
+//! The activity tracking setting, which decides how smart alarm pins are presented
+static bool s_activity_tracking_pref = true;
+
+bool activity_prefs_tracking_is_enabled(void) {
+  return s_activity_tracking_pref;
+}
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 //! Structs from alarm.c (used to assert correctness)
 

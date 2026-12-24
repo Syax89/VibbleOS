@@ -18,6 +18,7 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/timeline.h>
@@ -300,8 +301,10 @@ static void prv_alarm_list_draw_row_callback(GContext *ctx, const Layer *cell_la
   graphics_context_set_compositing_mode(ctx, GCompOpTint);
   // If the alarm is not smart, use the icon as spacing but don't render it.
   // Otherwise if the alarm is smart draw according to the menu highlight.
+  // Without activity tracking a smart alarm has no early window, so it is shown as a basic one.
+  const bool show_smart = node->info.is_smart && activity_prefs_tracking_is_enabled();
   graphics_context_set_tint_color(
-      ctx, !node->info.is_smart ? GColorClear
+      ctx, !show_smart ? GColorClear
                                 : (cell_layer->is_highlighted
                                        ? PBL_IF_COLOR_ELSE(GColorWhite, system_theme_get_bg_color())
                                        : system_theme_get_fg_color()));
