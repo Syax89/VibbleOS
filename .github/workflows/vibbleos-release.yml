@@ -2,7 +2,7 @@
 # tests pass, always marked as an experimental pre-release. Replaces release.yml,
 # which only runs in the original repository.
 #
-# Tags are vX.Y.Z-vibbleN.M (see docs/vibbleos/releases.md).
+# Tags are vX.Y.Z-vibbleN.M.P (see docs/vibbleos/releases.md).
 name: VibbleOS release
 
 on:
@@ -32,8 +32,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-vibble[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::$TAG is not of the form vX.Y.Z-vibbleN.M"
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-vibble[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not of the form vX.Y.Z-vibbleN.M.P"
             exit 1
           fi
           if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then

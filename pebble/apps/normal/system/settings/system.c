@@ -5,6 +5,7 @@
 
 #include "certifications.h"
 #include "factory_reset.h"
+#include "firmware_version.h"
 #include "window.h"
 
 #include <stdio.h>
@@ -664,20 +665,6 @@ static void prv_information_window_unload(Window *window) {
   prv_deinit_status_bar(&data->status_layer);
 }
 
-// VibbleOS releases are tagged vX.Y.Z-vibbleN.M: X.Y.Z is the PebbleOS base that apps and the phone
-// compare, N.M is the VibbleOS release number, the one shown to the wearer.
-static const char *prv_firmware_version(SystemInformationData *info) {
-  static const char marker[] = "-vibble";
-  const char *tag = TINTIN_METADATA.version_tag;
-  const char *release = strstr(tag, marker);
-  if (release && release[sizeof(marker) - 1] != '\0') {
-    snprintf(info->firmware_string, sizeof(info->firmware_string), "VibbleOS %s",
-             release + sizeof(marker) - 1);
-    return info->firmware_string;
-  }
-  return strlen(tag) >= 2 ? tag : TINTIN_METADATA.version_short;
-}
-
 static void prv_information_window_push(SettingsSystemData *data) {
   SystemInformationData *info = &data->information_data;
   *info = (SystemInformationData){};
@@ -703,7 +690,9 @@ static void prv_information_window_push(SettingsSystemData *data) {
            pbl_i18n_get_version());
 
   info->subtitle_text[SystemInformationItemBtAddress] = info->bt_mac_addr;
-  info->subtitle_text[SystemInformationItemFirmware] = prv_firmware_version(info);
+  info->subtitle_text[SystemInformationItemFirmware] =
+      settings_firmware_version(TINTIN_METADATA.version_tag, TINTIN_METADATA.version_short,
+                                info->firmware_string, sizeof(info->firmware_string));
   info->subtitle_text[SystemInformationItemLanguage] = info->language_string;
   info->subtitle_text[SystemInformationItemRecovery] = info->recovery_version_string;
   info->subtitle_text[SystemInformationItemBootloader] = info->boot_version_string;

@@ -3,15 +3,15 @@
 Changes VibbleOS adds on top of PebbleOS, newest first. Authors and test status
 of each are in [the feature list](docs/vibbleos/features.md).
 
-## Unreleased
+## 1.0.0 (not released yet)
 
-On `main`. A first install on a Pebble Time 2
+Planned tag `v5.0.0-vibble1.0.0`. A first install on a Pebble Time 2
 (`v4.48.0-1593-g035f5c192`) was reported to work; features were not checked one
 by one on the watch.
 
 ### Added
 
-- Its own version number: a release shows *VibbleOS 1.0* in *Settings > System >
+- Its own version number: a release shows *VibbleOS 1.0.0* in *Settings > System >
   Information*. Updating is manual, by opening the `.pbz` file with the Pebble
   app.
 - Privacy Lock, off by default: no notification pop-ups while the watch is locked
@@ -53,6 +53,10 @@ by one on the watch.
 
 ### Changed
 
+- Small power savings, not measured: the fast Bluetooth windows after connecting
+  and reconnecting last 10 seconds instead of 30, the activity service and the
+  heart rate sensor skip writes that change nothing, and the periodic battery
+  line is no longer kept in the log.
 - **A workout started by hand records heart rate only with *HR During
   Activity* on, which is off by default** (upstream report 3444).
 - Dictation records 0.3 s more after you stop, so the last word is not cut
@@ -105,6 +109,17 @@ by one on the watch.
 - Restart when notifications arrive with the app list open (upstream PR 3488).
 - Stray touches no longer shut down, clear the notification history, cancel an
   app download or answer or end a call.
+- A sound started at volume zero stays off the speaker, and is heard if the
+  volume is raised while it plays.
+- Backlight no longer turns off early with all four buttons and a finger held,
+  and a button held during startup no longer sends a stray release.
+- Screen: a lost or failed frame no longer leaves it stuck or showing old rows,
+  and a rotation change during a frame no longer mirrors it.
+- Motor, compass, motion and heart rate sensor drivers recover from failed
+  commands and calibrations.
+- Bluetooth: a refused power saving request is tried again, a failed connection
+  of another device no longer restarts advertising, and a lost confirmation
+  from the radio no longer keeps the processor from resting.
 
 ### Internal and documentation
 
