@@ -54,6 +54,7 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 - [Releases and updates](releases.md): version numbers and how a watch gets a new one.
 - [Using the new features](guide.md): where each one is and what it does.
 - [Battery and power saving](battery.md): the settings that matter.
+- [Sleep tracking](sleep.md): how it works, its limits and what could improve it.
 - `AGENTS.md`: the guide for AI agents (code map, commands, safety rules).
 - `CONTRIBUTING.md`: how to send a change.
 - [Graphic and interaction standard](design/Standard.md): the graphic and interaction standard for anything on
@@ -71,6 +72,7 @@ install.md
 releases.md
 guide.md
 battery.md
+sleep.md
 features.md
 design/Standard.md
 design/Review-notes.md
