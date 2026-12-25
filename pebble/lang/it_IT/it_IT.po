@@ -2117,7 +2117,7 @@ msgid "All"
 msgstr "Tutte"
 
 msgid "Group by Sender"
-msgstr "Raggruppa per mittente"
+msgstr "Per mittente"
 
 #. VibbleOS
 msgid "Grouping"
@@ -2161,7 +2161,7 @@ msgid ""
 msgstr "Apri app preferite con una pressione prolungata dalla watchface."
 
 msgid "Quiet All Notifications"
-msgstr "Notifiche: silenzia tutte"
+msgstr "Silenzia notifiche"
 
 msgid "Allow Phone Calls"
 msgstr "Consenti chiamate"
@@ -2170,10 +2170,10 @@ msgid "Change Schedule"
 msgstr "Modifica orario"
 
 msgid "On - Auto Dismiss"
-msgstr "On - Si chiude da sola"
+msgstr "On - Si chiude"
 
 msgid "On - Persistent"
-msgstr "On - Resta a schermo"
+msgstr "On - Resta"
 
 msgid "Motion"
 msgstr "Movimento"
@@ -3004,7 +3004,7 @@ msgstr "Audio chiamata"
 
 #. VibbleOS
 msgid "Sunset to Sunrise"
-msgstr "Dal tramonto all'alba"
+msgstr "Tramonto–alba"
 
 #. VibbleOS
 msgid "Button Lock"
@@ -3496,7 +3496,7 @@ msgstr "Luce notifica"
 
 #. VibbleOS
 msgid "Light While Silent"
-msgstr "Luce durante il silenzio"
+msgstr "Luce in silenzio"
 
 #. VibbleOS
 msgid "Light Mode"
@@ -3532,7 +3532,7 @@ msgstr "Tocco spento"
 
 #. VibbleOS
 msgid "Turn on Health Tracking to use these items"
-msgstr "Attiva Monitora salute per usare queste voci"
+msgstr "Attiva Salute"
 
 #. VibbleOS
 msgid "Stops HR and SpO2, except sleep heart-rate checks. Move to resume."
@@ -3544,7 +3544,7 @@ msgstr "On · ferma battito e SpO2"
 
 #. VibbleOS
 msgid "Off · heart rate hidden"
-msgstr "Off · battito non visibile"
+msgstr "Off · FC nascosta"
 
 #. VibbleOS
 msgid "Charging paused: %u%% limit"
@@ -3556,7 +3556,7 @@ msgstr "Battito non visibile. Attiva FC in allenamento in Impostazioni > Salute.
 
 #. VibbleOS
 msgid "No compatible watchface"
-msgstr "Nessun quadrante adatto"
+msgstr "Non compatibile"
 
 #. VibbleOS
 msgid "On · stops HR/SpO2"

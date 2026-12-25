@@ -7,6 +7,8 @@
 #include "data.h"
 #include "hr_measure.h"
 
+#include <pbl/i18n/i18n.h>
+
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/popups/health_tracking_ui.h>
@@ -76,13 +78,18 @@ static void prv_health_service_event_handler(HealthEventType event, void *contex
 //! Show insights onboarding dialog for first-time users
 static void prv_show_insights_onboarding_dialog(void) {
   /// Insights onboarding message
-  static const char *text = pbl_i18n_noop(
+  const char *text = pbl_i18n_get(
       "Psst! Want smart tips about your activity and sleep? "
-      "You can enable Insights in the mobile app.");
+      "You can enable Insights in the mobile app.",
+      prv_show_insights_onboarding_dialog);
   ExpandableDialog *dialog = expandable_dialog_create_with_params(
       "Insights Onboarding", RESOURCE_ID_HEALTH_ICON_MOON, text, system_theme_get_fg_color(),
       system_theme_get_bg_color(), nullptr, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
       expandable_dialog_close_cb);
+  pbl_i18n_free_all(prv_show_insights_onboarding_dialog);
+  if (!dialog) {
+    return;
+  }
   dialog_set_colors_follow_theme(expandable_dialog_get_dialog(dialog), false /* dimmed */);
   app_expandable_dialog_push(dialog);
 }
