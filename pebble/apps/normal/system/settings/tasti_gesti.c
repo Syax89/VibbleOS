@@ -133,7 +133,6 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 }
 
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
-  SettingsTastiGestiData *data = (SettingsTastiGestiData *)context;
   switch (row) {
     case SettingsTastiGestiQuickLaunch:
       settings_menu_push(SettingsMenuItemQuickLaunch);
@@ -162,7 +161,7 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
 #endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
     case SettingsTastiGestiMotionSensitivity:
-      prv_motion_sensitivity_menu_push(data);
+      prv_motion_sensitivity_menu_push((SettingsTastiGestiData *)context);
       break;
 #endif
     default:
