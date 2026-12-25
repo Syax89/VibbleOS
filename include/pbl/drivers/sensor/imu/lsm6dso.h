@@ -45,15 +45,19 @@
 #define LSM6DSO_FIFO_WORD_SIZE_BYTES 7
 #if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
 /**
- * @brief Largest FIFO watermark used, in words of either sensor (the FIFO holds up to 512).
+ * @brief Largest FIFO watermark used, in words of either sensor.
  *
  * Experimental builds double it to batch ten seconds of 25 Hz samples per interrupt.
  */
 #define LSM6DSO_FIFO_THRESHOLD 256
 #else
-/** @brief Largest FIFO watermark used, in words of either sensor (the FIFO holds up to 512). */
+/** @brief Largest FIFO watermark used, in words of either sensor. */
 #define LSM6DSO_FIFO_THRESHOLD 128
 #endif
+/** @brief Data words in the 3 KB FIFO without compression (3072 / 7). */
+#define LSM6DSO_FIFO_DEPTH_WORDS 438U
+static_assert(LSM6DSO_FIFO_THRESHOLD <= LSM6DSO_FIFO_DEPTH_WORDS,
+              "FIFO watermark must fit in the 3 KB FIFO without compression");
 /** @brief Read capacity in words, sized to the watermark. */
 #define LSM6DSO_FIFO_SIZE LSM6DSO_FIFO_THRESHOLD
 #ifdef CONFIG_SENSOR_GYRO
