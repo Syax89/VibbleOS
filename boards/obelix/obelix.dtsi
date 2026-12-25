@@ -178,6 +178,10 @@
 				regulator-name = "npm1300_ldsw1";
 				regulator-min-microvolt = <1800000>;
 				regulator-max-microvolt = <1800000>;
+				/* Shared always-on 1.8 V rail for the W1160 light sensor and the
+				 * AW86225 haptics. I2C1 also carries the powered PMIC and LED
+				 * controller, so check back-powering before switching it off.
+				 */
 				regulator-always-on;
 				nordic,ldo-mode;
 			};
