@@ -23,10 +23,10 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
-#include <pebble/services/activity/activity_spo2_history.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/activity_spo2_history.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>

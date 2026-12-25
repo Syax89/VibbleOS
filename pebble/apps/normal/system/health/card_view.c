@@ -10,6 +10,9 @@
 #include "spo2_summary_card.h"
 #endif
 
+#include <pbl/kernel/time.h>
+#include <pbl/util/math.h>
+
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
@@ -21,9 +24,6 @@
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/action_button.h>
 #include <pebble/ui/app_window_stack.h>
-
-#include <pbl/kernel/time.h>
-#include <pbl/util/math.h>
 
 #define BACK_TO_WATCHFACE (-1)
 
@@ -391,8 +391,8 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   HealthCardView *health_card_view = context;
 
   if (event->type == TouchEvent_Touchdown) {
-    health_card_view->touch_active = !event->non_navigational &&
-                                     !animation_is_scheduled(health_card_view->slide_animation);
+    health_card_view->touch_active =
+        !event->non_navigational && !animation_is_scheduled(health_card_view->slide_animation);
     health_card_view->touch_moved = false;
     health_card_view->touch_start = GPoint(event->x, event->y);
     health_card_view->touch_start_ms = pbl_uptime_ms();
@@ -485,10 +485,9 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
   window_set_user_data(&health_card_view->window, health_card_view);
 #ifdef CONFIG_TOUCH
   window_set_window_handlers(&health_card_view->window, &(WindowHandlers){
-                                                            .appear = prv_window_appear_handler,
-                                                            .disappear =
-                                                                prv_window_disappear_handler,
-                                                          });
+                                                          .appear = prv_window_appear_handler,
+                                                          .disappear = prv_window_disappear_handler,
+                                                        });
 #endif
   window_set_click_config_provider_with_context(&health_card_view->window,
                                                 prv_click_config_provider, health_card_view);

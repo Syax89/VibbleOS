@@ -128,8 +128,8 @@ static void prv_update_app_names(QuickLaunchData *data) {
                           data->app_names[ROW_HOLD_BACK], APP_NAME_SIZE_BYTES);
 
   // Touch hold
-  prv_get_subtitle_string(quick_launch_touch_hold_get_app(), data,
-                          data->app_names[ROW_TOUCH_HOLD], APP_NAME_SIZE_BYTES);
+  prv_get_subtitle_string(quick_launch_touch_hold_get_app(), data, data->app_names[ROW_TOUCH_HOLD],
+                          APP_NAME_SIZE_BYTES);
 }
 
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,

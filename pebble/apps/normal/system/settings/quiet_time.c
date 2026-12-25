@@ -584,8 +584,8 @@ static void prv_backlight_submenu_push(void) {
     .num_rows = prv_backlight_num_rows_cb,
   };
 
-  Window *window = settings_window_create_with_title(SettingsMenuItemQuietTime,
-                                                     pbl_i18n_noop("Light While Silent"), &data->callbacks);
+  Window *window = settings_window_create_with_title(
+      SettingsMenuItemQuietTime, pbl_i18n_noop("Light While Silent"), &data->callbacks);
   app_window_stack_push(window, true /* animated */);
 }
 

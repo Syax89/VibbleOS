@@ -437,8 +437,7 @@ static void prv_preset_menu_push(SettingsDisplayData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_preset_menu_select,
   };
-  const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT MODE"), pbl_i18n_noop("Light Mode"));
+  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT MODE"), pbl_i18n_noop("Light Mode"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_backlight_preset_labels), true /* icons_enabled */,
                             s_backlight_preset_labels, data);

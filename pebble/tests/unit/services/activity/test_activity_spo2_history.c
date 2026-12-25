@@ -7,11 +7,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
-#include <pbl_test.h>
 
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_spo2_history.h>
 #include <pebble/services/time.h>

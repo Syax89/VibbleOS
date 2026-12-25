@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 VibbleOS */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/services/activity/activity_spo2_history.h>
-
 #include <inttypes.h>
 #include <string.h>
 
@@ -15,6 +13,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/activity/activity_spo2_history.h>
 #include <pebble/services/time.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
@@ -34,7 +33,7 @@ static const uint32_t s_history_key = 0x53504f32;
 //! Watch-only persistent copy of today's SpO2 readings
 typedef struct PBL_PACKED {
   uint16_t version;
-  uint32_t day; //!< Local day index, time_util_get_day()
+  uint32_t day;   //!< Local day index, time_util_get_day()
   uint16_t count; //!< Total accepted readings today (may exceed num_readings when full)
   uint8_t min_percent;
   uint8_t max_percent;
@@ -91,10 +90,9 @@ bool activity_spo2_history_record(uint8_t percent, time_t utc_sec) {
 
   const uint32_t today = time_util_get_day(utc_sec);
   ActivitySpO2HistoryRecord record;
-  const bool loaded =
-      (pbl_settings_get(&file, &s_history_key, sizeof(s_history_key), &record, sizeof(record)) ==
-       0) &&
-      (record.version == ACTIVITY_SPO2_HISTORY_VERSION);
+  const bool loaded = (pbl_settings_get(&file, &s_history_key, sizeof(s_history_key), &record,
+                                        sizeof(record)) == 0) &&
+                      (record.version == ACTIVITY_SPO2_HISTORY_VERSION);
   if (!loaded || record.day != today) {
     record = prv_empty_record(today);
   }
@@ -111,8 +109,7 @@ bool activity_spo2_history_record(uint8_t percent, time_t utc_sec) {
     // Same measurement window: keep one entry, preferring the later high-confidence value
     // when it was stored. Once the archive is full, keep the first value of the window.
     const bool last_is_stored =
-        (record.num_readings > 0) &&
-        (record.num_readings <= ACTIVITY_SPO2_HISTORY_MAX_READINGS) &&
+        (record.num_readings > 0) && (record.num_readings <= ACTIVITY_SPO2_HISTORY_MAX_READINGS) &&
         (record.readings[record.num_readings - 1].utc_sec == record.last_utc_sec);
     if (last_is_stored) {
       record.readings[record.num_readings - 1].utc_sec = stored_utc;

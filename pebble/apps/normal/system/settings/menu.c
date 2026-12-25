@@ -38,19 +38,13 @@ static const SettingsModuleGetMetadata s_submodule_registry[] = {
 };
 
 static const SettingsMenuItem s_top_level_items[] = {
-  SettingsMenuItemBluetooth,
-  SettingsMenuItemNotifications,
+  SettingsMenuItemBluetooth,  SettingsMenuItemNotifications,
 #if defined(CONFIG_HAPTICS) || defined(CONFIG_SPEAKER)
   SettingsMenuItemVibrations,
 #endif
-  SettingsMenuItemQuietTime,
-  SettingsMenuItemButtonsGestures,
-  SettingsMenuItemDisplay,
-  SettingsMenuItemHealth,
-  SettingsMenuItemTimeline,
-  SettingsMenuItemDateTime,
-  SettingsMenuItemBattery,
-  SettingsMenuItemSystem,
+  SettingsMenuItemQuietTime,  SettingsMenuItemButtonsGestures, SettingsMenuItemDisplay,
+  SettingsMenuItemHealth,     SettingsMenuItemTimeline,        SettingsMenuItemDateTime,
+  SettingsMenuItemBattery,    SettingsMenuItemSystem,
 };
 
 uint16_t settings_menu_get_top_level_count(void) {

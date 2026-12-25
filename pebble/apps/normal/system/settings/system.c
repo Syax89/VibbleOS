@@ -514,8 +514,7 @@ static void prv_calls_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
   SettingsCallsData *data = (SettingsCallsData *)context;
   PBL_ASSERTN(row == 0);
   const char *title = pbl_i18n_noop("Hands-free Calls");
-  const char *subtitle =
-      bt_handsfree_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+  const char *subtitle = bt_handsfree_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
   menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
                        nullptr);
 }
@@ -545,8 +544,8 @@ static void prv_handsfree_calls_submenu_push(void) {
     .select_click = prv_calls_select_click_cb,
     .num_rows = prv_calls_num_rows_cb,
   };
-  Window *window = settings_window_create_with_title(
-      SettingsMenuItemSystem, pbl_i18n_noop("Calls"), &data->callbacks);
+  Window *window = settings_window_create_with_title(SettingsMenuItemSystem, pbl_i18n_noop("Calls"),
+                                                     &data->callbacks);
   app_window_stack_push(window, true /* animated */);
 }
 #endif
@@ -1008,8 +1007,7 @@ static void prv_certification_window_load(Window *window) {
   SettingsSystemData *data = (SettingsSystemData *)window_get_user_data(window);
   SystemCertificationData *cd = &data->certification_data;
 
-  prv_init_status_bar(&cd->window_status_layer, &cd->window,
-                      pbl_i18n_get("Certification", data));
+  prv_init_status_bar(&cd->window_status_layer, &cd->window, pbl_i18n_get("Certification", data));
 
   // Load up the assets
   gbitmap_init_with_resource(&cd->fcc_mark, RESOURCE_ID_SYSTEM_FCC_MARK);
@@ -1225,9 +1223,9 @@ static void prv_certification_window_push(SettingsSystemData *data) {
   window_init(&cd->window, WINDOW_NAME("System Certification"));
   window_set_user_data(&cd->window, data);
   window_set_window_handlers(&cd->window, &(WindowHandlers){
-                                              .load = prv_certification_window_load,
-                                              .unload = prv_certification_window_unload,
-                                            });
+                                            .load = prv_certification_window_load,
+                                            .unload = prv_certification_window_unload,
+                                          });
   app_window_stack_push(&cd->window, true);
 }
 

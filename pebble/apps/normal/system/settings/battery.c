@@ -63,10 +63,9 @@ static void prv_charge_limit_menu_push(SettingsBatteryData *data) {
   };
   const char *title =
       PBL_IF_RECT_ELSE(pbl_i18n_noop("CHARGE LIMIT"), pbl_i18n_noop("Charge Limit"));
-  settings_option_menu_push(title, OptionMenuContentType_SingleLine,
-                            prv_charge_limit_get_selection_index(), &callbacks,
-                            PBL_ARRAY_SIZE(s_charge_limit_labels), true /* icons_enabled */,
-                            s_charge_limit_labels, data);
+  settings_option_menu_push(
+      title, OptionMenuContentType_SingleLine, prv_charge_limit_get_selection_index(), &callbacks,
+      PBL_ARRAY_SIZE(s_charge_limit_labels), true /* icons_enabled */, s_charge_limit_labels, data);
 }
 #endif
 
@@ -76,8 +75,8 @@ static void prv_stand_by_notice_show(void) {
     return;
   }
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
-  dialog_set_text(dialog, pbl_i18n_get("Saves power when the watch is still. Move it to wake.",
-                                       dialog));
+  dialog_set_text(dialog,
+                  pbl_i18n_get("Saves power when the watch is still. Move it to wake.", dialog));
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
   dialog_set_timeout(dialog, STAND_BY_NOTICE_TIMEOUT_MS);
   pbl_i18n_free_all(dialog);

@@ -263,14 +263,12 @@ static void prv_touch_hold_timer_cb(struct pbl_work *work) {
     return;
   }
   s_touch_hold_pending = false;
-  if (!prv_touch_hold_allowed() ||
-      (app_manager_get_current_app_md() != s_touch_hold_app_md)) {
+  if (!prv_touch_hold_allowed() || (app_manager_get_current_app_md() != s_touch_hold_app_md)) {
     return;
   }
   const AppInstallId app_id = quick_launch_touch_hold_get_app();
   vibes_short_pulse();
-  if (!quick_launch_touch_hold_notice_was_shown() &&
-      prv_show_touch_hold_notice(app_id)) {
+  if (!quick_launch_touch_hold_notice_was_shown() && prv_show_touch_hold_notice(app_id)) {
     quick_launch_touch_hold_set_notice_shown(true);
   }
   watchface_launch_touch_hold_action(app_id);
@@ -288,8 +286,7 @@ static void prv_touch_hold_handle(const TouchEvent *touch) {
       if (s_touch_hold_pending) {
         const int32_t dx = (int32_t)touch->x - s_touch_hold_x;
         const int32_t dy = (int32_t)touch->y - s_touch_hold_y;
-        if ((dx * dx + dy * dy) >
-            (TOUCH_HOLD_TOLERANCE_PX * TOUCH_HOLD_TOLERANCE_PX)) {
+        if ((dx * dx + dy * dy) > (TOUCH_HOLD_TOLERANCE_PX * TOUCH_HOLD_TOLERANCE_PX)) {
           prv_touch_hold_cancel();
         }
       }

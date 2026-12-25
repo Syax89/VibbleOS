@@ -284,8 +284,8 @@ static void prv_button_lock_draw_row_cb(SettingsCallbacks *context, GContext *ct
       if (!button_lock_has_unlock_gesture()) {
         subtitle = pbl_i18n_noop("Set a combo first");
       } else {
-        subtitle = shell_prefs_get_button_lock_privacy() ? pbl_i18n_noop("On")
-                                                         : pbl_i18n_noop("Off");
+        subtitle =
+            shell_prefs_get_button_lock_privacy() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       }
       break;
     case SettingsButtonLockAutoLock:
@@ -334,7 +334,7 @@ void settings_button_lock_submenu_push(void) {
   };
 
   const char *title = pbl_i18n_noop("Button Lock");
-  Window *window = settings_window_create_with_title(SettingsMenuItemButtonsGestures, title,
-                                                     &data->callbacks);
+  Window *window =
+      settings_window_create_with_title(SettingsMenuItemButtonsGestures, title, &data->callbacks);
   app_window_stack_push(window, true /* animated */);
 }

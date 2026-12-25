@@ -23,7 +23,7 @@
 #define BAR_COLOR  PBL_IF_COLOR_ELSE(GColorTiffanyBlue, GColorBlack)
 #define GRID_COLOR PBL_IF_COLOR_ELSE(GColorLightGray, GColorBlack)
 
-#define GRID_HOURS   (PBL_HOUR_PER_DAY / HEALTH_SPO2_CHART_NUM_HOUR_LABELS)
+#define GRID_HOURS    (PBL_HOUR_PER_DAY / HEALTH_SPO2_CHART_NUM_HOUR_LABELS)
 #define MAX_BAR_WIDTH 4
 #define LABEL_PADDING 3
 //! Empty rows between the axis lines and the bars
@@ -97,8 +97,7 @@ void health_spo2_chart_init(HealthSpo2Chart *chart, const HealthSpo2ChartData *d
     if (percent == 0 || percent > 100) {
       continue;
     }
-    const uint16_t minute =
-        PBL_MIN(data->readings[i].minute, (uint16_t)(PBL_MIN_PER_DAY - 1));
+    const uint16_t minute = PBL_MIN(data->readings[i].minute, (uint16_t)(PBL_MIN_PER_DAY - 1));
     const uint8_t hour = minute / PBL_MIN_PER_HOUR;
     if (chart->hour_max[hour] == 0) {
       chart->hour_min[hour] = percent;
@@ -225,8 +224,7 @@ static GRect prv_range_label_rect(const GRect *column, int16_t y, GFont font) {
 }
 
 //! Line across the chart at row y, drawn under the bars
-static void prv_draw_axis_line(GContext *ctx, const ChartLayout *layout, int16_t y,
-                               int16_t end_x) {
+static void prv_draw_axis_line(GContext *ctx, const ChartLayout *layout, int16_t y, int16_t end_x) {
   graphics_context_set_stroke_color(ctx, GRID_COLOR);
   prv_draw_grid_line(ctx, GPoint(layout->plot.origin.x, y), GPoint(end_x - 1, y));
 }
@@ -241,9 +239,8 @@ static void prv_draw_range_label(GContext *ctx, const GRect *column, int16_t y, 
 static void prv_draw_latest(GContext *ctx, const ChartLayout *layout, int16_t x, uint8_t percent,
                             uint8_t lo_percent, uint8_t hi_percent, GColor bg_color) {
   // Same box as a single reading's bar, so the marker is centred on it even at even widths
-  const GRect bar =
-      GRect(x, prv_bar_top(layout, percent, lo_percent, hi_percent), layout->bar_width,
-            layout->bar_width);
+  const GRect bar = GRect(x, prv_bar_top(layout, percent, lo_percent, hi_percent),
+                          layout->bar_width, layout->bar_width);
   graphics_context_set_fill_color(ctx, bg_color);
   graphics_fill_oval(ctx, grect_inset(bar, GEdgeInsets(-3)), GOvalScaleModeFitCircle);
   graphics_context_set_fill_color(ctx, BAR_COLOR);
@@ -300,12 +297,10 @@ void health_spo2_chart_draw(GContext *ctx, const GRect *bounds, HealthSpo2Chart 
     if (chart->hour_max[hour] == 0) {
       continue;
     }
-    const int16_t x =
-        plot.origin.x + (hour * pitch) + ((pitch - layout.bar_width) / 2);
-    const int16_t top = prv_bar_top(&layout, chart->hour_max[hour], chart->lo_axis,
-                                    chart->hi_axis);
-    const int16_t bottom = prv_bar_bottom(&layout, chart->hour_min[hour], chart->lo_axis,
-                                          chart->hi_axis);
+    const int16_t x = plot.origin.x + (hour * pitch) + ((pitch - layout.bar_width) / 2);
+    const int16_t top = prv_bar_top(&layout, chart->hour_max[hour], chart->lo_axis, chart->hi_axis);
+    const int16_t bottom =
+        prv_bar_bottom(&layout, chart->hour_min[hour], chart->lo_axis, chart->hi_axis);
     const GRect rect = GRect(x, top, layout.bar_width, PBL_MAX(bottom - top, 1));
     graphics_fill_round_rect(ctx, &rect, layout.bar_width / 2, GCornersAll);
   }

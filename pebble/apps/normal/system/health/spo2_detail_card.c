@@ -81,8 +81,8 @@ static void prv_draw_centered_text(GContext *ctx, const GRect *page, int16_t y, 
                      nullptr);
 }
 
-static int16_t prv_disclaimer_height(GContext *ctx, const GRect *page, const char *text,
-                                     GFont font, int16_t line_h, int16_t pad) {
+static int16_t prv_disclaimer_height(GContext *ctx, const GRect *page, const char *text, GFont font,
+                                     int16_t line_h, int16_t pad) {
   int16_t height = line_h;
   for (int i = 0; i < 4; i++) {
     const int16_t y = page->size.h - pad - height;
@@ -102,8 +102,8 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
 
   const GColor bg_color = system_theme_get_bg_color();
   const GColor legible = gcolor_legible_over(bg_color);
-  const GColor text_color =
-      PBL_IF_COLOR_ELSE(gcolor_equal(legible, GColorBlack) ? GColorMidnightGreen : legible, legible);
+  const GColor text_color = PBL_IF_COLOR_ELSE(
+      gcolor_equal(legible, GColorBlack) ? GColorMidnightGreen : legible, legible);
 
   const bool has_reading =
       (card_data->count > 0) && (card_data->last_percent > 0) && (card_data->last_utc_sec != 0);
@@ -121,13 +121,12 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
                        GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
 
     char time_text[16];
-    const time_t last_time =
-        pbl_time_from_low32(card_data->last_utc_sec, pbl_realtime());
+    const time_t last_time = pbl_time_from_low32(card_data->last_utc_sec, pbl_realtime());
     clock_copy_time_string_timestamp(time_text, sizeof(time_text), last_time);
-    graphics_draw_text(ctx, time_text, text_font,
-                       GRect(top_column.origin.x, top_y + value_h - line_h, top_column.size.w,
-                             line_h),
-                       GTextOverflowModeFill, GTextAlignmentRight, nullptr);
+    graphics_draw_text(
+        ctx, time_text, text_font,
+        GRect(top_column.origin.x, top_y + value_h - line_h, top_column.size.w, line_h),
+        GTextOverflowModeFill, GTextAlignmentRight, nullptr);
   } else {
     graphics_context_set_text_color(ctx, text_color);
     graphics_draw_text(ctx, EM_DASH, value_font,
@@ -143,8 +142,7 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
   const int16_t disclaimer_h =
       prv_disclaimer_height(ctx, page, disclaimer, text_font, line_h, SPO2_DETAIL_PAD);
   const int16_t disclaimer_y = page->size.h - SPO2_DETAIL_PAD - disclaimer_h;
-  const GRect disclaimer_column =
-      health_detail_card_page_column(page, disclaimer_y, disclaimer_h);
+  const GRect disclaimer_column = health_detail_card_page_column(page, disclaimer_y, disclaimer_h);
   graphics_context_set_text_color(ctx, text_color);
   graphics_draw_text(ctx, disclaimer, text_font, disclaimer_column, GTextOverflowModeWordWrap,
                      GTextAlignmentCenter, nullptr);
@@ -208,8 +206,7 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
   }
 }
 
-Window *health_spo2_detail_card_create(HealthData *health_data,
-                                       const ActivitySpO2History *today) {
+Window *health_spo2_detail_card_create(HealthData *health_data, const ActivitySpO2History *today) {
   HealthSpo2DetailCardData *card_data = app_zalloc_check(sizeof(HealthSpo2DetailCardData));
   card_data->health_data = health_data;
   card_data->enabled = activity_prefs_spo2_is_enabled();
@@ -228,11 +225,9 @@ Window *health_spo2_detail_card_create(HealthData *health_data,
       card_data->last_utc_sec = last->utc_sec;
     }
     if ((card_data->num_readings > 0) && (today->count > 0)) {
-      HealthSpo2ChartReading *points =
-          app_malloc_check(card_data->num_readings * sizeof(*points));
+      HealthSpo2ChartReading *points = app_malloc_check(card_data->num_readings * sizeof(*points));
       for (uint16_t i = 0; i < card_data->num_readings; i++) {
-        const time_t utc =
-            pbl_time_from_low32(today->readings[i].utc_sec, pbl_realtime());
+        const time_t utc = pbl_time_from_low32(today->readings[i].utc_sec, pbl_realtime());
         points[i] = (HealthSpo2ChartReading){
           .minute = (uint16_t)time_util_get_minute_of_day(utc),
           .percent = today->readings[i].percent,

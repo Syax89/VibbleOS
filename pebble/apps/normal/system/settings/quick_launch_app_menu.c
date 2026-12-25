@@ -166,8 +166,8 @@ static void prv_menu_draw_row(OptionMenu *option_menu, GContext *ctx, const Laye
     /// Shown in Quick Launch Settings for the app menu action.
     text = pbl_i18n_get(pbl_i18n_noop("Menu app"), data);
   } else {
-    AppMenuNode *node = app_menu_data_source_get_node_at_index(
-        &data->data_source, row - prv_custom_cells(data));
+    AppMenuNode *node =
+        app_menu_data_source_get_node_at_index(&data->data_source, row - prv_custom_cells(data));
     text = node->name;
   }
   option_menu_system_draw_row(option_menu, ctx, cell_layer, text_frame, text, selected, context);
