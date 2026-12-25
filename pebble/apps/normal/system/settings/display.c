@@ -27,6 +27,7 @@
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/shell/watchface_saver.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
@@ -208,12 +209,6 @@ static void prv_watchface_saver_submenu_push(void) {
   Window *window = settings_window_create_with_title(
       SettingsMenuItemDisplay, pbl_i18n_noop("Watchface Saver"), &data->callbacks);
   app_window_stack_push(window, true /* animated */);
-}
-
-//! No watchface declares support for the Watchface Saver API yet: keep the row disabled with the
-//! reason. When one does, report it here so the row opens the submenu again.
-static bool prv_has_compatible_watchface(void) {
-  return false;
 }
 
 // Text Size
@@ -806,7 +801,7 @@ static void prv_display_select_click_cb(SettingsCallbacks *context, uint16_t row
       prv_language_menu_push(data);
       break;
     case SettingsDisplayWatchfaceSaver:
-      if (prv_has_compatible_watchface()) {
+      if (watchface_saver_has_compatible_watchface()) {
         prv_watchface_saver_submenu_push();
       }
       break;
@@ -868,8 +863,9 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       break;
     case SettingsDisplayWatchfaceSaver:
       title = pbl_i18n_noop("Watchface Saver");
-      subtitle =
-          prv_has_compatible_watchface() ? nullptr : pbl_i18n_noop("No compatible watchface");
+      subtitle = watchface_saver_has_compatible_watchface()
+                     ? nullptr
+                     : pbl_i18n_noop("No compatible watchface");
       break;
 #ifdef CONFIG_APP_SCALING
     case SettingsDisplayLegacyAppMode:

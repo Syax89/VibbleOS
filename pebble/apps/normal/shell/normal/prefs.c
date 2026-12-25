@@ -33,6 +33,7 @@
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/prefs_private.h>
 #include <pebble/shell/system_theme.h>
+#include <pebble/shell/watchface_saver.h>
 #include <resource/resource_ids.auto.h>
 #ifdef CONFIG_ORIENTATION_MANAGER
 #include <pebble/services/orientation_manager.h>
@@ -1437,6 +1438,17 @@ void shell_prefs_init(void) {
 
   // Loading preferences bypasses their setters.
   prv_set_s_vibe_log_info_enabled(&s_vibe_log_info_enabled);
+
+  // No watchface supports the saver yet: clear the preferences left on by 1.0.0 so a future
+  // compatible watchface does not start with a setting its owner cannot turn off.
+  if (!watchface_saver_has_compatible_watchface()) {
+    if (s_watchface_saver_pause_animations) {
+      shell_prefs_set_watchface_saver_pause_animations(false);
+    }
+    if (s_watchface_saver_at_low_battery) {
+      shell_prefs_set_watchface_saver_at_low_battery(false);
+    }
+  }
 
   if (!prv_backlight_intensity_is_valid(s_backlight_intensity)) {
     s_backlight_intensity = BACKLIGHT_INTENSITY_DEFAULT;

@@ -15,13 +15,13 @@
 #include <fake_sys_work.h>
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system/toggle/quiet_time.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/alarms/alarm.h>
+#include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/shell/normal/quick_launch.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/prefs.h>
@@ -610,6 +610,27 @@ PBL_TEST(shell_prefs, watchface_saver) {
   pbl_test_assert(shell_prefs_get_watchface_saver_pause_animations());
   pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 5);
   shell_prefs_set_watchface_saver_pause_animations(false);
+}
+
+PBL_TEST(shell_prefs, watchface_saver_cleared_without_compatible_face) {
+  const bool on = true;
+  prv_store("watchfaceSaverPauseAnimations", &on, sizeof(on));
+  prv_store("watchfaceSaverAtLowBattery", &on, sizeof(on));
+
+  shell_prefs_init();
+
+  pbl_test_assert(!shell_prefs_get_watchface_saver_pause_animations());
+  pbl_test_assert(!shell_prefs_get_watchface_saver_at_low_battery());
+  bool stored = true;
+  prv_read("watchfaceSaverPauseAnimations", &stored, sizeof(stored));
+  pbl_test_assert(!stored);
+  prv_read("watchfaceSaverAtLowBattery", &stored, sizeof(stored));
+  pbl_test_assert(!stored);
+  pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 2);
+
+  // Nothing left to clear: a second boot writes nothing and does not notify again.
+  shell_prefs_init();
+  pbl_test_assert_eq(watchface_saver_updater_prefs_changed_fake.call_count, 2);
 }
 
 PBL_TEST(shell_prefs, charge_limit) {
