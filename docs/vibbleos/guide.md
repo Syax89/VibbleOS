@@ -234,15 +234,28 @@ is a change: before, the sensor ran for every manual workout.
 
 ## Sleep and heart rate
 
-- Nothing new to turn on. It works when *Settings > Health > Health Tracking* and
-  *HR Monitoring* are on; without readings sleep is tracked as before.
+- Nothing new to turn on. It works when *Settings > Health > Health Tracking* is
+  on and *HR Monitoring* is not *Disabled*; with it disabled, sleep is tracked
+  as before.
 - What changes: a good heart rate reading proves the watch is worn, so a very
   still night or long nap is less likely to be thrown away as if the watch were
-  on a table. Start and end of sleep are still decided by movement, and blood
-  oxygen is not used.
-- Limits: in computer simulations a little more time awake was counted as sleep,
-  and *Stand-By Mode* can still stop the readings during a very still
-  night. Not tried on a wrist. Details:
+  on a table. Start and end of sleep are still decided by movement alone, and
+  blood oxygen is not used.
+- **Automatic check:** when a forming sleep period has looked still and possibly
+  off the wrist for 20 minutes, the watch takes one heart rate reading to see
+  whether it is on the wrist. This also works during *Stand-By Mode*. There is
+  no screen, setting or command for it, and it can happen while the watch lies
+  on the bedside table. The green light on the back stays on for at most
+  60 seconds: it stops at the first good reading, or after 40 seconds if no
+  valid sample arrives. Checks are at least 30 minutes apart, and after three
+  without a good reading the watch waits for strong movement. It does not run
+  while charging.
+- The extra readings also appear in the *Health* heart rate chart, so there may
+  be a reading outside the chosen interval. To stop the checks, set *HR
+  Monitoring* to *Disabled*; this also stops the regular heart rate readings.
+- Limits: in computer simulations of the worn proof a little more time awake was
+  counted as sleep. Sleep accuracy and battery use of the automatic check have
+  not been measured, and it has not been tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
 
 ## Shake to close

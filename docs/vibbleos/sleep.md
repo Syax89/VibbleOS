@@ -2,7 +2,7 @@
 
 How the watch decides that you are asleep, how that compares with published
 methods, and what could be done better. Written from the code on `main`
-(commit `00d27e6bd`, 25 December 2026). **Nothing on this page was measured on a
+(commit `b8fba3228`, 25 December 2026). **Nothing on this page was measured on a
 watch**; the heart-rate worn proof was simulated on public sleep recordings, not
 tried on a wrist.
 
@@ -71,23 +71,41 @@ look at what comes after it.
 | Not worn: long run | 150 minutes or more overlapping the period, or a run covering it almost end to end |
 | Not worn: heart sensor | off-wrist reading in the last 15 minutes |
 | Worn proof from heart sensor | On-wrist reading with high confidence (80 or more) for 75 minutes, unless strong movement or an off-wrist reading clears it |
+| Automatic worn check | After 20 minutes of doubtful stillness in a forming sleep period; at least 30 minutes apart; pauses after 3 without a good reading, until strong movement |
 
 The not-worn rules in full are under *Not worn* on the
 [Kraepelin](../libraries/kraepelin.md) page.
 
 ### Heart sensor at night
 
-With heart rate monitoring on (the default), the watch measures every
-10 minutes for at most 60 seconds, so the green light is on for 10% of the
-time at most. The readings are stored. A valid on-wrist reading with high
-confidence also proves the watch is worn, so a very still sleeper is not
-discarded as if the watch were on a table. The proof lasts up to 75 minutes,
-the longest heart-rate interval plus the off-wrist margin, and strong
-movement or an off-wrist reading clears it. Sleep start and end are still
-decided by movement alone.
+With heart rate monitoring on (the default), the watch measures every 10
+minutes for at most 60 seconds, so these timed readings keep the green light
+on for 10% of the time at most. The readings are stored. A valid on-wrist
+reading with high confidence also proves the watch is worn, so a very still
+sleeper is not discarded as if the watch were on a table. The proof lasts up
+to 75 minutes, the longest heart-rate interval plus the off-wrist margin, and
+strong movement or an off-wrist reading clears it. Sleep start and end are
+still decided by movement alone.
 
-There is nothing new to turn on: *Health Tracking* and *HR Monitoring* must be
-on, and without readings nothing changes.
+**Automatic worn check.** When a forming sleep period has looked still and
+possibly off the wrist for 20 minutes, with no proof that the watch is worn, the
+watch opens one heart rate window on its own, outside the chosen interval:
+
+- also during *Stand-By Mode*; other users of the sensor stay paused;
+- the green light is on for at most 60 seconds: the window closes at the first
+  good reading, or after 40 seconds without a valid sample;
+- checks are at least 30 minutes apart, and after three without a good reading
+  the watch waits for strong movement;
+- not while charging, with *HR Monitoring* disabled, or right after the sensor
+  reported the watch off the wrist;
+- its readings are stored like the others and show in the *Health* heart rate
+  chart.
+
+While the timed readings keep proving the watch is worn, the check does not
+run.
+
+There is nothing new to turn on: *Health Tracking* must be on and *HR
+Monitoring* not disabled, and without readings nothing changes.
 
 Blood oxygen is off by default and is not used for sleep: research for this
 change found no evidence that it helps tell sleep from wake, and its readings
@@ -96,8 +114,9 @@ have no off-wrist signal.
 **Simulated, not worn.** The watch code was run on a computer on the 31 public
 [Walch recordings](#references), which come from another watch and have a sleep
 study to compare with. Heart rate readings were simulated every 10, 30 or 60
-minutes, from every possible starting minute: 3100 runs. With the default van
-Hees method, averages over the 31 nights:
+minutes, from every possible starting minute: 3100 runs. The automatic worn
+check is **not** part of these numbers. With the default van Hees method,
+averages over the 31 nights:
 
 | Against the sleep study | Without readings | Every 10 min | Every 30 min | Every 60 min |
 | --- | --- | --- | --- | --- |
@@ -121,9 +140,11 @@ error fell from 49 to 33 to 35 minutes, the total counted went from 2 to 18 to
 minute readings). The recordings have no naps and no time off the wrist.
 
 **A very still night can still be lost.** *Stand-By Mode* (*Settings > Battery*,
-on by default) stops heart rate readings after about 30 minutes without
-movement, and the proof lasts at most 75 minutes from the last reading. From
-reading the code; never tried on a wrist.
+on by default) stops the timed heart rate readings after about 30 minutes
+without movement. The automatic check can renew the proof during the night, but
+a proof still lasts at most 75 minutes from its reading, a good reading is not
+guaranteed, and after three failed checks the watch waits for strong movement.
+From reading the code; never tried on a wrist.
 
 ## Limits we can read in the code
 
@@ -144,6 +165,7 @@ These follow from the rules above. None has been reproduced on a watch.
   signals. The sleep recordings in the tests are old minute counts, which the
   default method cannot use. The worn proof has been simulated only on public
   recordings without naps or off-wrist periods, and not yet tried on a watch.
+  The automatic worn check has automated tests only.
 
 ## The one test on this watch
 
@@ -210,6 +232,8 @@ Suggestions, not decisions. In order of value for effort.
   and the rest is a small calculation.
 - The cost at night is the heart sensor. Fewer night measurements (every 30
   minutes) would save power, but make the off-wrist check weaker.
+- The automatic worn check adds short readings when sleep is in doubt, also
+  during *Stand-By Mode*.
 - Keep blood oxygen off unless you want it.
 
 Nothing here has been measured. Power changes should be checked with a current

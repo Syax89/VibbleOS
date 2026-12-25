@@ -54,7 +54,9 @@ means fewer measurements, but also less health data.
 
 *Settings > Battery > Stand-By Mode*, on by default, saves power when the watch
 is still. After about 30 minutes without movement it also stops the automatic
-heart rate and blood oxygen readings, until you move the watch.
+heart rate and blood oxygen readings, until you move the watch. One exception:
+while sleep is in doubt, a
+[short heart rate check](guide.md#sleep-and-heart-rate) can still run.
 
 ## Low battery and charging
 

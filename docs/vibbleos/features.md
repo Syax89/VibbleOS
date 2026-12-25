@@ -95,7 +95,8 @@ says how to use it.
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
-| [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Stand-By Mode* can still stop readings; not tried on a wrist |
+| [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Stand-By Mode* stops the timed readings; not tried on a wrist |
+| [Automatic worn check](guide.md#sleep-and-heart-rate): one heart rate reading when sleep is in doubt, also during *Stand-By Mode* (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On | Tests | Green light also on a bedside table; sleep accuracy and battery use not measured; not tried on a wrist |
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate** | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
 | [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; today only; *Stand-By Mode* leaves gaps; not a medical reading |
@@ -185,6 +186,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Privacy Lock | VibbleOS (upstream report 1429) | VibbleOS |
 | Watchface Saver | VibbleOS (upstream report 663) | VibbleOS |
 | Blood oxygen on the watch | VibbleOS | VibbleOS |
+| Sleep with heart rate and automatic worn check | VibbleOS | VibbleOS |
 | Shake to close | VibbleOS | VibbleOS |
 | Version number and release files | VibbleOS | VibbleOS |
 | Light sensor saving | VibbleOS | VibbleOS |
@@ -293,6 +295,9 @@ PebbleOS.
   were not checked one by one, so their status stays as listed. Calls, touch,
   battery over several days and going back to the official firmware are still
   to be checked.
+- Automatic worn check (`b8fba3228`): firmware and recovery firmware built for
+  Pebble Time 2, developer shell for three models; tests, 704 of 704, passed, on
+  the same code before the merge. Not tried on a wrist.
 
 ## Adding an entry
 

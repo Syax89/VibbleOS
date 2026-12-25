@@ -18,6 +18,10 @@ watch.
 - Sleep: with heart rate monitoring on, a good reading also proves that the watch
   is worn, so a very still night is less likely to be discarded. Tried only in a
   computer simulation ([sleep tracking](docs/vibbleos/sleep.md#heart-sensor-at-night)).
+- Sleep: when a still night could also be a watch left on a table, the watch
+  takes one heart rate reading to check that it is worn, also during Stand-By
+  Mode, unless *HR Monitoring* is disabled. Sleep accuracy and battery use are
+  not measured; not tried on a wrist.
 
 ### Changed
 
