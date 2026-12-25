@@ -26,6 +26,9 @@ watch.
   sleep period was thrown away and, once a day, heart sensor time and battery
   used. No heart rate values and nothing new sent
   ([diary](docs/vibbleos/guide.md#diary-in-the-watch-log)).
+- A one-page [watch check](docs/vibbleos/watch-check.md) for trying a build on a
+  wrist, and a [recipe](.agents/skills/add-feature/SKILL.md) that AI agents
+  follow when asked for a new feature.
 
 ### Changed
 

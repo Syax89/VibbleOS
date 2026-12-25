@@ -10,7 +10,8 @@ what was tested.
    branch from `main`, the only branch of VibbleOS. Name yours
    `vibble-<topic>`, e.g. `vibble-gentle-wake`.
 2. Let your agent read [`AGENTS.md`](AGENTS.md), then describe what you want.
-   Keep one feature or fix per pull request.
+   Keep one feature or fix per pull request. For a new feature the agent
+   follows [this recipe](.agents/skills/add-feature/SKILL.md).
 3. Run the checks you can and write down the results.
 4. Open the pull request **against `Syax89/VibbleOS`, branch `main`**. GitHub
    preselects the original PebbleOS repository as the base of a fork: change it.

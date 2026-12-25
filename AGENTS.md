@@ -28,6 +28,8 @@ These come first where they differ from the PebbleOS rules further down.
 - Never add a `Signed-off-by` line: only the person can.
 - Do not report something as working because it compiles. Say which of these
   you did: built, unit tests, emulator, real watch.
+- Asked for a new feature, or to change what the wearer sees or does: follow
+  `.agents/skills/add-feature/SKILL.md`.
 - When a change lands, add it to `docs/vibbleos/features.md`.
 - Every new feature gets a UX review before it lands: can the wearer find it
   and use it, and how? Write the steps in `docs/vibbleos/guide.md`, and say what the review was based on (code, emulator or watch).
