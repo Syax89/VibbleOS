@@ -2171,6 +2171,12 @@ static void prv_do_activity_session(time_t now_utc, ActivitySession *session) {
 
 // ------------------------------------------------------------------------------------------------
 void prv_process_activity_sessions(time_t now_utc) {
+  // Session insights are off by default. Each session would be discarded in
+  // prv_do_activity_session(), so do not allocate and copy them every minute until they are on.
+  if (!s_activity_session_settings.enabled || !activity_prefs_activity_insights_are_enabled()) {
+    return;
+  }
+
   uint32_t num_sessions = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT;
   ActivitySession *sessions = pbl_zalloc_check(num_sessions * sizeof(ActivitySession));
 

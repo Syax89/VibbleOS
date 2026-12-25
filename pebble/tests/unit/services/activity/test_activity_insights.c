@@ -79,6 +79,8 @@ typedef struct StaticData {
   int notifs_shown;
   time_t last_pin_timestamp;
   time_t last_notif_timestamp;
+  bool activity_insights_enabled;
+  uint32_t session_queries;
 } StaticData;
 static StaticData s_data = {};
 
@@ -89,7 +91,7 @@ uint16_t activity_prefs_get_activity_summary_minute(void) {
 }
 
 bool activity_prefs_activity_insights_are_enabled(void) {
-  return true;
+  return s_data.activity_insights_enabled;
 }
 
 bool activity_prefs_sleep_insights_are_enabled(void) {
@@ -232,6 +234,7 @@ void prv_add_walk_session(double offset_hours, double length_hours) {
 }
 
 bool activity_get_sessions(uint32_t *session_entries, ActivitySession *sessions) {
+  s_data.session_queries++;
   // Only return the sleep sessions that belong to "today"
   time_t start_of_today_utc = time_util_get_midnight_of(pbl_realtime());
   int last_sleep_second_of_day = ACTIVITY_LAST_SLEEP_MINUTE_OF_DAY * PBL_SEC_PER_MIN;
@@ -447,6 +450,7 @@ PBL_TEST_SETUP(activity_insights) {
   s_health_app_opened_version = 0;
 
   s_data = (StaticData){};
+  s_data.activity_insights_enabled = true;
   s_activity_summary_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE;
   s_timeline_exists = true;
   s_blobdb_subscription = nullptr;
@@ -927,6 +931,20 @@ PBL_TEST(activity_insights, activation_delay_insights_fifteen_interval_trigger) 
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
   pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+}
+
+// Session insights are off by default, so the per-minute handler must not read all sessions.
+PBL_TEST(activity_insights, disabled_session_insights_skip_session_scan) {
+  s_data.activity_insights_enabled = false;
+  activity_insights_init(pbl_realtime());
+  s_data.session_queries = 0;
+
+  activity_insights_process_minute_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.session_queries, 0);
+
+  s_data.activity_insights_enabled = true;
+  activity_insights_process_minute_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.session_queries, 1);
 }
 
 // Make sure that when the watch resets, we retain state properly
