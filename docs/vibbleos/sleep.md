@@ -2,7 +2,7 @@
 
 How the watch decides that you are asleep, how that compares with published
 methods, and what could be done better. Written from the code on `main`
-(commit `b8fba3228`, 25 December 2026). **Nothing on this page was measured on a
+(commit `657b0a8ce`, 25 December 2026). **Nothing on this page was measured on a
 watch**; the heart-rate worn proof was simulated on public sleep recordings, not
 tried on a wrist.
 
@@ -145,6 +145,12 @@ without movement. The automatic check can renew the proof during the night, but
 a proof still lasts at most 75 minutes from its reading, a good reading is not
 guaranteed, and after three failed checks the watch waits for strong movement.
 From reading the code; never tried on a wrist.
+
+## Finding out why a night is missing
+
+The watch writes to its own log when the automatic check starts and ends, and
+when a sleep period of about an hour or more is thrown away, with the reason. See
+[Diary in the watch log](guide.md#diary-in-the-watch-log).
 
 ## Limits we can read in the code
 

@@ -41,6 +41,9 @@ Some entries that depend on another setting are now always listed, with the
 reason under the name, for example *Set a combo first*, *Touch off* or *Turn on
 Health Tracking to use these items*. Choices you made before stay.
 
+The notice shown the first time you long press a button is now titled *Quick
+Actions*, like the menu.
+
 The menus were checked with automated tests and emulator captures, not on a
 watch.
 
@@ -68,11 +71,11 @@ watch.
 - Steps: highlight the option and press Select, or tap it.
 - What the wearer sees: dark theme after sunset, light after sunrise, using the
   times the phone sends. Choose *Off* in the same menu to stop.
-- Picking it shows "Sunset times come from phone / Open the Pebble app to
-  update" for 3 seconds.
-- Open points: until the phone has sent those times, the watch uses 6:00 to
-  18:00. The message does not say which of the two is in use. The message was
-  seen in the emulator.
+- Picking it from another mode shows "Uses phone sunset times. / Default:
+  6:00–18:00. / Update via Pebble app." for 3 seconds. Until the phone has sent
+  its times, the watch uses 6:00 to 18:00.
+- Open points: nothing on screen says which of the two is in use. The message
+  was seen in the emulator.
 
 ## Missing emoji
 
@@ -111,6 +114,8 @@ watch.
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
   turn it all off, set Lock Combo and Auto-Lock to Off and remove the Quick
   Actions binding. *Toggle Auto-Lock* in Quick Actions only pauses Auto-Lock.
+  Without an unlock gesture it shows "Add Lock Buttons to Quick Actions" for
+  3 seconds.
 - To also keep notifications off the locked screen, see
   [Privacy Lock](#privacy-lock).
 - Open points: setup is split between two screens, and tapping the locked screen
@@ -197,6 +202,9 @@ is a change: before, the sensor ran for every manual workout.
   *Health Tracking* is off the row cannot be changed and says so.
 - Steps: turn on *Health Tracking*, then *HR During Activity*, before you start
   the workout. If you had already turned it on, it stays on.
+- On `main` the row then reads *Off · heart rate hidden*. The first time you
+  open *Workout* with it off, a notice says "Heart rate is hidden. Turn on HR
+  During Activity in Settings > Health." It shows once, not at every workout.
 - With it off: the workout does not run the sensor, the screen leaves the heart
   rate out, and no reading counts towards the workout, not even the periodic
   ones of *HR Monitoring*. Those go on as usual outside the workout.
@@ -257,6 +265,43 @@ is a change: before, the sensor ran for every manual workout.
   counted as sleep. Sleep accuracy and battery use of the automatic check have
   not been measured, and it has not been tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
+
+## Stand-By Mode
+
+- Where: *Settings > Battery > Stand-By Mode*, **on by default**. On `main` the
+  row reads *On · stops HR and SpO2*.
+- What it does: after about 30 minutes without movement, the automatic heart
+  rate and blood oxygen readings stop, so their charts can have gaps. The one
+  exception is the [sleep check](#sleep-and-heart-rate), which can still take a
+  heart rate reading.
+- Moving the watch resumes the readings.
+- Switching it on shows "Stops HR and SpO2, except sleep heart-rate checks. Move
+  to resume." for 4 seconds.
+- Open points: in Italian at the large text size the line under the row is cut
+  short; the notice is complete. Seen in the emulator, not on a wrist.
+
+## Diary in the watch log
+
+For testing on a wrist. There is no screen and nothing to turn on; it needs
+*Health Tracking*. The watch adds lines that start with `Diary:` to its own log:
+
+- when the [sleep check](#sleep-and-heart-rate) starts, and how it ends: heart
+  rate found, or not found because the watch is off the wrist or there is no
+  reading;
+- when a sleep period of about an hour or more is thrown away, and why: watch
+  not worn, or too much movement;
+- once a day, how long the heart sensor was on, how many battery points were
+  used and over how many minutes of tracking.
+
+The lines hold no heart rate values, and the watch sends nothing new on its own.
+The log has a fixed size and overwrites its oldest lines. The daily count starts
+again after a restart, and shorter rests are not listed.
+
+To get the log, in the Pebble app open *Report a bug* and tap the share icon at
+the top: it makes a `.zip` file without sending a report. This comes from reading
+the app's code and was not tried on a phone. The file also holds data about your
+phone and watch, so check it before you pass it on, and do not attach it to a
+public report without looking.
 
 ## Shake to close
 
@@ -332,11 +377,11 @@ is a change: before, the sensor ran for every manual workout.
 only with watchfaces written to support it, and we know of none. No effect on a
 watchface and no battery saving has been seen or measured.
 
-- Where: *Settings > Display > Watchface Saver*, with *Pause Animations* and *At
-  Low Battery*. Both are **off by default**.
-- Steps: switch either one *On*. A 3 second notice explains it: "Works only with
-  watchfaces that support it. They stop animating and update once a minute." or
-  "Turns saver on at 20% battery or less, and off while charging."
+- Where: *Settings > Display > Watchface Saver*. **On `main` the row is
+  disabled** and reads *No compatible watchface*: selecting it opens nothing.
+- In 1.0.0 it opens *Pause Animations* and *At Low Battery*, both **off by
+  default**. A choice made there stays after the update, but cannot be changed
+  from the watch while the row is disabled.
 - When it is active: whenever *Pause Animations* is on; or, with *At Low
   Battery* on, at 20% or less while not charging.
 - What a compatible watchface should do: stop its animations and update at most
@@ -344,8 +389,8 @@ watchface and no battery saving has been seen or measured.
 - **For developers:** `watchface_saver_service_peek`,
   `watchface_saver_service_subscribe` and `watchface_saver_service_unsubscribe`
   (SDK revision 126).
-- Usability check: the menu and notices were seen in the emulator. The effect was
-  not.
+- Usability check: the menu, its notices and the disabled row were seen in the
+  emulator. The effect was not.
 
 ## Full caller name
 
@@ -407,9 +452,10 @@ Never tried on a real charger.
 - Steps: choose *Off* (the default), *80%* or *90%*. A phone app may set any
   level from 50 to 95%, but no released app does yet.
 - What the wearer should see: on the charger, charging stops at the chosen
-  level and the watch runs from USB power. The charging screen goes away and
-  nothing else says that the limit is holding the charge. Charging resumes when
-  the level drops below the limit.
+  level and the watch runs from USB power. The charging screen goes away. On
+  `main`, a notice then reads *Charging paused: 80% limit* (with your level) for
+  3 seconds; after it, nothing on screen says that the limit is holding the
+  charge. Charging resumes when the level drops below the limit.
 - Turning the limit on while the battery is already above it stops the charge
   at once.
 - If charging seems to stop early, check this setting first.
@@ -474,6 +520,9 @@ Nothing to enable. None of these was tried on a watch.
   sensor recovers after an unexpected reset.
 - **After a driver error:** backlight, compass, touch and light sensor no longer
   keep a wrong idea of their state.
+- **Microphone (on `main` for 1.0.1):** after a recording error the watch now
+  lets the microphone go and can sleep deeply again, instead of waiting for the
+  app to close. Tested on a computer only.
 - **Bluetooth:** if the phone does not grant the slow, power saving connection,
   the watch asks again later.
 - **Battery safety:** the discharge current limit is written again after an
@@ -509,7 +558,7 @@ screens nor the JavaScript error were evaluated. There is nothing to enable.
   and download errors are readable.
 - **Shutdown and Auto-Lock:** small screens with large text ask "Shut down?";
   Time 2 keeps the full question. The setup hint reads "Add Lock Buttons to Quick
-  Launch"; on `main` that menu is now called *Quick Actions*.
+  Actions" on `main` ("Quick Launch" in 1.0.0).
 - **Weather:** swipe right to go back.
 - **Workout:** on a detected workout, the three dots on the Down side open the
   manual choice. Swipe right cancels the countdown.

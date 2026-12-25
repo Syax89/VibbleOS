@@ -63,6 +63,8 @@ says how to use it.
 | [Swipe right in Weather](guide.md#design-corrections) goes back | Weather app | On | Emulator | None recorded |
 | [Workout screens](guide.md#design-corrections): clearer detected workout and countdown | Workout app | On | Tests, emulator | None recorded |
 
+| [Clearer labels](guide.md#stand-by-mode) (1.0.1): what [Stand-By](guide.md#stand-by-mode) stops, [charging paused](guide.md#charge-limit), [hidden heart rate](guide.md#heart-rate-in-manual-workouts), [sunset default](guide.md#sunset-to-sunrise-dark-mode), [no compatible watchface](guide.md#watchface-saver), *Quick Actions* | Settings, Workout, charging | On | Tests, emulator | Not tried on a watch; one Italian line is cut at the large text size |
+
 ### Screen and light
 
 | Feature | Where | Default | Tried | Known limits |
@@ -71,7 +73,7 @@ says how to use it.
 | [Lit backlight stays on with touch](guide.md#backlight-and-touch) in Quiet Time | *Settings > Quiet Time > Light While Silent > Light on touch* | Acts only when that row is Off (it is On) | Tests | The row does not say this |
 | [Music clock size](guide.md#music-clock-size) follows the status bar style | *Settings > Notifications > Clock & Music* | On; visible after choosing a style other than Default | Tests | None recorded |
 | [Dark theme legibility](guide.md#design-corrections) | Factory reset, group header, download errors | On, in the dark theme | Emulator | Round screens not evaluated |
-| [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | Layout checked in English only |
+| [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | Layout checked in English; the Auto-Lock hint also in Italian |
 | [Alarm and audio animations](guide.md#design-corrections) | Alarm dismissal, Call Audio menu | On | Emulator | None recorded |
 | [VibbleOS start-up logo](guide.md#start-up-logo) | While the Time 2 starts | On | Build | Never seen on a real start; recovery keeps the old logo |
 
@@ -85,9 +87,9 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > Battery > Charge Limit* | Off | Tests; menu seen in the emulator | **Never tried on a real charger**; no screen says the limit is holding the charge |
+| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > Battery > Charge Limit* | Off | Tests; menu seen in the emulator | **Never tried on a real charger**; only a 3 second notice (1.0.1) says the limit is holding the charge |
 | [No screen wake at the end of a charge](guide.md#more-fixes) when the cable state has not changed (1.0.1) | Charging | On | Tests | Not tried on a watch |
-| [Watchface Saver](guide.md#watchface-saver): groundwork for watchfaces to stop animating | *Settings > Display > Watchface Saver* | Off | Tests; menu seen in the emulator | **No watchface known to support it**; no effect or saving seen |
+| [Watchface Saver](guide.md#watchface-saver): groundwork for watchfaces to stop animating | *Settings > Display > Watchface Saver* | Off | Tests; menu seen in the emulator | **No watchface known to support it**, so the row is disabled in 1.0.1; no effect or saving seen |
 | [Steadier battery percentage timing](guide.md#compass-and-battery-percentage): fractions of a second are counted | Battery percentage | On | Tests | The value may read slightly differently than before |
 
 ### Health
@@ -97,9 +99,11 @@ says how to use it.
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
 | [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Stand-By Mode* stops the timed readings; not tried on a wrist |
 | [Automatic worn check](guide.md#sleep-and-heart-rate): one heart rate reading when sleep is in doubt, also during *Stand-By Mode* (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On | Tests | Green light also on a bedside table; sleep accuracy and battery use not measured; not tried on a wrist |
-| [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate** | Tests, emulator | Not tried on a watch |
+| [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate**; 1.0.1 says so in the row and once in *Workout* | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
 | [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; today only; *Stand-By Mode* leaves gaps; not a medical reading |
+
+| [Sleep and sensor diary](guide.md#diary-in-the-watch-log) in the watch log (1.0.1) | Watch log; no screen | On with *Health Tracking* | Tests | Download from the phone app not tried; daily count restarts with the watch |
 
 ### Apps and SDK
 
@@ -126,6 +130,8 @@ says how to use it.
 | [Two small battery savings](guide.md#more-fixes): light sensor and incoming app messages | Internal | On | Tests | Saving not measured |
 | [Driver fixes](guide.md#more-fixes): screen, speaker, motor, sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests for some parts; the others have no test of their own | Never tried on a watch; no saving measured |
 | [Small power savings](guide.md#more-fixes): shorter fast Bluetooth mode after connecting, fewer writes | Internal | On | Tests in part | Saving not measured |
+| [Microphone released after a recording error](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On | Tests | Not tried on a watch |
+| [Experimental sensor options](battery.md#experimental-sensor-options): longer motion sensor watchdog, wrist tilt inside the sensor (1.0.1) | `CONFIG_VIBBLE_POWER_EXPERIMENTS` | **Off; in no package** | Tests, build | Never tried on a watch; no power measured |
 | Compass heading in the emulator | `qemu_pebble` apps | Emulator only | Tests | Not tried in the emulator here |
 | Test resource snapshots: script and check | Test workflow | On | Tests | None recorded |
 | Music position log | Diagnostic log | On | Build | None recorded |
@@ -187,6 +193,10 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Watchface Saver | VibbleOS (upstream report 663) | VibbleOS |
 | Blood oxygen on the watch | VibbleOS | VibbleOS |
 | Sleep with heart rate and automatic worn check | VibbleOS | VibbleOS |
+| Clearer labels | VibbleOS | VibbleOS |
+| Sleep and sensor diary | VibbleOS | VibbleOS |
+| Microphone release after an error | VibbleOS | VibbleOS |
+| Experimental sensor options | VibbleOS; wrist tilt program from an STMicroelectronics example (BSD-3-Clause) | STMicroelectronics (wrist tilt program) |
 | Shake to close | VibbleOS | VibbleOS |
 | Version number and release files | VibbleOS | VibbleOS |
 | Light sensor saving | VibbleOS | VibbleOS |
@@ -215,7 +225,8 @@ The two together with the final Italian texts, up to `eb94cd365` and including
 the developer shell fix, and the new blood oxygen page, up to `53d47f625`,
 passed too, and so did the blood oxygen card that replaced that page, at
 `075bb6af3`, and the driver fixes, at `21e0e52dc`, and the second round of driver
-fixes with the three part version number, at `53195dd10`.
+fixes with the three part version number, at `53195dd10`. The clearer labels,
+microphone fix, sensor options and diary passed at `657b0a8ce`.
 
 ## Test log
 
@@ -298,6 +309,11 @@ PebbleOS.
 - Automatic worn check (`b8fba3228`): firmware and recovery firmware built for
   Pebble Time 2, developer shell for three models; tests, 704 of 704, passed, on
   the same code before the merge. Not tried on a wrist.
+- Clearer labels, microphone fix, sensor options and diary (up to `657b0a8ce`):
+  tests, 709 of 709, passed, with firmware, recovery firmware and developer shell
+  builds, before a last build guard and format change; firmware for Time 2 and
+  two other boards rebuilt at that commit; Time 2 firmware also built with the
+  experimental option on; screens seen in the emulator. Nothing tried on a watch.
 
 ## Adding an entry
 

@@ -56,7 +56,8 @@ means fewer measurements, but also less health data.
 is still. After about 30 minutes without movement it also stops the automatic
 heart rate and blood oxygen readings, until you move the watch. One exception:
 while sleep is in doubt, a
-[short heart rate check](guide.md#sleep-and-heart-rate) can still run.
+[short heart rate check](guide.md#sleep-and-heart-rate) can still run. The row
+says what stops; see [Stand-By Mode](guide.md#stand-by-mode).
 
 ## Low battery and charging
 
@@ -66,6 +67,27 @@ while sleep is in doubt, a
 - You can limit the charge to 80% or 90% in *Settings > Battery > Charge Limit*.
   It is off by default and has never been tried on a real charger. Read
   [Charge limit](guide.md#charge-limit) before turning it on.
+
+## Experimental sensor options
+
+For developers, not in any package. `CONFIG_VIBBLE_POWER_EXPERIMENTS` (**off by
+default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes two things about the
+motion sensor of Time 2:
+
+- the check that recovers a stuck interrupt, when only shakes are watched, runs
+  every 15 seconds instead of 5;
+- *Wake on motion* uses a wrist tilt detector that runs inside the sensor, with
+  the accelerometer at 26 Hz, instead of any shake.
+
+Automated tests and a build with the option on passed. **Neither was tried on a
+watch and no power was measured.** The ST example was written for a range of
+±8 g and Time 2 uses ±4 g, so its thresholds may need tuning, and the way the
+interrupt is cleared is not verified. With the option off the sensor behaves as
+before.
+
+The wrist tilt program comes from an STMicroelectronics example, copyright 2025
+STMicroelectronics, under the BSD-3-Clause license: see
+[`lsm6dso_wrist_tilt.LICENSE`](../../drivers/sensor/imu/lsm6dso_wrist_tilt.LICENSE).
 
 ## To make the battery last longer
 

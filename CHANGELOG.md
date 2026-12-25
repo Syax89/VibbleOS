@@ -22,6 +22,10 @@ watch.
   takes one heart rate reading to check that it is worn, also during Stand-By
   Mode, unless *HR Monitoring* is disabled. Sleep accuracy and battery use are
   not measured; not tried on a wrist.
+- A diary in the watch log for wrist tests: how the sleep check went, why a long
+  sleep period was thrown away and, once a day, heart sensor time and battery
+  used. No heart rate values and nothing new sent
+  ([diary](docs/vibbleos/guide.md#diary-in-the-watch-log)).
 
 ### Changed
 
@@ -30,6 +34,11 @@ watch.
   in English and in the Italian pack
   ([what moved](docs/vibbleos/guide.md#menus-in-101)).
 - Settings that need another setting first stay listed and say why.
+- Clearer texts: *Stand-By Mode* says that it stops heart rate and blood oxygen;
+  a notice says when the charge limit pauses charging; *HR During Activity* off
+  says that heart rate is hidden, also once in *Workout*; the sunset notice gives
+  the 6:00–18:00 default; the last *Quick Launch* texts say *Quick Actions*.
+- *Watchface Saver* is disabled, with the reason, until a watchface supports it.
 
 ### Fixed
 
@@ -39,6 +48,8 @@ watch.
   from before midnight says it is from yesterday.
 - At the end of a charge the watch no longer wakes its screen when the charger
   connection has not changed.
+- After a microphone recording error the watch releases it and can sleep deeply
+  again.
 
 ### Documentation
 
