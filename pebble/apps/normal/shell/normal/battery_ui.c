@@ -554,10 +554,10 @@ static void prv_paused_draw(Layer *layer, GContext *ctx) {
   const GRect pole = GRect(ox + 180, oy + 145, 5, 12);
   const GRect inner = GRect(ox + 19, oy + 142, 158, 18);
   graphics_context_set_fill_color(ctx, GColorBlack);
-  graphics_fill_rect(ctx, &body, 0, GCornerNone);
-  graphics_fill_rect(ctx, &pole, 0, GCornerNone);
+  graphics_fill_rect(ctx, &body);
+  graphics_fill_rect(ctx, &pole);
   graphics_context_set_fill_color(ctx, GColorWhite);
-  graphics_fill_rect(ctx, &inner, 0, GCornerNone);
+  graphics_fill_rect(ctx, &inner);
 
   const int16_t usable = 154;
   int16_t filled = (usable * paused->limit + 50) / 100;
@@ -565,11 +565,11 @@ static void prv_paused_draw(Layer *layer, GContext *ctx) {
   if (filled > 0) {
     const GRect fill = GRect(ox + 21, oy + 144, filled, 14);
     graphics_context_set_fill_color(ctx, GColorKellyGreen);
-    graphics_fill_rect(ctx, &fill, 0, GCornerNone);
+    graphics_fill_rect(ctx, &fill);
   }
   const GRect notch = GRect(ox + 21 + filled - 2, oy + 132, 4, 38);
   graphics_context_set_fill_color(ctx, GColorBlack);
-  graphics_fill_rect(ctx, &notch, 0, GCornerNone);
+  graphics_fill_rect(ctx, &notch);
 
   prv_draw_paused_text(ctx, paused->bottom, text_font, oy + 196, ox, 200);
 }

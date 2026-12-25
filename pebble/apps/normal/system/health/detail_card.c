@@ -589,7 +589,7 @@ static void prv_draw_action(HealthDetailCard *detail_card, GContext *ctx, const 
   const int16_t top = rect->origin.y + ((rect->size.h - content_h) / 2);
   int16_t x = rect->origin.x + ACTION_BUTTON_PAD_X;
   if (detail_card->action_icon) {
-    gdraw_command_image_draw(detail_card->action_icon,
+    gdraw_command_image_draw(ctx, detail_card->action_icon,
                              GPoint(x, top + ((content_h - icon_size.h) / 2)));
     x += icon_size.w + icon_gap;
   }

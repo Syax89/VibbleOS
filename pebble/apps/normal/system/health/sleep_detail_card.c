@@ -9,12 +9,15 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/text.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/graphics/draw/bitmap.h>
@@ -24,6 +27,7 @@
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <resource/resource_ids.auto.h>
 
 typedef struct HealthSleepDetailCard {
   HealthData *health_data;
@@ -487,7 +491,7 @@ static void prv_draw_last_night(GContext *ctx, const GRect *page, void *context)
   // Separator and battery block
   const GRect separator = GRect(column_x, page->origin.y + 125, column_w, 2);
   graphics_context_set_fill_color(ctx, accent);
-  graphics_fill_rect(ctx, &separator, 0, GCornerNone);
+  graphics_fill_rect(ctx, &separator);
 
   graphics_context_set_text_color(ctx, accent);
   const int16_t label_h = fonts_get_font_height(label_font);
