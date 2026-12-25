@@ -178,8 +178,7 @@ static bool prv_touch_hold_allowed(void) {
   }
   // Only a modal that takes input blocks the hold: the timeline peek stays on the modal stack and
   // lets input through to the watchface.
-  if (modal_manager_get_enabled() &&
-      !(modal_manager_get_properties() & ModalProperty_Unfocused)) {
+  if (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused)) {
     return false;
   }
   if (!app_manager_is_watchface_running() || !touch_service_is_globally_enabled()) {
