@@ -2029,7 +2029,7 @@ msgid "HR Monitoring"
 msgstr "Monitoraggio FC"
 
 msgid "SpO2 Monitoring"
-msgstr "Ogni quanto"
+msgstr "Monitoraggio SpO2"
 
 msgid "Health Tracking"
 msgstr "Monitora salute"
@@ -2117,16 +2117,20 @@ msgid "All"
 msgstr "Tutte"
 
 msgid "Group by Sender"
-msgstr "Per mittente..."
+msgstr "Raggruppa per mittente"
+
+#. VibbleOS
+msgid "Grouping"
+msgstr "Raggruppa"
 
 msgid "Status Bar"
 msgstr "Barra di stato"
 
 msgid "Tap Up"
-msgstr "Tocco su"
+msgstr "Premi su"
 
 msgid "Tap Down"
-msgstr "Tocco giù"
+msgstr "Premi giù"
 
 msgid "Hold Up"
 msgstr "Premuto su"
@@ -3405,6 +3409,14 @@ msgid "SpO2 · %s"
 msgstr "SpO2 · %s"
 
 #. VibbleOS
+msgid "SpO2 · Yesterday %s"
+msgstr "SpO2 · Ieri %s"
+
+#. VibbleOS
+msgid "SpO2 · Yesterday"
+msgstr "SpO2 · Ieri"
+
+#. VibbleOS
 msgid "SpO2 · No data"
 msgstr "SpO2 · Nessun dato"
 
@@ -3442,7 +3454,7 @@ msgstr "Impostazioni > Salute > SpO2"
 
 #. VibbleOS
 msgid "SpO2 Monitoring / Interval"
-msgstr "Monitoraggio SpO2 / Ogni quanto"
+msgstr "Monitoraggio SpO2"
 
 #. VibbleOS
 msgid "Quick Actions"

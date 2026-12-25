@@ -327,8 +327,9 @@ static void prv_notification_grouping_range_menu_push(SettingsNotificationsData 
   const OptionMenuCallbacks callbacks = {
     .select = prv_notification_grouping_range_menu_select,
   };
-  /// Title for the notification sender grouping settings screen
-  const char *title = pbl_i18n_noop("Group by Sender");
+  /// Title for the notification sender grouping settings screen. Shorter than the row's title,
+  /// which does not fit the header
+  const char *title = pbl_i18n_noop("Grouping");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine,
                             alerts_preferences_get_notification_grouping_range(), &callbacks,
                             PBL_ARRAY_SIZE(s_notification_grouping_range_labels),
