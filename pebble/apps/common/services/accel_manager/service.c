@@ -158,9 +158,19 @@ static int64_t prv_realtime_offset_ms(void) {
 static void prv_update_events(void) {
   uint8_t events = 0U;
 
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  // Motion backlight comes from the wrist tilt gesture, not from every shake
+  if (s_shake_tasks != 0) {
+    events |= PBL_BIT(PBL_SENSOR_EVENT_SHAKE);
+  }
+  if (s_motion_backlight_subscribed) {
+    events |= PBL_BIT(PBL_SENSOR_EVENT_WRIST_TILT);
+  }
+#else
   if ((s_shake_tasks != 0) || s_motion_backlight_subscribed) {
     events |= PBL_BIT(PBL_SENSOR_EVENT_SHAKE);
   }
+#endif
   if (s_double_tap_tasks != 0) {
     events |= PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP);
   }
@@ -634,15 +644,31 @@ static void prv_shake_detected(IMUCoordinateAxis axis, int32_t direction) {
 #endif
 
   pbl_wire_publish(&accel_shake_chan, accel_tap_pack(axis, direction));
+#if !defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
   pbl_sensing_lock(ACCEL);
   const bool motion_backlight = s_motion_backlight_subscribed;
   pbl_sensing_unlock(ACCEL);
   if (motion_backlight) {
     pbl_wire_publish(&accel_motion_backlight_chan, accel_tap_pack(axis, direction));
   }
+#endif
 
   PBL_ANALYTICS_ADD(accel_shake_count, 1);
 }
+
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+static void prv_wrist_tilt_detected(void) {
+  bool motion_backlight;
+
+  pbl_sensing_lock(ACCEL);
+  motion_backlight = s_motion_backlight_subscribed;
+  pbl_sensing_unlock(ACCEL);
+  if (motion_backlight) {
+    PBL_LOG_DBG("Wrist tilt detected");
+    pbl_wire_publish(&accel_motion_backlight_chan, accel_tap_pack(AXIS_Z, 1));
+  }
+}
+#endif
 
 static void prv_double_tap_detected(IMUCoordinateAxis axis, int32_t direction) {
   if (prv_shake_caused_by_vibe()) {
@@ -691,6 +717,13 @@ static void prv_event_work(struct pbl_work *work) {
       case PBL_SENSOR_EVENT_DOUBLE_TAP:
         prv_double_tap_detected(axis, direction);
         break;
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+      case PBL_SENSOR_EVENT_WRIST_TILT:
+        (void)axis;
+        (void)direction;
+        prv_wrist_tilt_detected();
+        break;
+#endif
       default:
         break;
     }

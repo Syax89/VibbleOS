@@ -189,9 +189,15 @@ static const struct pbl_sensor_ops s_fake_ops = {
 };
 
 PBL_SENSOR_STREAM_STATE_DEFINE(s_fake_accel, 2, 6);
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+#define FAKE_ACCEL_EVENTS                                                   \
+  (PBL_BIT(PBL_SENSOR_EVENT_SHAKE) | PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP) | \
+   PBL_BIT(PBL_SENSOR_EVENT_WRIST_TILT))
+#else
+#define FAKE_ACCEL_EVENTS (PBL_BIT(PBL_SENSOR_EVENT_SHAKE) | PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP))
+#endif
 static const struct pbl_sensor s_fake_accel =
-    PBL_SENSOR_INIT(s_fake_accel, "accel", nullptr, &s_fake_ops, s_chans,
-                    PBL_BIT(PBL_SENSOR_EVENT_SHAKE) | PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP),
+    PBL_SENSOR_INIT(s_fake_accel, "accel", nullptr, &s_fake_ops, s_chans, FAKE_ACCEL_EVENTS,
                     PBL_SENSOR_MOUNT_IDENTITY);
 const struct pbl_sensor *const ACCEL = &s_fake_accel;
 
@@ -254,6 +260,9 @@ PBL_TEST_SETUP(accel_manager) {
 PBL_TEST_TEARDOWN(accel_manager) {
   accel_manager_set_rotated(false);
   (void)pbl_sensor_set_event(ACCEL, PBL_SENSOR_EVENT_SHAKE, false);
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  (void)pbl_sensor_set_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT, false);
+#endif
   test_accel_manager_reset();
   fake_sys_work_callbacks_cleanup();
 }
@@ -728,6 +737,48 @@ static void prv_report_shake(enum pbl_sensor_mod mod, int8_t direction) {
   pbl_sensor_report_event(ACCEL, &event);
 }
 
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+static void prv_report_wrist_tilt(void) {
+  const struct pbl_sensor_event event = {
+    .type = PBL_SENSOR_EVENT_WRIST_TILT,
+    .mod = PBL_SENSOR_MOD_Z,
+    .direction = 1,
+  };
+
+  pbl_sensor_report_event(ACCEL, &event);
+}
+
+PBL_TEST(accel_manager, wrist_tilt_drives_motion_backlight) {
+  s_shake_count = 0;
+  s_motion_backlight_count = 0;
+  accel_manager_set_motion_backlight_enabled(true);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT));
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+
+  prv_report_wrist_tilt();
+  pbl_test_assert_eq(s_motion_backlight_count, 1);
+  pbl_test_assert_eq(s_shake_count, 0);
+
+  accel_manager_set_motion_backlight_enabled(false);
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT));
+}
+
+PBL_TEST(accel_manager, shake_does_not_drive_motion_backlight_with_wrist_tilt) {
+  s_shake_count = 0;
+  s_motion_backlight_count = 0;
+  accel_manager_set_motion_backlight_enabled(true);
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), true);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT));
+
+  prv_report_shake(PBL_SENSOR_MOD_Y, 1);
+  pbl_test_assert_eq(s_shake_count, 1);
+  pbl_test_assert_eq(s_motion_backlight_count, 0);
+
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), false);
+  accel_manager_set_motion_backlight_enabled(false);
+}
+#else
 static void prv_assert_last_shake(IMUCoordinateAxis axis, int32_t direction) {
   IMUCoordinateAxis last_axis;
   int32_t last_direction;
@@ -758,6 +809,7 @@ PBL_TEST(accel_manager, rotation_inverts_shakes_on_x_and_y) {
   prv_report_shake(PBL_SENSOR_MOD_Z, -1);
   prv_assert_last_shake(AXIS_Z, -1);
 }
+#endif
 
 PBL_TEST(accel_manager, subscribers_enable_detection) {
   pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));

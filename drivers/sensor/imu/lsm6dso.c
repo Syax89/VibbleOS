@@ -22,6 +22,10 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+#include <pbl/drivers/sensor/imu/lsm6dso_wrist_tilt.h>
+#endif
+
 PBL_LOG_MODULE_DEFINE(driver_imu_lsm6dso, CONFIG_DRIVER_SENSOR_IMU_LOG_LEVEL);
 
 #ifdef CONFIG_SENSOR_GYRO
@@ -77,10 +81,15 @@ static const struct pbl_lsm6dso *s_dev;
 #define LSM6DSO_DRAIN_CHUNKS_MAX 4U
 
 // INT1 watchdog poll rate in shake-only mode (no FIFO cadence to track)
-#define LSM6DSO_SHAKE_WDT_PERIOD_S 5U
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+static_assert(LSM6DSO_SHAKE_WDT_PERIOD_S > 5U, "experimental shake watchdog must be longer");
+#endif
 
 // Consecutive stuck-high watchdog passes before a full stream recovery
 #define LSM6DSO_SHAKE_STUCK_PASSES_MAX 3U
+
+// Wrist tilt FSM sampling interval (26 Hz), the rate the ST program expects
+#define LSM6DSO_WRIST_TILT_INTERVAL_US 38461U
 
 // Scale range for 16-bit two's complement samples
 #define LSM6DSO_S16_SCALE_RANGE 32768
@@ -122,6 +131,8 @@ static const struct pbl_lsm6dso *s_dev;
 #define LSM6DSO_STATUS_REG         0x1EU
 #define LSM6DSO_OUTX_L_G           0x22U
 #define LSM6DSO_OUTX_L_A           0x28U
+#define LSM6DSO_EMB_FUNC_STATUS_MAINPAGE 0x35U
+#define LSM6DSO_FSM_STATUS_A_MAINPAGE    0x36U
 #define LSM6DSO_FIFO_STATUS1       0x3AU
 #define LSM6DSO_FIFO_STATUS2       0x3BU
 #define LSM6DSO_TAP_CFG0           0x56U
@@ -219,7 +230,8 @@ static const struct pbl_lsm6dso *s_dev;
 #define LSM6DSO_WAKE_UP_DUR_WAKE_DUR_MASK PBL_GENMASK(6, 5)
 
 // MD1_CFG fields
-#define LSM6DSO_MD1_CFG_INT1_WU PBL_BIT(5)
+#define LSM6DSO_MD1_CFG_INT1_WU       PBL_BIT(5)
+#define LSM6DSO_MD1_CFG_INT1_EMB_FUNC PBL_BIT(1)
 
 // Raw counts to um/s2 at a range in mg, 1 mg being 9806.65 um/s2 = 196133 / 20
 #define LSM6DSO_UMS2_NUM(mg) (((mg) / 10) * 196133)
@@ -744,6 +756,10 @@ static bool prv_lsm6dso_service_int1(enum int1_pass pass, bool *fifo_progress) {
   bool action_taken = false;
   bool fifo_overrun = false;
   bool shake = false;
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  uint8_t fsm_status[3] = {0U, 0U, 0U};
+  bool wrist_tilt = false;
+#endif
   uint16_t queued = 0U;
   uint16_t samples = 0U;
   uint64_t timestamp_us = 0U;
@@ -823,6 +839,23 @@ static bool prv_lsm6dso_service_int1(enum int1_pass pass, bool *fifo_progress) {
     shake = (wake_up_src & LSM6DSO_WAKE_UP_SRC_WU_IA) != 0U;
   }
 
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  if (s_dev->state->wrist_tilt_enabled) {
+    // Reading the main-page status clears the embedded function interrupt.
+    ret = prv_lsm6dso_read(LSM6DSO_EMB_FUNC_STATUS_MAINPAGE, fsm_status, sizeof(fsm_status));
+    if (!ret) {
+      PBL_LOG_ERR("Could not read EMB_FUNC_STATUS registers");
+      if (buf != nullptr) {
+        pbl_sensor_buf_free(&s_dev->sensor, buf);
+        prv_rate_reset();
+      }
+      return false;
+    }
+
+    wrist_tilt = (fsm_status[1] & 0x01U) != 0U;
+  }
+#endif
+
   if (fifo_overrun) {
     PBL_LOG_WRN("FIFO overrun detected, recovering");
     prv_lsm6dso_recover();
@@ -842,6 +875,19 @@ static bool prv_lsm6dso_service_int1(enum int1_pass pass, bool *fifo_progress) {
     }
     action_taken = true;
   }
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  if (wrist_tilt) {
+    const struct pbl_sensor_event event = {
+      .type = PBL_SENSOR_EVENT_WRIST_TILT,
+      .mod = PBL_SENSOR_MOD_X,
+      .direction = 1,
+      .timestamp_us = int1_timed ? int1_time_us : pbl_uptime_us(),
+    };
+
+    pbl_sensor_report_event(&s_dev->sensor, &event);
+    action_taken = true;
+  }
+#endif
   if (fifo_waiting) {
     // A queued FIFO waiting for a buffer is not a stuck interrupt pad.
     action_taken = true;
@@ -935,6 +981,14 @@ static bool prv_configure_odr(uint32_t sampling_interval_us, bool shake_detectio
   uint8_t odr;
   uint8_t val;
   bool ret;
+
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  // The wrist tilt FSM runs from the accelerometer at 26 Hz
+  if (s_dev->state->wrist_tilt_enabled &&
+      (sampling_interval_us == 0UL || sampling_interval_us > LSM6DSO_WRIST_TILT_INTERVAL_US)) {
+    sampling_interval_us = LSM6DSO_WRIST_TILT_INTERVAL_US;
+  }
+#endif
 
   // If shake detection is enabled, ensure a minimum ODR of 12.5Hz (80ms)
   if (shake_detection_enabled && (sampling_interval_us == 0UL)) {
@@ -1053,7 +1107,8 @@ static bool prv_configure_gyro(uint32_t interval_us) {
   return true;
 }
 
-static bool prv_configure_int1(bool shake_detection_enabled, bool fifo_enabled) {
+static bool prv_configure_int1(bool shake_detection_enabled, bool fifo_enabled,
+                               bool wrist_tilt_enabled) {
   bool ret;
   uint8_t int1_ctrl;
   uint8_t md1_cfg;
@@ -1068,6 +1123,9 @@ static bool prv_configure_int1(bool shake_detection_enabled, bool fifo_enabled) 
 
   if (shake_detection_enabled) {
     md1_cfg |= LSM6DSO_MD1_CFG_INT1_WU;
+  }
+  if (wrist_tilt_enabled) {
+    md1_cfg |= LSM6DSO_MD1_CFG_INT1_EMB_FUNC;
   }
 
   ret = prv_lsm6dso_write(LSM6DSO_INT1_CTRL, &int1_ctrl, 1);
@@ -1103,7 +1161,7 @@ static void prv_lsm6dso_recover_run(void) {
   s_dev->state->recovery_deferred = false;
   prv_rate_reset();
 
-  if (!prv_configure_int1(false, false)) {
+  if (!prv_configure_int1(false, false, false)) {
     return;
   }
 
@@ -1123,6 +1181,15 @@ static void prv_lsm6dso_recover_run(void) {
     PBL_LOG_WRN("Discarded latched INT sources during recovery (ALL_INT_SRC 0x%02" PRIx8 ")", val);
   }
 
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  if (s_dev->state->wrist_tilt_enabled) {
+    uint8_t status[3];
+    if (!prv_lsm6dso_read(LSM6DSO_EMB_FUNC_STATUS_MAINPAGE, status, sizeof(status))) {
+      PBL_LOG_WRN("Could not clear embedded function status during recovery");
+    }
+  }
+#endif
+
   if (!prv_configure_odr(s_dev->state->req_interval_us, s_dev->state->shake_detection_enabled) ||
       (LSM6DSO_GYRO && !prv_configure_gyro(s_dev->state->gyro_interval_us))) {
     PBL_LOG_ERR("Could not configure ODR");
@@ -1135,7 +1202,8 @@ static void prv_lsm6dso_recover_run(void) {
     }
   }
 
-  if (!prv_configure_int1(s_dev->state->shake_detection_enabled, s_dev->state->fifo_on)) {
+  if (!prv_configure_int1(s_dev->state->shake_detection_enabled, s_dev->state->fifo_on,
+                          s_dev->state->wrist_tilt_enabled)) {
     return;
   }
 
@@ -1165,7 +1233,7 @@ static uint32_t prv_stall_threshold_ms(void) {
 }
 
 //! Arm/disarm the INT1 stall watchdog to match the active INT1 sources.
-//! Call after the FIFO or shake_detection_enabled changes.
+//! Call after the FIFO, shake_detection_enabled or wrist_tilt_enabled changes.
 static void prv_update_int1_watchdog(void) {
   pbl_wallclock_work_stop(&s_dev->state->int1_wdt_timer);
   s_dev->state->shake_stuck_passes = 0U;
@@ -1175,7 +1243,7 @@ static void prv_update_int1_watchdog(void) {
     s_dev->state->int1_period_ms = (prv_word_interval_us() * s_dev->state->num_samples) / 1000;
     pbl_wallclock_work_start(&pbl_sys_workq_high, &s_dev->state->int1_wdt_timer, 1,
                              PBL_MAX(PBL_DIV_ROUND_UP(s_dev->state->int1_period_ms, 1000UL), 1U));
-  } else if (s_dev->state->shake_detection_enabled) {
+  } else if (s_dev->state->shake_detection_enabled || s_dev->state->wrist_tilt_enabled) {
     pbl_wallclock_work_start(&pbl_sys_workq_high, &s_dev->state->int1_wdt_timer, 1,
                              LSM6DSO_SHAKE_WDT_PERIOD_S);
   }
@@ -1189,18 +1257,19 @@ static void prv_stall_check_work_cb(void) {
 
   s_dev->state->recovery_pending = false;
 
-  // Sampling may have stopped between scheduling and execution
-  if (!s_dev->state->fifo_on) {
-    // Shake-only mode: re-run the servicing pass if the pad is stuck high
-    // (reading the INT source clears the latch); escalate to a full recovery
-    // after consecutive passes that never release it.
-    if (s_dev->state->shake_detection_enabled && pbl_gpio_get(&s_dev->int1_in)) {
+  // No FIFO: re-run the servicing pass if the pad is stuck high (reading the
+  // INT source clears the latch); escalate to a full recovery after consecutive
+  // passes that never release it.
+  if (s_dev->state->fifo_on == false) {
+    const bool event_source =
+        s_dev->state->shake_detection_enabled || s_dev->state->wrist_tilt_enabled;
+    if (event_source && pbl_gpio_get(&s_dev->int1_in)) {
       prv_lsm6dso_int1_work_handler();
       // A pad released by the pass is healthy; count only a still-high pad
       if (!pbl_gpio_get(&s_dev->int1_in)) {
         s_dev->state->shake_stuck_passes = 0U;
       } else if (++s_dev->state->shake_stuck_passes >= LSM6DSO_SHAKE_STUCK_PASSES_MAX) {
-        PBL_LOG_WRN("INT1 pad stuck high for %" PRIu8 " shake watchdog passes, recovering",
+        PBL_LOG_WRN("INT1 pad stuck high for %" PRIu8 " watchdog passes, recovering",
                     s_dev->state->shake_stuck_passes);
         prv_lsm6dso_recover();
         s_dev->state->shake_stuck_passes = 0U;
@@ -1436,7 +1505,7 @@ static int prv_set_sampling_interval(enum pbl_sensor_type type, uint32_t interva
 
     // Report what was sampled at the old rate before changing it
     if (was_streaming) {
-      prv_configure_int1(false, false);
+      prv_configure_int1(false, false, false);
       (void)prv_lsm6dso_drain_fifo();
     }
 
@@ -1486,7 +1555,7 @@ static int prv_set_num_samples(uint32_t num_samples) {
   }
 
   // Disable all INT1 before changing FIFO threshold
-  prv_configure_int1(false, false);
+  prv_configure_int1(false, false, false);
 
   // Config change invalidates any queued stall check; re-arm the peek trigger
   s_dev->state->recovery_pending = false;
@@ -1516,7 +1585,8 @@ static int prv_set_num_samples(uint32_t num_samples) {
   }
 
   // Re-configure INT1
-  ret = prv_configure_int1(s_dev->state->shake_detection_enabled, stream);
+  ret = prv_configure_int1(s_dev->state->shake_detection_enabled, stream,
+                           s_dev->state->wrist_tilt_enabled);
   if (!ret) {
     PBL_LOG_ERR("Could not configure INT1");
     return -EIO;
@@ -1690,7 +1760,7 @@ static int prv_set_shake_detection(bool on) {
   }
 
   // Configure INT1
-  ret = prv_configure_int1(on, s_dev->state->fifo_on);
+  ret = prv_configure_int1(on, s_dev->state->fifo_on, s_dev->state->wrist_tilt_enabled);
   if (!ret) {
     PBL_LOG_ERR("Could not configure INT1");
     return -EIO;
@@ -1705,6 +1775,69 @@ static int prv_set_shake_detection(bool on) {
 
   return 0;
 }
+
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+static bool prv_wrist_tilt_write(void *context, uint8_t reg, uint8_t val) {
+  (void)context;
+  return prv_lsm6dso_write(reg, &val, 1);
+}
+
+//! Load, enable or disable the on-chip wrist tilt FSM, which needs the accelerometer at 26 Hz.
+static int prv_set_wrist_tilt_detection(bool on) {
+  struct pbl_lsm6dso_state *state = s_dev->state;
+  int ret = 0;
+
+  if (on == state->wrist_tilt_enabled) {
+    return 0;
+  }
+
+  if (on) {
+    if (!state->wrist_tilt_loaded) {
+      if (pbl_lsm6dso_wrist_tilt_load(NULL, prv_wrist_tilt_write) != 0) {
+        PBL_LOG_ERR("Could not load wrist tilt program");
+        return -EIO;
+      }
+      state->wrist_tilt_loaded = true;
+    }
+
+    state->wrist_tilt_enabled = true;
+    if (pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, true) != 0 ||
+        !prv_configure_odr(state->req_interval_us, state->shake_detection_enabled) ||
+        !prv_configure_int1(state->shake_detection_enabled, state->fifo_on, true)) {
+      state->wrist_tilt_enabled = false;
+      (void)pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, false);
+      (void)prv_configure_odr(state->req_interval_us, state->shake_detection_enabled);
+      (void)prv_configure_int1(state->shake_detection_enabled, state->fifo_on, false);
+      prv_update_int1_watchdog();
+      PBL_LOG_ERR("Could not enable wrist tilt detection");
+      return -EIO;
+    }
+
+    // Clear a status left from an earlier enablement so no phantom tilt is reported.
+    uint8_t status[3];
+    if (!prv_lsm6dso_read(LSM6DSO_EMB_FUNC_STATUS_MAINPAGE, status, sizeof(status))) {
+      PBL_LOG_WRN("Could not clear wrist tilt status");
+    }
+  } else {
+    state->wrist_tilt_enabled = false;
+    if (!prv_configure_int1(state->shake_detection_enabled, state->fifo_on, false)) {
+      ret = -EIO;
+    }
+    if (pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, false) != 0) {
+      PBL_LOG_ERR("Could not disable wrist tilt program");
+      ret = -EIO;
+    }
+    if (!prv_configure_odr(state->req_interval_us, state->shake_detection_enabled)) {
+      ret = -EIO;
+    }
+  }
+
+  prv_update_int1_watchdog();
+  PBL_LOG_DBG("%s wrist tilt detection", on ? "Enabled" : "Disabled");
+
+  return ret;
+}
+#endif // CONFIG_VIBBLE_POWER_EXPERIMENTS
 
 static int prv_set_shake_threshold(int32_t *mm_s2) {
   struct pbl_lsm6dso_state *state = s_dev->state;
@@ -1772,7 +1905,7 @@ static int prv_set_range(int32_t *mm_s2) {
   if (range != old) {
     // Report what was measured at the old range, and queue no more of it
     if (was_streaming) {
-      prv_configure_int1(false, false);
+      prv_configure_int1(false, false, false);
       (void)prv_lsm6dso_drain_fifo();
       if (!prv_lsm6dso_bypass_fifo()) {
         return -EIO;
@@ -1907,11 +2040,16 @@ static int prv_flush(const struct pbl_sensor *sensor) {
 
 static int prv_set_event(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
                          bool on) {
-  if (type != PBL_SENSOR_EVENT_SHAKE) {
-    return -ENOTSUP;
+  if (type == PBL_SENSOR_EVENT_SHAKE) {
+    return prv_set_shake_detection(on);
   }
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  if (type == PBL_SENSOR_EVENT_WRIST_TILT) {
+    return prv_set_wrist_tilt_detection(on);
+  }
+#endif
 
-  return prv_set_shake_detection(on);
+  return -ENOTSUP;
 }
 
 static int prv_event_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,

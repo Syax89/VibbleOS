@@ -388,6 +388,8 @@ enum pbl_sensor_event_type {
   PBL_SENSOR_EVENT_SHAKE,
   /** Double tap on the device body. */
   PBL_SENSOR_EVENT_DOUBLE_TAP,
+  /** Wrist tilt, the gesture of turning the wrist to look at the watch. */
+  PBL_SENSOR_EVENT_WRIST_TILT,
   /** Number of event types. */
   PBL_SENSOR_EVENT_COUNT,
 };

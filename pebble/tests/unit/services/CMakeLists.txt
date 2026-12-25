@@ -520,6 +520,26 @@ pebble_unit_test(test_accel_manager_obelix
     TEST_WK_THS_CODE_MAX=40
 )
 
+# The same, with the experimental wrist tilt event driving the motion backlight.
+pebble_unit_test(test_accel_manager_wrist_tilt
+  SOURCE test_accel_manager.c
+  SOURCES
+    drivers/base/device.c
+    drivers/timer/timer.c
+    drivers/sensor/sensor.c
+    pebble/apps/common/services/accel_manager/service.c
+    subsys/sensing/sensing.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+    CONFIG_SENSING_LOG_LEVEL=0
+    CONFIG_SENSING_SENSORS=2
+    CONFIG_SENSING_BUFFER_FRAMES=200
+    CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN=613
+    CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=24517
+    CONFIG_VIBBLE_POWER_EXPERIMENTS=1
+)
+
 pebble_unit_test(test_app_file
   SOURCES
     pebble/apps/common/services/process_management/app_file.c

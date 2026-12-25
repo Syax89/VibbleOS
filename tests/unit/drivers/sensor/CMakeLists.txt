@@ -42,3 +42,20 @@ pbl_unit_test(test_sensor
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
 )
+
+pbl_unit_test(test_lsm6dso_wrist_tilt
+  SOURCES
+    drivers/sensor/imu/lsm6dso_wrist_tilt.c
+)
+
+pbl_unit_test(test_lsm6dso_power
+  DEFINES
+    CONFIG_DRIVER_SENSOR_IMU_LOG_LEVEL=0
+)
+
+pbl_unit_test(test_lsm6dso_power_experiments
+  SOURCE test_lsm6dso_power.c
+  DEFINES
+    CONFIG_DRIVER_SENSOR_IMU_LOG_LEVEL=0
+    CONFIG_VIBBLE_POWER_EXPERIMENTS=1
+)

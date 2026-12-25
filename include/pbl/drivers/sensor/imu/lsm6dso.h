@@ -12,6 +12,14 @@
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/work.h>
 
+#ifdef CONFIG_VIBBLE_POWER_EXPERIMENTS
+/** @brief Shake-only INT1 watchdog poll period, in seconds, for experimental builds. */
+#define LSM6DSO_SHAKE_WDT_PERIOD_S 15U
+#else
+/** @brief Shake-only INT1 watchdog poll period, in seconds. */
+#define LSM6DSO_SHAKE_WDT_PERIOD_S 5U
+#endif
+
 /**
  * @defgroup drivers_sensor_lsm6dso LSM6DSO
  * @ingroup drivers_sensor
@@ -57,6 +65,10 @@ struct pbl_lsm6dso_state {
   bool shake_detection_enabled;
   /** Double tap detection requested. */
   bool double_tap_detection_enabled;
+  /** Wrist tilt detection requested (experimental). */
+  bool wrist_tilt_enabled;
+  /** Wrist tilt FSM program loaded in the sensor (experimental). */
+  bool wrist_tilt_loaded;
   /** Accelerometer sampling interval in microseconds, 0 when not sampling. */
   uint32_t sampling_interval_us;
   /** Accelerometer sampling interval requested, 0 when only events keep it sampling. */
@@ -119,6 +131,14 @@ struct pbl_lsm6dso_state {
   bool int1_requeued;
 };
 
+#ifdef CONFIG_VIBBLE_POWER_EXPERIMENTS
+/** @brief Events detected by the LSM6DSO, including the experimental wrist tilt. */
+#define PBL_LSM6DSO_EVENTS (PBL_BIT(PBL_SENSOR_EVENT_SHAKE) | PBL_BIT(PBL_SENSOR_EVENT_WRIST_TILT))
+#else
+/** @brief Events detected by the LSM6DSO. */
+#define PBL_LSM6DSO_EVENTS PBL_BIT(PBL_SENSOR_EVENT_SHAKE)
+#endif
+
 /** @brief LSM6DSO accelerometer and gyroscope. */
 struct pbl_lsm6dso {
   /** Sensor, child of the I2C bus. */
@@ -156,7 +176,7 @@ extern const struct pbl_sensor_chan pbl_lsm6dso_chans[LSM6DSO_NUM_CHANS];
   static struct pbl_lsm6dso_state sym##_lsm6dso_state;                                           \
   PBL_DEVICE_INSTANCE(sym, struct pbl_lsm6dso, struct pbl_sensor, sensor) = {                    \
     .sensor = PBL_SENSOR_INIT(sym, "lsm6dso", &(_bus)->dev, &pbl_lsm6dso_ops, pbl_lsm6dso_chans, \
-                              PBL_BIT(PBL_SENSOR_EVENT_SHAKE), _mount),                          \
+                              PBL_LSM6DSO_EVENTS, _mount),                                       \
     .state = &sym##_lsm6dso_state,                                                               \
     .i2c = PBL_I2C_DEV(_bus, _addr),                                                             \
     __VA_ARGS__,                                                                                 \
