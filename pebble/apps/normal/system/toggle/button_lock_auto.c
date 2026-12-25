@@ -64,6 +64,7 @@ static void prv_push_unavailable_dialog(const char *text) {
   pbl_i18n_free(msg, dialog);
   dialog_set_icon(dialog, RESOURCE_ID_BUTTON_LOCK);
   dialog_set_timeout(dialog, UNAVAILABLE_DIALOG_TIMEOUT_MS);
+  simple_dialog_set_fit_text(simple_dialog);
   simple_dialog_push(simple_dialog, app_state_get_window_stack());
 }
 
