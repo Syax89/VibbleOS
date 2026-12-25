@@ -18,8 +18,7 @@
 static bool s_prefs_enabled;
 static bool s_usb_connected;
 static BatteryChargeState s_battery;
-// Kept across tests, as the service keeps the last position it saw
-static AccelData s_position = {.z = -1000};
+static AccelData s_position;
 static RunLevel s_runlevel;
 static int s_runlevel_sets;
 
@@ -127,8 +126,10 @@ static struct pbl_wallclock_work *prv_check_timer(void) {
 
 // Lets some minutes pass, running the checks that become due
 static void prv_minutes(uint32_t n) {
-  fake_wallclock_work_advance(60U, n);
-  prv_run_launcher();
+  while (n-- > 0U) {
+    fake_wallclock_work_advance(60U, 1U);
+    prv_run_launcher();
+  }
 }
 
 static bool prv_is_stationary(void) {
@@ -149,7 +150,14 @@ PBL_TEST_SETUP(stationary_power_experiments) {
   s_runlevel = RunLevel_Normal;
   s_runlevel_sets = 0;
   s_num_callbacks = 0;
+  s_position = (AccelData){.z = -1000};
   stationary_init();
+  // The service keeps the last position it saw: show it this one, in any order of the tests
+  stationary_run_level_enable(true);
+  prv_run_launcher();
+  prv_minutes(5U);
+  stationary_run_level_enable(false);
+  prv_run_launcher();
 }
 
 PBL_TEST_TEARDOWN(stationary_power_experiments) {
