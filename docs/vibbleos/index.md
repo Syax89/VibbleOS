@@ -51,6 +51,8 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 ## Working on it
 
 - [Install on a Pebble Time 2](install.md), and how to go back.
+- [If the screen stays black](black-screen.md): recovery mode and which file to
+  install.
 - [Releases and updates](releases.md): version numbers and how a watch gets a new one.
 - [Using the new features](guide.md): where each one is and what it does.
 - [Watch check](watch-check.md): one page of yes or no questions for a try on a
@@ -71,6 +73,7 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
 :hidden:
 
 install.md
+black-screen.md
 releases.md
 guide.md
 watch-check.md

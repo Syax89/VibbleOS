@@ -67,7 +67,9 @@ watch.
 ### Fixed
 
 - An experimental power option switched off the 3.3 V supply of the Time 2 and
-  left the screen black. It is removed; normal packages never had it on.
+  left the screen black. It is removed; normal packages never had it on. What to
+  do, and which file to install, is in
+  [If the screen stays black](docs/vibbleos/black-screen.md).
 - Shake to close: the wrist movement that lights the screen no longer counts
   towards closing a notification.
 - Blood oxygen: the last reading is no longer lost on a restart, and a reading

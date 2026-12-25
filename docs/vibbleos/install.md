@@ -81,13 +81,16 @@ reading the code of the firmware and the app, not tried on a watch:
 
 ## If the watch does not start
 
+If the screen is black after a trial build, read
+[If the screen stays black](black-screen.md) first: an older file may not start.
+
 Use these steps also when it keeps starting VibbleOS although you installed the
 official file. Once in recovery mode, the installed firmware is no longer used:
 you have to install one, official or VibbleOS, before the watch works again.
 
 1. **Restart:** hold *Back* for 15 seconds.
 2. **Recovery mode:** hold *Back*, *Up* and *Select* together until the QR code
-   screen appears.
+   screen appears. This can take 15 to 25 seconds.
 3. In the Pebble app, forget the watch in *Devices*, and remove it from the
    phone's Bluetooth settings too.
 4. In *Devices*, tap *+*, pair the watch again and accept the update, or install
@@ -97,5 +100,6 @@ These steps come from the official help pages on
 [recovery mode](https://help.repebble.com/en/articles/14489518-recovery-sos-mode)
 and
 [restarting and resetting](https://help.repebble.com/en/articles/15403048-restarting-resetting-your-watch).
-They have not been tried with VibbleOS. Neither the released file nor a build made
+One Time 2 running VibbleOS was recovered from a black screen, without a record
+of the exact steps. Neither the released file nor a build made
 as above includes the bootloader or the recovery firmware.

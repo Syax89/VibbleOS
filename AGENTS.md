@@ -100,6 +100,15 @@ it was. Never flash, erase or image a real watch without being asked.
 | Stored data formats (need migration) | `subsys/settings/`, `pebble/apps/normal/shell/normal/prefs.c`, `pebble/apps/common/services/{blob_db,alarms,wakeup,persist}/` |
 | App ABI: exported symbol order, app header, GATT service order | `pebble/tools/generate_native_sdk/exported_symbols.json`, `pebble/include/pebble/process_management/pebble_process_info.h`, `include/pbl/bluetooth/gatts.h` |
 
+**Power supplies: check the schematic first.** Before you write a regulator,
+load switch or power chip register, or change a rail in the devicetree, find on
+the [Time 2 hardware diagram](https://github.com/coredevices/hardware/blob/main/watch/Pebble%20Time%202%20(obelix)/2026-03-29%20Pebble%20Time%202%20(Obelix)%20Block%20Diagram%20and%20Pinout%20v2.pdf)
+what that output feeds and whether the change survives a reboot, and say it in
+the commit. An output missing from the devicetree is not unused: it may be on by
+default. If you cannot check it, do not change it. BUCK2 of the nPM1300 is the
+3.3 V of screen, sensors and flash: never switch it off
+(`docs/vibbleos/black-screen.md`).
+
 ## Preparing a change
 
 1. Read the code around the change and copy its patterns. Keep the diff small.

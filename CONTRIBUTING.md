@@ -32,6 +32,13 @@ Changes to drivers, Bluetooth, power management, firmware update, recovery or
 flash layout need a test on a real watch before anyone should rely on them; the
 emulator does not model that hardware. Say so clearly if you could not test.
 
+**Check the schematic before you touch a power supply** (regulator, load switch,
+power chip register or rail). Look up on the
+[Time 2 hardware diagram](https://github.com/coredevices/hardware/blob/main/watch/Pebble%20Time%202%20(obelix)/2026-03-29%20Pebble%20Time%202%20(Obelix)%20Block%20Diagram%20and%20Pinout%20v2.pdf)
+what it feeds, and say it in the commit. An output that the devicetree does not
+mention is not unused: it may be on by default. Switching off one of them left a
+real watch with a [black screen](docs/vibbleos/black-screen.md).
+
 ## Commits
 
 - Title: `area: short description`.

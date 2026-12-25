@@ -74,7 +74,7 @@ seconds.
 
 ## Experimental power options
 
-For developers, not in any published package. `CONFIG_VIBBLE_POWER_EXPERIMENTS`
+For developers, not in any published or normal package. `CONFIG_VIBBLE_POWER_EXPERIMENTS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes these things
 on Time 2. With the option off the watch behaves as before.
 
@@ -90,16 +90,17 @@ on Time 2. With the option off the watch behaves as before.
 **Removed: switching off the second power output (BUCK2).** On a Time 2 that
 output is the 3.3 V supply of the screen, the memory and the sensors, so the
 first build with these options left a watch with a black screen. If you have
-such a build, do not use it: hold Back, Up and Select together for at least 15
-seconds, until the recovery QR code shows, then install a current package. These
-steps were not yet confirmed on a watch.
+such a build, do not use it, and see
+[If the screen stays black](black-screen.md). The watch was recovered.
 
-Automated tests and a build with the option on passed. **None of this was tried
-on a watch and no power was measured.** The ST wrist tilt program stores its
-thresholds in g (about 0.174 g, or 10 degrees) and the sensor converts the
-accelerometer data to its range automatically, so the ±4 g range is not a
-problem. What remains unverified is whether the gesture, the orientation on
-this watch and the interrupt clearing work, and whether power use goes up.
+Automated tests and a build with the option on passed. One trial package with
+the options on was installed on one watch and left it black, because of the
+change removed above. **The changes in the table have not been judged on a watch
+and no power was measured.** The ST wrist tilt program stores its thresholds in
+g (about 0.174 g, or 10 degrees) and the sensor converts the accelerometer data
+to its range automatically, so the ±4 g range is not a problem. What remains
+unverified is whether the gesture, the orientation on this watch and the
+interrupt clearing work, and whether power use goes up.
 
 The wrist tilt program comes from an STMicroelectronics example, copyright 2025
 STMicroelectronics, under the BSD-3-Clause license: see
