@@ -5,6 +5,7 @@
 
 #include "card_view.h"
 #include "data.h"
+#include "hr_measure.h"
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
@@ -61,6 +62,7 @@ static void prv_health_service_event_handler(HealthEventType event, void *contex
                              seconds_restful_sleep_today);
   } else if (event == HealthEventHeartRateUpdate) {
     health_data_update_current_bpm(health_app_data->health_data);
+    hr_measure_on_health_event();
   } else {
     health_data_update(health_app_data->health_data);
   }
@@ -92,7 +94,8 @@ static void prv_finish_initialization_cb(bool in_focus) {
 
     tick_timer_service_subscribe(MINUTE_UNIT, prv_tick_timer_handler);
 
-    health_service_set_heart_rate_sample_period(1 /* interval_s */);
+    // Heart rate is sampled only when the user asks from the detail card (and by the normal
+    // background windows), not continuously while this app is open.
 
     // Subscribing to health events causes a `HealthEventSignificantUpdate` which
     // will trigger us to update our health data
@@ -153,6 +156,7 @@ static void prv_initialize(void) {
 static void prv_terminate(void) {
   HealthAppData *health_app_data = app_state_get_user_data();
 
+  hr_measure_detach();
   // cancel explicit hr sample period
   health_service_set_heart_rate_sample_period(0 /* interval_s */);
 

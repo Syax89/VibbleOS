@@ -4,11 +4,13 @@
 #include "detail_card.h"
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/math.h>
+#include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
@@ -18,9 +20,14 @@
 #include <pebble/applib/graphics/text.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
 #include <pebble/applib/platform.h>
+#include <pebble/applib/preferred_content_size.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/time.h>
 #include <pebble/shell/system_theme.h>
+#ifdef CONFIG_TOUCH
+#include <pebble/graphics/ui/recognizer/swipe.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#endif
 #include <resource/resource_ids.auto.h>
 
 #define CORNER_RADIUS (3)
@@ -79,7 +86,11 @@
 #define PRINT_TICKS_PER_STEP (4)
 #define PAGE_DOT_RADIUS      (2)
 #define PAGE_DOT_SPACING     (9)
-#define MAX_NUM_PAGES        (4)
+#define MAX_NUM_PAGES        (5)
+#define ACTION_BUTTON_GAP    (6)
+#define ACTION_BUTTON_PAD_Y  (6)
+#define ACTION_BUTTON_PAD_X  (4)
+#define ACTION_ICON_GAP      (3)
 
 //! How a zone row is laid out: its label and value on one line, its bar below them
 typedef struct ZoneRowStyle {
@@ -92,6 +103,7 @@ typedef struct ZoneRowStyle {
 
 typedef enum HealthDetailPage {
   HealthDetailPage_Header,
+  HealthDetailPage_Header2,
   HealthDetailPage_Chart,
   HealthDetailPage_Summary,
   HealthDetailPage_Zones,
@@ -328,6 +340,9 @@ static HealthDetailPages prv_get_pages(const HealthDetailCard *detail_card) {
   if (detail_card->header.draw) {
     pages.pages[pages.count++] = HealthDetailPage_Header;
   }
+  if (detail_card->header2.draw) {
+    pages.pages[pages.count++] = HealthDetailPage_Header2;
+  }
   if (detail_card->chart.draw) {
     pages.pages[pages.count++] = HealthDetailPage_Chart;
   }
@@ -512,14 +527,93 @@ static void prv_draw_chart_box(HealthDetailCard *detail_card, GContext *ctx, con
 }
 #endif
 
+// Action button
+////////////////
+
+static const char *prv_action_label(const HealthDetailCard *detail_card) {
+  if (detail_card->action.get_label == nullptr) {
+    return nullptr;
+  }
+  return detail_card->action.get_label(detail_card->action.context);
+}
+
+static GFont prv_action_font(void) {
+  const bool large = preferred_content_size() >= PreferredContentSizeExtraLarge;
+  return fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+}
+
+//! Height the action button needs for its label at the given width, 0 when there is no action
+static int16_t prv_action_height(HealthDetailCard *detail_card, int16_t width) {
+  const char *label = prv_action_label(detail_card);
+  if (label == nullptr) {
+    return 0;
+  }
+  const GFont font = prv_action_font();
+  const int16_t icon_w =
+      detail_card->action_icon
+          ? gdraw_command_image_get_bounds_size(detail_card->action_icon).w + ACTION_ICON_GAP
+          : 0;
+  const int16_t text_w = PBL_MAX(width - (2 * ACTION_BUTTON_PAD_X) - icon_w, 1);
+  const GSize text_size = app_graphics_text_layout_get_content_size(
+      label, font, GRect(0, 0, text_w, INT16_MAX), GTextOverflowModeWordWrap, GTextAlignmentCenter);
+  const int16_t icon_h = detail_card->action_icon
+                             ? gdraw_command_image_get_bounds_size(detail_card->action_icon).h
+                             : 0;
+  return PBL_MAX(text_size.h, icon_h) + (2 * ACTION_BUTTON_PAD_Y);
+}
+
+static void prv_draw_action(HealthDetailCard *detail_card, GContext *ctx, const GRect *rect) {
+  const char *label = prv_action_label(detail_card);
+  if ((label == nullptr) || (rect->size.h <= 0)) {
+    detail_card->action_rect = GRectZero;
+    return;
+  }
+  const GColor fill = PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack);
+  const GColor fg = gcolor_legible_over(fill);
+  graphics_context_set_fill_color(ctx, fill);
+  graphics_fill_round_rect(ctx, rect, CORNER_RADIUS, GCornersAll);
+#if PBL_BW
+  graphics_context_set_stroke_color(ctx, GColorBlack);
+  graphics_draw_round_rect(ctx, rect, CORNER_RADIUS);
+#endif
+
+  const GSize icon_size = detail_card->action_icon
+                              ? gdraw_command_image_get_bounds_size(detail_card->action_icon)
+                              : GSizeZero;
+  const int16_t icon_gap = detail_card->action_icon ? ACTION_ICON_GAP : 0;
+  const int16_t text_w = rect->size.w - (2 * ACTION_BUTTON_PAD_X) - icon_size.w - icon_gap;
+  const GFont font = prv_action_font();
+  const GSize text_size = app_graphics_text_layout_get_content_size(
+      label, font, GRect(0, 0, text_w, INT16_MAX), GTextOverflowModeWordWrap, GTextAlignmentCenter);
+  const int16_t content_h = PBL_MAX(text_size.h, icon_size.h);
+  const int16_t top = rect->origin.y + ((rect->size.h - content_h) / 2);
+  int16_t x = rect->origin.x + ACTION_BUTTON_PAD_X;
+  if (detail_card->action_icon) {
+    gdraw_command_image_draw(detail_card->action_icon,
+                             GPoint(x, top + ((content_h - icon_size.h) / 2)));
+    x += icon_size.w + icon_gap;
+  }
+  graphics_context_set_text_color(ctx, fg);
+  const GRect text_rect = GRect(x, top, text_w, content_h);
+  graphics_draw_text(ctx, label, font, text_rect, GTextOverflowModeWordWrap, GTextAlignmentCenter,
+                     nullptr);
+  detail_card->action_rect = *rect;
+}
+
 // Page contents
 ///////////////////
 
 #if PBL_RECT
-//! The chart fills the page, boxed in with its heading at the bottom
+//! The chart fills the page, boxed in with its heading at the bottom; the action button sits
+//! under the box when the card has one.
 static void prv_draw_chart_page(HealthDetailCard *detail_card, GContext *ctx, int page) {
-  const GRect box =
-      prv_page_content_rect(detail_card, page, prv_page_max_content_height(detail_card));
+  const int16_t max_h = prv_page_max_content_height(detail_card);
+  const GRect content = prv_page_content_rect(detail_card, page, max_h);
+  const int16_t action_w = content.size.w + 8;
+  const int16_t action_h = prv_action_height(detail_card, action_w);
+  const int16_t action_space = (action_h > 0) ? (action_h + ACTION_BUTTON_GAP) : 0;
+  const int16_t box_h = max_h - action_space;
+  const GRect box = GRect(content.origin.x, content.origin.y, content.size.w, box_h);
   const int num_headings = prv_num_chart_headings(detail_card);
   const int16_t heading_h = (num_headings > 0) ? (CHART_HEADING_GAP + BLOCK_HEADING_HEIGHT) : 0;
   const int16_t inset = CHART_BOX_BORDER + CHART_BOX_PADDING;
@@ -532,6 +626,14 @@ static void prv_draw_chart_page(HealthDetailCard *detail_card, GContext *ctx, in
     prv_draw_heading(detail_card, ctx, &detail_card->headings[0], &heading_rect);
   }
   detail_card->chart.draw(ctx, &chart_rect, detail_card->chart.context);
+  if (action_h > 0) {
+    const GRect action_rect =
+        GRect(content.origin.x - 4, content.origin.y + box_h + ACTION_BUTTON_GAP,
+              content.size.w + 8, action_h);
+    prv_draw_action(detail_card, ctx, &action_rect);
+  } else {
+    detail_card->action_rect = GRectZero;
+  }
 }
 #else
 //! The chart's background fills the page, the heading above the chart, both centered
@@ -545,7 +647,9 @@ static void prv_draw_chart_page(HealthDetailCard *detail_card, GContext *ctx, in
   const bool has_heading = (prv_num_chart_headings(detail_card) > 0);
   const int16_t heading_h = has_heading ? (BLOCK_HEADING_HEIGHT + PAGE_GAP + CHART_BOX_TOP) : 0;
   const int16_t chart_h = detail_card->chart.height;
-  const int16_t top_y = (bounds.size.h - heading_h - chart_h) / 2;
+  const int16_t action_h = prv_action_height(detail_card, bounds.size.w - 20);
+  const int16_t action_space = (action_h > 0) ? (action_h + PAGE_GAP) : 0;
+  const int16_t top_y = (bounds.size.h - heading_h - chart_h - action_space) / 2;
   if (has_heading) {
     GRect heading_rect = prv_round_column(&bounds, top_y, BLOCK_HEADING_HEIGHT);
     heading_rect.origin.y += page_y;
@@ -554,6 +658,13 @@ static void prv_draw_chart_page(HealthDetailCard *detail_card, GContext *ctx, in
   GRect chart_rect = prv_round_column(&bounds, top_y + heading_h, chart_h);
   chart_rect.origin.y += page_y;
   detail_card->chart.draw(ctx, &chart_rect, detail_card->chart.context);
+  if (action_h > 0) {
+    GRect action_rect = prv_round_column(&bounds, top_y + heading_h + chart_h + PAGE_GAP, action_h);
+    action_rect.origin.y += page_y;
+    prv_draw_action(detail_card, ctx, &action_rect);
+  } else {
+    detail_card->action_rect = GRectZero;
+  }
 }
 #endif
 
@@ -611,6 +722,13 @@ static void prv_draw_page(HealthDetailCard *detail_card, GContext *ctx,
           GRect(0, page * prv_page_height(detail_card), detail_card->window.layer.bounds.size.w,
                 detail_card->header.height);
       detail_card->header.draw(ctx, &header_rect, detail_card->header.context);
+      break;
+    }
+    case HealthDetailPage_Header2: {
+      const GRect header_rect =
+          GRect(0, page * prv_page_height(detail_card), detail_card->window.layer.bounds.size.w,
+                detail_card->header2.height);
+      detail_card->header2.draw(ctx, &header_rect, detail_card->header2.context);
       break;
     }
     case HealthDetailPage_Chart:
@@ -803,11 +921,99 @@ static void prv_down_click_handler(ClickRecognizerRef recognizer, void *context)
   prv_feed_page(context, 1);
 }
 
+static void prv_action_activate(HealthDetailCard *detail_card) {
+  if (detail_card->action.activate == nullptr) {
+    return;
+  }
+  if (prv_action_label(detail_card) == nullptr) {
+    return;
+  }
+  detail_card->action.activate(detail_card->action.context);
+}
+
+static void prv_select_click_handler(ClickRecognizerRef recognizer, void *context) {
+  HealthDetailCard *detail_card = context;
+  const int16_t offset_y = scroll_layer_get_content_offset(&detail_card->scroll_layer).y;
+  if (offset_y > -(prv_page_height(detail_card) / 2)) {
+    prv_action_activate(detail_card);
+  }
+}
+
+#ifdef CONFIG_TOUCH
+void scroll_layer_touch_handle_touchdown(ScrollLayer *scroll_layer);
+void scroll_layer_touch_handle_pan_update(ScrollLayer *scroll_layer, GPoint base,
+                                          GPoint delta_since_start);
+void scroll_layer_touch_handle_snap(ScrollLayer *scroll_layer, GPoint base, GPoint final_delta,
+                                    GPoint velocity);
+void scroll_layer_touch_handle_swipe(ScrollLayer *scroll_layer, SwipeDirection direction);
+
+static void prv_detail_ops_touchdown(void *w) {
+  scroll_layer_touch_handle_touchdown((ScrollLayer *)w);
+}
+
+static GPointReturn prv_detail_ops_get_base_offset(void *w) {
+  return scroll_layer_get_content_offset((ScrollLayer *)w);
+}
+
+static void prv_detail_ops_pan_started(void *w) {
+  scroll_layer_touch_handle_touchdown((ScrollLayer *)w);
+}
+
+static void prv_detail_ops_pan_update(void *w, GPoint base, GPoint delta) {
+  scroll_layer_touch_handle_pan_update((ScrollLayer *)w, base, delta);
+}
+
+static void prv_detail_ops_pan_snap(void *w, GPoint base, GPoint final_delta, GPoint velocity) {
+  scroll_layer_touch_handle_snap((ScrollLayer *)w, base, final_delta, velocity);
+}
+
+static void prv_detail_ops_pan_cancel(void *w) {
+  ScrollLayer *scroll_layer = w;
+  const int16_t y = scroll_layer_get_content_offset(scroll_layer).y;
+  const int16_t content_h = scroll_layer_get_content_size(scroll_layer).h;
+  const int16_t frame_h = scroll_layer->layer.frame.size.h;
+  const int16_t min_y = (frame_h < content_h) ? (frame_h - content_h) : 0;
+  if ((y < min_y) || (y > 0)) {
+    const int16_t clamped = (y < min_y) ? min_y : 0;
+    scroll_layer_set_content_offset(scroll_layer, GPoint(0, clamped), false);
+  }
+}
+
+static void prv_detail_ops_tap(void *w, GPoint point) {
+  ScrollLayer *scroll_layer = w;
+  HealthDetailCard *detail_card = PBL_CONTAINER_OF(scroll_layer, HealthDetailCard, scroll_layer);
+  const GPoint local_point = GPoint(point.x - scroll_layer->layer.frame.origin.x,
+                                    point.y - scroll_layer->layer.frame.origin.y);
+  const GPoint content_point =
+      GPoint(local_point.x, local_point.y - scroll_layer_get_content_offset(scroll_layer).y);
+  if (grect_contains_point(&detail_card->action_rect, &content_point)) {
+    prv_action_activate(detail_card);
+  }
+}
+
+static void prv_detail_ops_swipe(void *w, SwipeDirection direction) {
+  scroll_layer_touch_handle_swipe((ScrollLayer *)w, direction);
+}
+
+static const TouchNavWidgetOps s_detail_touch_ops = {
+  .touchdown = prv_detail_ops_touchdown,
+  .pan_started = prv_detail_ops_pan_started,
+  .get_base_offset = prv_detail_ops_get_base_offset,
+  .pan_update = prv_detail_ops_pan_update,
+  .pan_snap = prv_detail_ops_pan_snap,
+  .pan_cancel = prv_detail_ops_pan_cancel,
+  .tap = prv_detail_ops_tap,
+  .swipe = prv_detail_ops_swipe,
+};
+#endif
+
 static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_UP, prv_up_click_handler);
   window_single_click_subscribe(BUTTON_ID_DOWN, prv_down_click_handler);
+  window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
   window_set_click_context(BUTTON_ID_UP, context);
   window_set_click_context(BUTTON_ID_DOWN, context);
+  window_set_click_context(BUTTON_ID_SELECT, context);
 }
 
 static void prv_content_offset_changed(ScrollLayer *scroll_layer, void *context) {
@@ -862,6 +1068,12 @@ static void prv_configure(HealthDetailCard *detail_card, const HealthDetailCardC
   if (config->header) {
     detail_card->header = *config->header;
   }
+  if (config->header2) {
+    detail_card->header2 = *config->header2;
+  }
+  if (config->action) {
+    detail_card->action = *config->action;
+  }
   if (config->data) {
     detail_card->data = config->data;
   }
@@ -882,6 +1094,11 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
                                .content_offset_changed_handler = prv_content_offset_changed,
                              });
   scroll_layer_set_paging(&detail_card->scroll_layer, true);
+#ifdef CONFIG_TOUCH
+  if (detail_card->action.get_label) {
+    detail_card->scroll_layer.touch_nav_node.ops = (void *)&s_detail_touch_ops;
+  }
+#endif
   layer_add_child(&detail_card->window.layer, (Layer *)&detail_card->scroll_layer);
   layer_set_update_proc(&detail_card->scroll_layer.content_sublayer,
                         prv_health_detail_scroll_layer_update_proc);
@@ -890,6 +1107,9 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
   layer_set_update_proc(&detail_card->page_dots_layer, prv_page_dots_update_proc);
   layer_add_child(&detail_card->window.layer, &detail_card->page_dots_layer);
   detail_card->icon_crown = gdraw_command_image_create_with_resource(RESOURCE_ID_HEALTH_APP_CROWN);
+  if ((detail_card->action.get_label != nullptr) && (detail_card->action.icon != 0)) {
+    detail_card->action_icon = gdraw_command_image_create_with_resource(detail_card->action.icon);
+  }
 #ifdef HEALTH_DETAIL_LARGE
   detail_card->heading_label_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
   detail_card->heading_value_font = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
@@ -913,10 +1133,19 @@ void health_detail_card_destroy(HealthDetailCard *detail_card) {
     app_timer_cancel(detail_card->feed_timer);
   }
   gdraw_command_image_destroy(detail_card->icon_crown);
+  if (detail_card->action_icon) {
+    gdraw_command_image_destroy(detail_card->action_icon);
+  }
   layer_deinit(&detail_card->page_dots_layer);
   scroll_layer_deinit(&detail_card->scroll_layer);
   pbl_i18n_free_all(detail_card);
   app_free(detail_card);
+}
+
+void health_detail_card_mark_dirty(HealthDetailCard *detail_card) {
+  if (detail_card) {
+    layer_mark_dirty(&detail_card->scroll_layer.content_sublayer);
+  }
 }
 
 void health_detail_card_set_render_day_zones(HealthDetailZone *zones, int16_t *num_zones,

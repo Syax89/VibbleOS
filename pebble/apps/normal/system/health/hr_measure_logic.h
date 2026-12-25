@@ -1,0 +1,36 @@
+/* SPDX-FileCopyrightText: 2026 VibbleOS */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/hrm/hrm_manager.h>
+
+#define HR_MEASURE_TIMEOUT_MS       45000
+#define HR_MEASURE_CANCEL_NOTICE_MS 2000
+
+typedef enum HrMeasureBlock {
+  HrMeasureBlock_None,
+  HrMeasureBlock_Charger,
+  HrMeasureBlock_HrOff,
+} HrMeasureBlock;
+
+//! Why a manual measurement cannot start, if anything. The charger wins over HR being off.
+static inline HrMeasureBlock hr_measure_check_start(bool charger_plugged, bool hr_enabled) {
+  if (charger_plugged) {
+    return HrMeasureBlock_Charger;
+  }
+  if (!hr_enabled) {
+    return HrMeasureBlock_HrOff;
+  }
+  return HrMeasureBlock_None;
+}
+
+//! Same good-reading rule as the sleep heart-rate check: 40-200 BPM and confidence at least 80.
+static inline bool hr_measure_reading_is_good(int32_t bpm, int32_t confidence) {
+  return (bpm >= ACTIVITY_DEFAULT_MIN_HR) && (bpm <= ACTIVITY_DEFAULT_MAX_HR) &&
+         (confidence >= HRM_CONFIDENCE_HIGH);
+}

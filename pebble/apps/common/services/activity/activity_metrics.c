@@ -679,6 +679,18 @@ void activity_metrics_prv_add_median_hr_sample(PebbleHRMEvent *hrm_event, time_t
   pbl_mutex_unlock(&state->mutex);
 }
 
+void activity_metrics_prv_set_hr_sample_for_display(uint8_t bpm, uint8_t confidence,
+                                                    time_t now_utc) {
+  ActivityState *state = activity_private_state();
+  pbl_mutex_lock(&state->mutex, PBL_FOREVER);
+  {
+    state->hr.metrics.current_bpm = bpm;
+    state->hr.metrics.current_confidence = confidence;
+    state->hr.metrics.current_update_time_utc = now_utc;
+  }
+  pbl_mutex_unlock(&state->mutex);
+}
+
 // ------------------------------------------------------------------------------------------------
 void activity_metrics_prv_init(struct pbl_settings_file *file, time_t utc_now) {
   ActivityState *state = activity_private_state();

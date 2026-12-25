@@ -1,0 +1,428 @@
+/* SPDX-FileCopyrightText: 2026 VibbleOS */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "hr_measure.h"
+
+#include "hr_measure_logic.h"
+
+#include <stdio.h>
+
+#include <pbl/i18n/i18n.h>
+#include <pbl/kernel/time.h>
+#include <pbl/util/size.h>
+
+#include <pebble/applib/app_timer.h>
+#include <pebble/applib/graphics/fonts.h>
+#include <pebble/applib/graphics/gdraw_command_sequence.h>
+#include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/graphics/text.h>
+#include <pebble/applib/health_service.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/graphics/draw/gdraw_command_frame.h>
+#include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_stack.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/shell/system_theme.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
+#include <resource/resource_ids.auto.h>
+
+#define ANIM_TICK_FALLBACK_MS 100
+
+typedef struct HrMeasureState {
+  HrMeasureUiCallback callback;
+  void *callback_context;
+  Window window;
+  Layer layer;
+  ActionBarLayer action_bar;
+  GBitmap *cancel_icon;
+  GDrawCommandSequence *heart;
+  uint32_t heart_frame;
+  uint32_t heart_frames;
+  uint32_t heart_interval_ms;
+  AppTimer *anim_timer;
+  AppTimer *timeout_timer;
+  AppTimer *notice_timer;
+  bool window_pushed;
+  bool measuring;
+  bool stopping;
+  const char *measuring_title;
+  const char *measuring_hint;
+  const char *measuring_cancel;
+} HrMeasureState;
+
+static HrMeasureState s_state;
+
+static void prv_notice(const char *header, const char *body, uint32_t icon, bool large_body) {
+  ExpandableDialog *dialog = expandable_dialog_create(WINDOW_NAME("HR Measurement"));
+  if (!dialog) {
+    return;
+  }
+  Dialog *d = expandable_dialog_get_dialog(dialog);
+  dialog_set_text(d, pbl_i18n_get(body, d));
+  dialog_set_icon(d, icon);
+  dialog_set_colors_follow_theme(d, false /* dimmed */);
+  if (header) {
+    expandable_dialog_set_header(dialog, pbl_i18n_get(header, d));
+  }
+  if (large_body) {
+    expandable_dialog_set_body_font(dialog, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD));
+  }
+  expandable_dialog_set_select_action(dialog, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
+                                      expandable_dialog_close_cb);
+  pbl_i18n_free_all(d);
+  app_expandable_dialog_push(dialog);
+}
+
+static void prv_notify(bool cancelled_notice) {
+  if (s_state.callback) {
+    s_state.callback(s_state.callback_context, cancelled_notice);
+  }
+}
+
+static void prv_clear_notice(void) {
+  if (s_state.notice_timer) {
+    app_timer_cancel(s_state.notice_timer);
+    s_state.notice_timer = nullptr;
+  }
+}
+
+static void prv_notice_timeout(void *context) {
+  s_state.notice_timer = nullptr;
+  prv_notify(false);
+}
+
+static void prv_show_cancelled_notice(void) {
+  prv_clear_notice();
+  prv_notify(true);
+  s_state.notice_timer =
+      app_timer_register(HR_MEASURE_CANCEL_NOTICE_MS, prv_notice_timeout, nullptr);
+}
+
+static void prv_anim_timer_cancel(void) {
+  if (s_state.anim_timer) {
+    app_timer_cancel(s_state.anim_timer);
+    s_state.anim_timer = nullptr;
+  }
+}
+
+static void prv_timeout_timer_cancel(void) {
+  if (s_state.timeout_timer) {
+    app_timer_cancel(s_state.timeout_timer);
+    s_state.timeout_timer = nullptr;
+  }
+}
+
+static void prv_stop_sensor(void) {
+  (void)health_service_set_heart_rate_sample_period(0 /* interval_s */);
+}
+
+static void prv_draw_measuring(Layer *layer, GContext *ctx);
+
+static void prv_anim_tick(void *context) {
+  s_state.anim_timer = nullptr;
+  if (!s_state.measuring) {
+    return;
+  }
+  if (battery_get_precise_charge_state().is_plugged) {
+    s_state.measuring = false;
+    s_state.stopping = true;
+    prv_stop_sensor();
+    prv_anim_timer_cancel();
+    prv_timeout_timer_cancel();
+    if (s_state.window_pushed) {
+      window_stack_remove(&s_state.window, false /* animated */);
+      s_state.window_pushed = false;
+    }
+    s_state.stopping = false;
+    prv_notify(false);
+    prv_notice(pbl_i18n_noop("Charger connected"),
+               pbl_i18n_noop("Unplug the charger to measure your heart rate."),
+               RESOURCE_ID_GENERIC_WARNING_TINY, false);
+    return;
+  }
+  if (s_state.heart_frames > 0) {
+    s_state.heart_frame = (s_state.heart_frame + 1U) % s_state.heart_frames;
+    layer_mark_dirty(&s_state.layer);
+  }
+  const uint32_t interval =
+      s_state.heart_interval_ms ? s_state.heart_interval_ms : ANIM_TICK_FALLBACK_MS;
+  s_state.anim_timer = app_timer_register(interval, prv_anim_tick, nullptr);
+}
+
+static void prv_timeout(void *context) {
+  s_state.timeout_timer = nullptr;
+  if (!s_state.measuring) {
+    return;
+  }
+  s_state.measuring = false;
+  s_state.stopping = true;
+  prv_stop_sensor();
+  prv_anim_timer_cancel();
+  if (s_state.window_pushed) {
+    window_stack_remove(&s_state.window, false /* animated */);
+    s_state.window_pushed = false;
+  }
+  s_state.stopping = false;
+  prv_notify(false);
+  prv_notice(pbl_i18n_noop("Could not measure"),
+             pbl_i18n_noop("Keep still, wear the watch snugly, and try again."),
+             RESOURCE_ID_GENERIC_WARNING_TINY, false);
+}
+
+static void prv_cancel_measurement(void) {
+  if (!s_state.measuring) {
+    return;
+  }
+  s_state.measuring = false;
+  s_state.stopping = true;
+  prv_stop_sensor();
+  prv_anim_timer_cancel();
+  prv_timeout_timer_cancel();
+  if (s_state.window_pushed) {
+    window_stack_remove(&s_state.window, false /* animated */);
+    s_state.window_pushed = false;
+  }
+  s_state.stopping = false;
+  prv_show_cancelled_notice();
+}
+
+static void prv_measuring_select_click(ClickRecognizerRef recognizer, void *context) {
+  prv_cancel_measurement();
+}
+
+static void prv_measuring_click_config(void *context) {
+  window_single_click_subscribe(BUTTON_ID_SELECT, prv_measuring_select_click);
+  window_single_click_subscribe(BUTTON_ID_BACK, prv_measuring_select_click);
+  window_set_click_context(BUTTON_ID_SELECT, context);
+  window_set_click_context(BUTTON_ID_BACK, context);
+}
+
+static void prv_recolor_heart_for_dark(GDrawCommandProcessor *processor,
+                                       GDrawCommand *processed_command,
+                                       size_t processed_command_max_size,
+                                       const GDrawCommandList *list, const GDrawCommand *command) {
+  if (gcolor_equal(gdraw_command_get_stroke_color((GDrawCommand *)command), GColorBlack)) {
+    gdraw_command_set_stroke_color(processed_command, GColorWhite);
+  }
+  if (gcolor_equal(gdraw_command_get_fill_color((GDrawCommand *)command), GColorWhite)) {
+    gdraw_command_set_fill_color(processed_command, GColorClear);
+  }
+}
+
+static void prv_draw_measuring(Layer *layer, GContext *ctx) {
+  const GRect bounds = layer->bounds;
+  const GRect content = action_bar_layer_inset_bounds(&s_state.action_bar, bounds);
+  const GColor fg = system_theme_get_fg_color();
+  const bool large = preferred_content_size() >= PreferredContentSizeExtraLarge;
+  const GFont title_font =
+      fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+  const GFont hint_font = fonts_get_system_font(FONT_KEY_GOTHIC_24);
+  const GFont bottom_font =
+      fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+
+  if (s_state.heart && s_state.heart_frames > 0) {
+    GDrawCommandFrame *frame =
+        gdraw_command_sequence_get_frame_by_index(s_state.heart, s_state.heart_frame);
+    const GSize heart_size = gdraw_command_sequence_get_bounds_size(s_state.heart);
+    // The sequence's 144x168 canvas holds the heart path around y=65..101; lift the canvas so
+    // the visible heart sits at the top, clear of the text below.
+    const GPoint offset =
+        GPoint(content.origin.x + ((content.size.w - heart_size.w) / 2), content.origin.y - 31);
+    if (frame) {
+      if (system_theme_is_dark_mode()) {
+        GDrawCommandProcessor processor = {.command = prv_recolor_heart_for_dark};
+        gdraw_command_frame_draw_processed(ctx, s_state.heart, frame, offset, &processor);
+      } else {
+        gdraw_command_frame_draw(ctx, s_state.heart, frame, offset);
+      }
+    }
+  }
+
+  graphics_context_set_text_color(ctx, fg);
+  const int16_t title_h = fonts_get_font_height(title_font);
+  const GRect title_rect = GRect(content.origin.x, content.origin.y + 78, content.size.w, title_h);
+  graphics_draw_text(ctx, s_state.measuring_title, title_font, title_rect, GTextOverflowModeFill,
+                     GTextAlignmentCenter, nullptr);
+
+  const GRect hint_rect =
+      GRect(content.origin.x + 8, content.origin.y + 112, content.size.w - 16, 64);
+  graphics_draw_text(ctx, s_state.measuring_hint, hint_font, hint_rect, GTextOverflowModeWordWrap,
+                     GTextAlignmentCenter, nullptr);
+
+  const GSize cancel_size = app_graphics_text_layout_get_content_size(
+      s_state.measuring_cancel, bottom_font, GRect(0, 0, content.size.w, 100),
+      GTextOverflowModeWordWrap, GTextAlignmentCenter);
+  const int16_t cancel_h = cancel_size.h + 2;
+  const GRect bottom_rect =
+      GRect(content.origin.x, bounds.size.h - cancel_h - 10, content.size.w, cancel_h);
+  graphics_draw_text(ctx, s_state.measuring_cancel, bottom_font, bottom_rect,
+                     GTextOverflowModeWordWrap, GTextAlignmentCenter, nullptr);
+}
+
+static void prv_measuring_load(Window *window) {
+  s_state.measuring_title = pbl_i18n_get(pbl_i18n_noop("Measuring…"), &s_state);
+  s_state.measuring_hint = pbl_i18n_get(pbl_i18n_noop("Keep your arm still."), &s_state);
+  s_state.measuring_cancel = pbl_i18n_get(pbl_i18n_noop("Tap to cancel"), &s_state);
+  s_state.heart = gdraw_command_sequence_create_with_resource(RESOURCE_ID_HEALTH_APP_PULSING_HEART);
+  if (s_state.heart) {
+    s_state.heart_frames = gdraw_command_sequence_get_num_frames(s_state.heart);
+    const uint32_t duration = gdraw_command_sequence_get_total_duration(s_state.heart);
+    s_state.heart_interval_ms = (s_state.heart_frames > 0) ? (duration / s_state.heart_frames) : 0;
+  }
+  s_state.heart_frame = 0;
+
+  ActionBarLayer *action_bar = &s_state.action_bar;
+  action_bar_layer_init(action_bar);
+  action_bar_layer_set_context(action_bar, &s_state);
+  action_bar_layer_set_click_config_provider(action_bar, prv_measuring_click_config);
+  s_state.cancel_icon =
+      gbitmap_create_with_resource_system(SYSTEM_APP, RESOURCE_ID_ACTION_BAR_ICON_X);
+  if (s_state.cancel_icon) {
+    action_bar_layer_set_icon(action_bar, BUTTON_ID_SELECT, s_state.cancel_icon);
+  }
+  action_bar_layer_add_to_window(action_bar, window);
+
+  layer_init(&s_state.layer, &window->layer.bounds);
+  layer_set_update_proc(&s_state.layer, prv_draw_measuring);
+  layer_add_child(&window->layer, &s_state.layer);
+  layer_mark_dirty(&s_state.layer);
+}
+
+static void prv_measuring_unload(Window *window) {
+  if (!s_state.stopping && s_state.measuring) {
+    // The window went away by itself (e.g. back swipe): stop the sensor and show the brief
+    // cancellation notice on the detail card.
+    s_state.measuring = false;
+    prv_stop_sensor();
+    prv_anim_timer_cancel();
+    prv_timeout_timer_cancel();
+    prv_show_cancelled_notice();
+  }
+  action_bar_layer_deinit(&s_state.action_bar);
+  if (s_state.cancel_icon) {
+    gbitmap_destroy(s_state.cancel_icon);
+    s_state.cancel_icon = nullptr;
+  }
+  layer_deinit(&s_state.layer);
+  if (s_state.heart) {
+    gdraw_command_sequence_destroy(s_state.heart);
+    s_state.heart = nullptr;
+  }
+  s_state.heart_frames = 0;
+  pbl_i18n_free_all(&s_state);
+  s_state.window_pushed = false;
+}
+
+static void prv_show_measuring_window(void) {
+  if (s_state.window_pushed) {
+    return;
+  }
+  window_init(&s_state.window, WINDOW_NAME("Measuring HR"));
+  window_set_background_color(&s_state.window, system_theme_get_bg_color());
+  window_set_user_data(&s_state.window, &s_state);
+  window_set_window_handlers(&s_state.window, &(WindowHandlers){
+                                                .load = prv_measuring_load,
+                                                .unload = prv_measuring_unload,
+                                              });
+  window_set_click_config_provider_with_context(&s_state.window, prv_measuring_click_config,
+                                                &s_state);
+  s_state.window_pushed = true;
+  app_window_stack_push(&s_state.window, true);
+}
+
+void hr_measure_start(HrMeasureUiCallback callback, void *context) {
+  // A new request replaces any notice still showing the previous cancellation.
+  prv_clear_notice();
+  s_state.callback = callback;
+  s_state.callback_context = context;
+
+  const HrMeasureBlock block = hr_measure_check_start(battery_get_precise_charge_state().is_plugged,
+                                                      activity_prefs_heart_rate_is_enabled());
+  if (block == HrMeasureBlock_Charger) {
+    prv_notify(false);
+    prv_notice(pbl_i18n_noop("Charger connected"),
+               pbl_i18n_noop("Unplug the charger to measure your heart rate."),
+               RESOURCE_ID_GENERIC_WARNING_TINY, false);
+    return;
+  }
+  if (block == HrMeasureBlock_HrOff) {
+    prv_notify(false);
+    prv_notice(pbl_i18n_noop("HR Monitoring is off"),
+               pbl_i18n_noop("To measure now, turn it on in Settings > Health."),
+               RESOURCE_ID_HEART_TINY, false);
+    return;
+  }
+  if (s_state.measuring) {
+    return;
+  }
+  if (!health_service_set_heart_rate_sample_period(1 /* interval_s */)) {
+    prv_notify(false);
+    prv_notice(pbl_i18n_noop("Could not measure"),
+               pbl_i18n_noop("Keep still, wear the watch snugly, and try again."),
+               RESOURCE_ID_GENERIC_WARNING_TINY, false);
+    return;
+  }
+
+  s_state.measuring = true;
+  s_state.stopping = false;
+  prv_show_measuring_window();
+  s_state.timeout_timer = app_timer_register(HR_MEASURE_TIMEOUT_MS, prv_timeout, nullptr);
+  s_state.anim_timer = app_timer_register(0, prv_anim_tick, nullptr);
+}
+
+void hr_measure_on_health_event(void) {
+  if (!s_state.measuring) {
+    return;
+  }
+  if (battery_get_precise_charge_state().is_plugged) {
+    // The animation tick watches the charger and closes the measurement with its notice.
+    return;
+  }
+  const int32_t raw = health_service_peek_current_value(HealthMetricHeartRateRawBPM);
+  int32_t confidence = 0;
+  (void)activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &confidence);
+  if (!hr_measure_reading_is_good(raw, confidence)) {
+    return;
+  }
+
+  s_state.measuring = false;
+  s_state.stopping = true;
+  prv_stop_sensor();
+  prv_anim_timer_cancel();
+  prv_timeout_timer_cancel();
+  if (s_state.window_pushed) {
+    window_stack_remove(&s_state.window, false /* animated */);
+    s_state.window_pushed = false;
+  }
+  s_state.stopping = false;
+  prv_notify(false);
+
+  char body[24];
+  snprintf(body, sizeof(body), "%d BPM", (int)raw);
+  prv_notice(pbl_i18n_noop("Reading complete"), body, RESOURCE_ID_HEART_TINY, true);
+}
+
+void hr_measure_detach(void) {
+  prv_clear_notice();
+  if (s_state.measuring) {
+    s_state.measuring = false;
+    s_state.stopping = true;
+    prv_stop_sensor();
+    prv_anim_timer_cancel();
+    prv_timeout_timer_cancel();
+    if (s_state.window_pushed) {
+      window_stack_remove(&s_state.window, false /* animated */);
+      s_state.window_pushed = false;
+    }
+    s_state.stopping = false;
+  }
+  s_state.callback = nullptr;
+  s_state.callback_context = nullptr;
+}

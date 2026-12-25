@@ -6,6 +6,7 @@
 #include "detail_card.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/math.h>
@@ -13,10 +14,16 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
+#include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/pbl_std/pbl_std.h>
+#include <pebble/applib/preferred_content_size.h>
+#include <pebble/graphics/draw/bitmap.h>
+#include <pebble/resource/resource.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_sleep_battery.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/clock.h>
-#include <pebble/services/activity/activity.h>
+#include <pebble/services/time.h>
 
 typedef struct HealthSleepDetailCard {
   HealthData *health_data;
@@ -25,6 +32,8 @@ typedef struct HealthSleepDetailCard {
 
   int16_t num_zones;
   HealthDetailZone zones[MAX_NUM_ZONES];
+
+  GBitmap *moon;
 } HealthSleepDetailCardData;
 
 #define BG_COLOR PBL_IF_COLOR_ELSE(GColorOxfordBlue, GColorWhite)
@@ -245,6 +254,279 @@ static void prv_draw_hypnogram(GContext *ctx, const GRect *rect, HealthData *hea
   }
 }
 
+// Last night page
+//////////////////
+
+typedef struct LastNight {
+  bool valid;
+  time_t start;
+  time_t end;
+  int32_t total_seconds;
+} LastNight;
+
+//! The last concluded night ending today in the local calendar, from falling asleep to waking.
+//! Never falls back to an earlier day.
+static bool prv_get_last_night(HealthData *health_data, LastNight *night) {
+  *night = (LastNight){};
+  const int num_sessions = health_data_sleep_get_num_sessions(health_data);
+  const ActivitySession *sessions = health_data_sleep_get_sessions(health_data);
+  const time_t now = pbl_realtime();
+  const uint32_t today = time_util_get_day(now);
+
+  for (int i = 0; i < num_sessions; i++) {
+    const ActivitySession *session = &sessions[i];
+    if ((session->type != ActivitySessionType_Sleep) || (session->length_min == 0)) {
+      continue;
+    }
+    const time_t start = session->start_utc;
+    const time_t end = start + ((time_t)session->length_min * PBL_SEC_PER_MIN);
+    if ((end > now) || (time_util_get_day(end) != today)) {
+      continue;
+    }
+    if (!night->valid || (start < night->start)) {
+      night->start = start;
+    }
+    if (!night->valid || (end > night->end)) {
+      night->end = end;
+    }
+    night->total_seconds += (int32_t)session->length_min * PBL_SEC_PER_MIN;
+    night->valid = true;
+  }
+  return night->valid && (night->end > night->start);
+}
+
+static GFont prv_last_night_font(bool large) {
+  return fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+}
+
+static GFont prv_last_night_label_font(bool large) {
+  return fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+}
+
+static GFont prv_last_night_value_font(bool large) {
+  return fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+}
+
+static GSize prv_text_size(const char *text, GFont font) {
+  return app_graphics_text_layout_get_content_size(text, font, GRect(0, 0, 500, 200),
+                                                   GTextOverflowModeFill, GTextAlignmentLeft);
+}
+
+static void prv_draw_text_center(GContext *ctx, const char *text, GFont font, int16_t center_y,
+                                 int16_t x, int16_t width) {
+  if (!text) {
+    return;
+  }
+  const int16_t height = fonts_get_font_height(font);
+  const GRect rect = GRect(x, center_y - (height / 2), width, height);
+  graphics_draw_text(ctx, text, font, rect, GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
+}
+
+//! "7h 12m", "10h 05m", "42m", "7h": LECO digits with G28 units, 3, 9 and 3 px apart
+static void prv_draw_duration(GContext *ctx, const GRect *page, int32_t total_seconds,
+                              int16_t center_y) {
+  const int hours = total_seconds / (int32_t)PBL_SEC_PER_HOUR;
+  const int minutes = (total_seconds % (int32_t)PBL_SEC_PER_HOUR) / (int32_t)PBL_SEC_PER_MIN;
+  const GFont number_font = fonts_get_system_font(FONT_KEY_LECO_38_BOLD_NUMBERS);
+  const GFont unit_font = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
+
+  char hours_text[8] = {};
+  char minutes_text[8] = {};
+  if (hours > 0) {
+    snprintf(hours_text, sizeof(hours_text), "%d", hours);
+  }
+  if ((minutes > 0) || (hours == 0)) {
+    snprintf(minutes_text, sizeof(minutes_text), "%02d", minutes);
+  }
+
+  int16_t total_w = 0;
+  if (hours_text[0]) {
+    total_w += prv_text_size(hours_text, number_font).w + 3 + prv_text_size("h", unit_font).w;
+  }
+  if (hours_text[0] && minutes_text[0]) {
+    total_w += 9;
+  }
+  if (minutes_text[0]) {
+    total_w += prv_text_size(minutes_text, number_font).w + 3 + prv_text_size("m", unit_font).w;
+  }
+
+  int16_t x = page->origin.x + ((page->size.w - total_w) / 2);
+  const int16_t number_h = fonts_get_font_height(number_font);
+  const int16_t unit_h = fonts_get_font_height(unit_font);
+  const int16_t top = center_y - (number_h / 2);
+  const int16_t unit_top = top + number_h - unit_h;
+
+  if (hours_text[0]) {
+    GSize size = prv_text_size(hours_text, number_font);
+    graphics_draw_text(ctx, hours_text, number_font, GRect(x, top, size.w + 2, number_h),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+    x += size.w + 3;
+    size = prv_text_size("h", unit_font);
+    graphics_draw_text(ctx, "h", unit_font, GRect(x, unit_top, size.w + 2, unit_h),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+    x += size.w;
+    if (minutes_text[0]) {
+      x += 9;
+    }
+  }
+  if (minutes_text[0]) {
+    GSize size = prv_text_size(minutes_text, number_font);
+    graphics_draw_text(ctx, minutes_text, number_font, GRect(x, top, size.w + 2, number_h),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+    x += size.w + 3;
+    size = prv_text_size("m", unit_font);
+    graphics_draw_text(ctx, "m", unit_font, GRect(x, unit_top, size.w + 2, unit_h),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+  }
+}
+
+static bool prv_format_interval(time_t start_utc, time_t end_utc, char *buffer, size_t size) {
+  struct pbl_tm start_tm;
+  struct pbl_tm end_tm;
+  pbl_localtime_r(&start_utc, &start_tm);
+  pbl_localtime_r(&end_utc, &end_tm);
+  char start[24];
+  char end[24];
+  if (clock_format_time(start, sizeof(start), start_tm.tm_hour, start_tm.tm_min, true) == 0 ||
+      clock_format_time(end, sizeof(end), end_tm.tm_hour, end_tm.tm_min, true) == 0) {
+    return false;
+  }
+  snprintf(buffer, size, "%s - %s", start, end);
+  return true;
+}
+
+//! First page of the sleep detail: last night's duration, interval and battery at both ends.
+//! Never touches a sensor; missing values show "No data".
+static void prv_draw_last_night(GContext *ctx, const GRect *page, void *context) {
+  HealthSleepDetailCardData *card_data = context;
+  HealthData *health_data = card_data->health_data;
+  const bool large = preferred_content_size() >= PreferredContentSizeExtraLarge;
+  const GFont title_font = prv_last_night_font(large);
+  const GFont label_font = prv_last_night_label_font(large);
+  const GFont value_font = prv_last_night_value_font(large);
+  const GFont interval_font = prv_last_night_font(large);
+  const GFont split_font =
+      fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+  const int16_t column_w = PBL_MIN(page->size.w - 20, 180);
+  const int16_t column_x = page->origin.x + ((page->size.w - column_w) / 2);
+  const GColor fg = gcolor_legible_over(BG_COLOR);
+  const GColor accent = PBL_IF_COLOR_ELSE(GColorVividCerulean, GColorBlack);
+
+  LastNight night;
+  const bool has_night = prv_get_last_night(health_data, &night);
+
+  // Title with the moon icon
+  const char *title = pbl_i18n_get("Last night", card_data);
+  const GSize title_size = prv_text_size(title, title_font);
+  const int16_t moon_w = 11;
+  const int16_t moon_gap = 7;
+  const int16_t group_w = moon_w + moon_gap + title_size.w;
+  const int16_t group_x = page->origin.x + ((page->size.w - group_w) / 2);
+  if (card_data->moon) {
+    // The moon resource is a colored bitmap: use its alpha mask tinted like the text.
+    const GCompOp saved_mode = ctx->draw_state.compositing_mode;
+    const GColor saved_tint = ctx->draw_state.tint_color;
+    graphics_context_set_compositing_mode(ctx, GCompOpTint);
+    graphics_context_set_tint_color(ctx, fg);
+    graphics_draw_bitmap_in_rect(ctx, card_data->moon,
+                                 &GRect(group_x, page->origin.y + 16, 11, 17));
+    graphics_context_set_compositing_mode(ctx, saved_mode);
+    graphics_context_set_tint_color(ctx, saved_tint);
+  }
+  graphics_context_set_text_color(ctx, fg);
+  const int16_t title_h = fonts_get_font_height(title_font);
+  graphics_draw_text(ctx, title, title_font,
+                     GRect(group_x + moon_w + moon_gap, page->origin.y + 24 - (title_h / 2),
+                           title_size.w + 4, title_h),
+                     GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+
+  char interval[64] = {};
+  bool has_interval =
+      has_night && prv_format_interval(night.start, night.end, interval, sizeof(interval));
+  const bool has_duration = has_night && (night.total_seconds > 0);
+  bool interval_wraps = false;
+  if (has_interval) {
+    const GSize interval_size = prv_text_size(interval, interval_font);
+    interval_wraps = interval_size.w > column_w;
+  }
+
+  const char *no_data = pbl_i18n_get("No data", card_data);
+  if (!has_duration && !has_interval) {
+    prv_draw_text_center(ctx, no_data, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD),
+                         page->origin.y + 78, column_x, column_w);
+  } else {
+    const int16_t duration_y = page->origin.y + (interval_wraps ? 58 : 66);
+    if (has_duration) {
+      prv_draw_duration(ctx, page, night.total_seconds, duration_y);
+    } else {
+      prv_draw_text_center(ctx, no_data, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD), duration_y,
+                           column_x, column_w);
+    }
+    if (has_interval) {
+      if (interval_wraps) {
+        struct pbl_tm start_tm;
+        struct pbl_tm end_tm;
+        pbl_localtime_r(&night.start, &start_tm);
+        pbl_localtime_r(&night.end, &end_tm);
+        char start[24];
+        char end[24];
+        clock_format_time(start, sizeof(start), start_tm.tm_hour, start_tm.tm_min, true);
+        clock_format_time(end, sizeof(end), end_tm.tm_hour, end_tm.tm_min, true);
+        prv_draw_text_center(ctx, start, split_font, page->origin.y + 90, column_x, column_w);
+        prv_draw_text_center(ctx, end, split_font, page->origin.y + 112, column_x, column_w);
+      } else {
+        prv_draw_text_center(ctx, interval, interval_font, page->origin.y + 104, column_x,
+                             column_w);
+      }
+    } else {
+      prv_draw_text_center(ctx, no_data, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD),
+                           page->origin.y + 104, column_x, column_w);
+    }
+  }
+
+  // Separator and battery block
+  const GRect separator = GRect(column_x, page->origin.y + 125, column_w, 2);
+  graphics_context_set_fill_color(ctx, accent);
+  graphics_fill_rect(ctx, &separator, 0, GCornerNone);
+
+  graphics_context_set_text_color(ctx, accent);
+  const int16_t label_h = fonts_get_font_height(label_font);
+  prv_draw_text_center(ctx, pbl_i18n_get("Battery", card_data), label_font, page->origin.y + 143,
+                       column_x, column_w);
+
+  ActivitySleepBattery battery = {};
+  bool has_battery = false;
+  if (has_night) {
+    has_battery =
+        activity_sleep_battery_get(time_util_get_day(night.end), night.start, night.end, &battery);
+  }
+
+  const char *start_label = pbl_i18n_get(pbl_i18n_ctx_noop("SleepBattery", "Start"), card_data);
+  const char *end_label = pbl_i18n_get(pbl_i18n_ctx_noop("SleepBattery", "End"), card_data);
+  graphics_context_set_text_color(ctx, fg);
+  const int16_t rows[2] = {page->origin.y + 172, page->origin.y + 203};
+  for (int i = 0; i < 2; i++) {
+    const char *label = (i == 0) ? start_label : end_label;
+    graphics_draw_text(ctx, label, label_font,
+                       GRect(column_x, rows[i] - (label_h / 2), column_w, label_h),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+    const bool has_value = has_battery && ((i == 0) ? battery.has_start : battery.has_end);
+    if (has_value) {
+      char value[8];
+      snprintf(value, sizeof(value), "%u%%",
+               (unsigned int)((i == 0) ? battery.start_percent : battery.end_percent));
+      const int16_t value_h = fonts_get_font_height(value_font);
+      graphics_draw_text(ctx, value, value_font,
+                         GRect(column_x, rows[i] - (value_h / 2), column_w, value_h),
+                         GTextOverflowModeFill, GTextAlignmentRight, nullptr);
+    } else {
+      graphics_draw_text(ctx, no_data, label_font,
+                         GRect(column_x, rows[i] - (label_h / 2), column_w, label_h),
+                         GTextOverflowModeFill, GTextAlignmentRight, nullptr);
+    }
+  }
+}
+
 // Hero page
 //////////////
 
@@ -328,8 +610,7 @@ static void prv_draw_hero(GContext *ctx, const GRect *page, void *context) {
       GRect(grect_get_max_x(&blocks) - block_w, blocks.origin.y, block_w, BLOCK_H);
   prv_draw_stat_block(ctx, &left_block, PBL_IF_COLOR_ELSE(DEEP_COLOR, GColorWhite),
                       pbl_i18n_get(DEEP_SLEEP_LABEL, card_data),
-                      health_data_current_deep_sleep_get(health_data), card_data,
-                      has_session);
+                      health_data_current_deep_sleep_get(health_data), card_data, has_session);
   prv_draw_stat_block(ctx, &right_block, PBL_IF_COLOR_ELSE(GColorYellow, GColorWhite),
                       pbl_i18n_get("30 DAY", card_data), card_data->daily_avg, card_data,
                       false /* no average yet is missing data */);
@@ -340,6 +621,7 @@ Window *health_sleep_detail_card_create(HealthData *health_data) {
 
   card_data->health_data = health_data;
   card_data->daily_avg = health_data_sleep_get_monthly_average(health_data);
+  card_data->moon = gbitmap_create_with_resource_system(SYSTEM_APP, RESOURCE_ID_HEALTH_ICON_MOON);
 
   const GColor fill_color = PBL_IF_COLOR_ELSE(GColorVividCerulean, GColorDarkGray);
   const GColor today_fill_color = PBL_IF_COLOR_ELSE(GColorElectricBlue, GColorDarkGray);
@@ -358,6 +640,12 @@ Window *health_sleep_detail_card_create(HealthData *health_data) {
     .header =
         &(HealthDetailHeader){
           .height = PBL_DISPLAY_HEIGHT,
+          .draw = prv_draw_last_night,
+          .context = card_data,
+        },
+    .header2 =
+        &(HealthDetailHeader){
+          .height = PBL_DISPLAY_HEIGHT,
           .draw = prv_draw_hero,
           .context = card_data,
         },
@@ -370,6 +658,9 @@ Window *health_sleep_detail_card_create(HealthData *health_data) {
 void health_sleep_detail_card_destroy(Window *window) {
   HealthDetailCard *card = (HealthDetailCard *)window;
   HealthSleepDetailCardData *card_data = card->data;
+  if (card_data->moon) {
+    gbitmap_destroy(card_data->moon);
+  }
   health_detail_card_free_zones(card_data->zones, card_data->num_zones);
   pbl_i18n_free_all(card_data);
   app_free(card_data);

@@ -73,6 +73,15 @@ typedef struct HealthDetailHeader {
   void *context;
 } HealthDetailHeader;
 
+//! Optional action button under the chart's first page. The label is asked at draw time so it can
+//! change without rebuilding the card.
+typedef struct HealthDetailAction {
+  uint32_t icon;
+  const char *(*get_label)(void *context);
+  void (*activate)(void *context);
+  void *context;
+} HealthDetailAction;
+
 typedef struct HealthDetailCardConfig {
   GColor bg_color;
   //! Use the system theme's background instead of bg_color, following dark mode flips
@@ -89,6 +98,10 @@ typedef struct HealthDetailCardConfig {
   bool show_week_chart;
   const HealthDetailChart *chart;   //!< Optional, NULL for none
   const HealthDetailHeader *header; //!< Optional, NULL for none
+  //! Optional second hero page right after the first one (e.g. last night then the sleep session)
+  const HealthDetailHeader *header2;
+  //! Optional action button under the chart's first page
+  const HealthDetailAction *action;
   void *data;
 } HealthDetailCardConfig;
 
@@ -120,8 +133,12 @@ typedef struct HealthDetailCard {
   HealthDetailZone *zones;
   bool show_week_chart;
 
-  HealthDetailChart chart;   //!< No chart when draw is NULL
-  HealthDetailHeader header; //!< No header when draw is NULL
+  HealthDetailChart chart;    //!< No chart when draw is NULL
+  HealthDetailHeader header;  //!< No header when draw is NULL
+  HealthDetailHeader header2; //!< No second header when draw is NULL
+  HealthDetailAction action;
+  GDrawCommandImage *action_icon;
+  GRect action_rect; //!< Content coordinates of the action button, empty when not drawn
 
   //! A button page turn feeds the paper a step at a time, printing each new strip
   AppTimer *feed_timer;
@@ -140,6 +157,9 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
 
 //! Destroys a HealthDetailCard
 void health_detail_card_destroy(HealthDetailCard *detail_card);
+
+//! Redraw the card after its action label or content changed
+void health_detail_card_mark_dirty(HealthDetailCard *detail_card);
 
 //! Sets the zones for any daily history (steps/sleep)
 //! @param zones pointer to the HealthDetailZone to be set

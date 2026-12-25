@@ -27,6 +27,7 @@
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/activity_sleep_battery.h>
 #include <pebble/services/activity/activity_spo2_history.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
@@ -263,22 +264,35 @@ PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *conte
     uint32_t now_uptime_ts = time_get_uptime_seconds();
     time_t now_utc = pbl_realtime();
 
-    // Cache the worn-status from this event so sleep tracking can use it as a strong off-wrist
-    // signal (PPG off-wrist detection is far more reliable than the accel-only heuristics).
-    activity_metrics_prv_set_hrm_worn_status(now_utc, hrm_event->bpm.off_wrist);
+    // Only the activity's own background window counts readings toward sleep proof and window
+    // decisions. A foreground app, workout or manual measurement can keep the sensor on; those
+    // readings only update the current value for display.
+    const bool background_window = s_activity_state.hr.currently_sampling;
+    if (background_window) {
+      // Cache the worn-status from this event so sleep tracking can use it as a strong off-wrist
+      // signal (PPG off-wrist detection is far more reliable than the accel-only heuristics).
+      activity_metrics_prv_set_hrm_worn_status(now_utc, hrm_event->bpm.off_wrist);
 
-    if (hrm_event->bpm.off_wrist) {
-      activity_metrics_prv_set_raw_hr_offwrist(now_utc);
-    } else if (valid_hr_reading) {
-      // Update the heart rate metrics
-      activity_metrics_prv_add_median_hr_sample(hrm_event, now_utc, now_uptime_ts);
+      if (hrm_event->bpm.off_wrist) {
+        activity_metrics_prv_set_raw_hr_offwrist(now_utc);
+      } else if (valid_hr_reading) {
+        // Update the heart rate metrics
+        activity_metrics_prv_add_median_hr_sample(hrm_event, now_utc, now_uptime_ts);
 
-      // A good on-wrist reading also proves the watch is worn, helping sleep tracking tell a
-      // still sleeper from a watch left off the wrist.
-      if (hrm_event->bpm.confidence >= HRM_CONFIDENCE_HIGH) {
-        activity_metrics_prv_set_hr_worn_proof(now_utc);
+        // A good on-wrist reading also proves the watch is worn, helping sleep tracking tell a
+        // still sleeper from a watch left off the wrist.
+        if (hrm_event->bpm.confidence >= HRM_CONFIDENCE_HIGH) {
+          activity_metrics_prv_set_hr_worn_proof(now_utc);
+        }
       }
+    } else if (hrm_event->bpm.off_wrist) {
+      activity_metrics_prv_set_hr_sample_for_display(0, 0, now_utc);
+    } else if (valid_hr_reading) {
+      activity_metrics_prv_set_hr_sample_for_display(hrm_event->bpm.bpm, hrm_event->bpm.confidence,
+                                                     now_utc);
+    }
 
+    if (!hrm_event->bpm.off_wrist && valid_hr_reading) {
       // Log it to the mobile
       if (s_activity_state.hr.log_session != nullptr) {
         protobuf_log_hr_add_sample(s_activity_state.hr.log_session, now_utc, hrm_event->bpm.bpm,
@@ -304,10 +318,13 @@ PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *conte
       pbl_mutex_unlock(&s_activity_state.mutex);
     }
 
-    // Modify our sampling period now if necessary
-    // NOTE: Must be kept at the bottom of the function, or at least below
-    //   `activity_metrics_prv_add_median_hr_sample`
-    prv_heart_rate_subscription_update(now_uptime_ts);
+    // Only the activity's own window may change its schedule. Foreground readings never touch
+    // the sleep-proof window, its counters or its waiting time.
+    if (background_window) {
+      // NOTE: Must be kept at the bottom of the function, or at least below
+      //   `activity_metrics_prv_add_median_hr_sample`
+      prv_heart_rate_subscription_update(now_uptime_ts);
+    }
   }
 }
 #endif // CONFIG_SERVICE_HRM
@@ -772,9 +789,8 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
 
         if (m_info.has_history) {
           ActivitySettingsValueHistory history;
-          const int get_ret =
-              pbl_settings_get(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
-                               sizeof(history));
+          const int get_ret = pbl_settings_get(
+              file, &m_info.settings_key, sizeof(m_info.settings_key), &history, sizeof(history));
           if ((get_ret == 0) && (history.values[0] == *m_info.value_p)) {
             // Today's value is already stored and the other history entries are kept as read.
             continue;
@@ -1328,6 +1344,9 @@ static void prv_handle_activity_enabled_change(void) {
 }
 
 static void prv_charger_event_cb(void *data, void *context) {
+  if (battery_get_precise_charge_state().is_plugged) {
+    activity_sleep_battery_charger_plugged();
+  }
   pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
   {
     s_activity_state.enabled_charging_state = !battery_get_precise_charge_state().is_plugged;

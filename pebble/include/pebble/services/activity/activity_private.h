@@ -920,6 +920,16 @@ void activity_metrics_prv_add_median_hr_sample(PebbleHRMEvent *hrm_event, time_t
                                                time_t now_uptime);
 
 /**
+ * @brief Store a heart-rate reading for display without counting it in the background window.
+ *
+ * @param bpm Heart rate in beats per minute.
+ * @param confidence Algorithm confidence, 0-100.
+ * @param now_utc Current UTC time.
+ */
+void activity_metrics_prv_set_hr_sample_for_display(uint8_t bpm, uint8_t confidence,
+                                                    time_t now_utc);
+
+/**
  * @brief Record the worn status reported by the HRM.
  *
  * Called on every BPM event.

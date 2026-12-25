@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pebble_unit_test(test_health_card_view
-  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
+  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer settings
   SOURCES
     pebble/subsys/graphics/draw/gtransform.c
     pebble/subsys/graphics/text/resources.c
@@ -37,9 +37,11 @@ pebble_unit_test(test_health_card_view
     pebble/apps/normal/system/health/activity_detail_card.c
     pebble/apps/normal/system/health/activity_summary_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
+    pebble/apps/normal/system/health/hr_measure.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/normal/system/health/hr_summary_card.c
     pebble/apps/normal/system/health/sleep_detail_card.c
+    pebble/apps/common/services/activity/activity_sleep_battery.c
     pebble/apps/normal/system/health/sleep_summary_card.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/card_view.c
@@ -53,6 +55,8 @@ pebble_unit_test(test_health_card_view
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
   TEST_IMAGES
 )
+
+pebble_unit_test(test_hr_measure_logic)
 
 pebble_unit_test(test_health_activity_summary_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
@@ -98,7 +102,7 @@ pebble_unit_test(test_health_activity_summary_card
 )
 
 pebble_unit_test(test_health_sleep_summary_card
-  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
+  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer settings
   SOURCES
     pebble/subsys/graphics/draw/gtransform.c
     pebble/subsys/graphics/text/resources.c
@@ -132,6 +136,7 @@ pebble_unit_test(test_health_sleep_summary_card
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/sleep_detail_card.c
+    pebble/apps/common/services/activity/activity_sleep_battery.c
     pebble/apps/normal/system/health/sleep_summary_card.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c
@@ -175,6 +180,7 @@ pebble_unit_test(test_health_hr_summary_card
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
+    pebble/apps/normal/system/health/hr_measure.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/normal/system/health/hr_summary_card.c
     pebble/apps/common/applib/pbl_std/strftime.c
@@ -219,6 +225,7 @@ pebble_unit_test(test_health_spo2_summary_card
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
+    pebble/apps/normal/system/health/hr_measure.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/normal/system/health/spo2_summary_card.c
     pebble/apps/normal/system/health/spo2_detail_card.c
@@ -274,7 +281,7 @@ pebble_unit_test(test_health_activity_detail_card
 )
 
 pebble_unit_test(test_health_sleep_detail_card
-  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
+  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer settings
   SOURCES
     pebble/subsys/graphics/draw/gtransform.c
     pebble/subsys/graphics/text/resources.c
@@ -308,6 +315,7 @@ pebble_unit_test(test_health_sleep_detail_card
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/sleep_detail_card.c
+    pebble/apps/common/services/activity/activity_sleep_battery.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
@@ -350,6 +358,7 @@ pebble_unit_test(test_health_hr_detail_card
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
+    pebble/apps/normal/system/health/hr_measure.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c

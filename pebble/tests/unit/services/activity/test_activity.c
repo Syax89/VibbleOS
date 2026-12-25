@@ -2810,6 +2810,8 @@ PBL_TEST(activity, hrm_median) {
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
+  // Forced continuous callbacks below simulate the activity's own background window.
+  activity_private_state()->hr.currently_sampling = true;
 
   // Reset the median
   activity_metrics_prv_reset_hr_stats();
@@ -2945,6 +2947,38 @@ static uint8_t prv_take_spo2_percent(void) {
   uint8_t percent, quality;
   activity_metrics_prv_get_spo2_sample(&percent, &quality);
   return percent;
+}
+
+// Foreground/app HR sampling (manual measurement, workout) updates display metrics and notifies
+// clients, but does not count in the activity's background sleep-proof window.
+PBL_TEST(activity, hrm_foreground_does_not_count) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  ActivityState *state = activity_private_state();
+  state->hr.currently_sampling = false;
+  activity_metrics_prv_reset_hr_stats();
+  activity_metrics_prv_set_hr_worn_proof(1234);
+  const time_t worn_before = activity_metrics_prv_get_hr_worn_proof();
+  pbl_test_assert_eq(worn_before, 1234);
+
+  PebbleHRMEvent hrm_event = {
+    .event_type = HRMEvent_BPM,
+    .bpm.bpm = 120,
+    .bpm.confidence = CONF_EXCELLENT,
+    .bpm.off_wrist = false,
+  };
+  prv_hrm_subscription_cb(&hrm_event, nullptr);
+
+  int32_t raw_bpm, raw_confidence, median, total_weight;
+  activity_get_metric(ActivityMetricHeartRateRawBPM, 1, &raw_bpm);
+  activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &raw_confidence);
+  activity_metrics_prv_get_median_hr_bpm(&median, &total_weight);
+  pbl_test_assert_eq(raw_bpm, 120);
+  pbl_test_assert_eq(raw_confidence, CONF_EXCELLENT);
+  pbl_test_assert_eq(median, 0);
+  pbl_test_assert_eq(total_weight, 0);
+  pbl_test_assert_eq(activity_metrics_prv_get_hr_worn_proof(), worn_before);
+  state->hr.currently_sampling = false;
 }
 
 // Without a high-confidence reading the latest valid one is kept; once one came in, lower ones

@@ -5,6 +5,7 @@
 
 #include "detail_card.h"
 #include "hr_chart.h"
+#include "hr_measure.h"
 
 #include <stdio.h>
 
@@ -16,6 +17,7 @@
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/shell/system_theme.h>
+#include <resource/resource_ids.auto.h>
 
 typedef struct HealthHrDetailCard {
   int16_t num_headings;
@@ -25,6 +27,11 @@ typedef struct HealthHrDetailCard {
   HealthDetailZone zones[MAX_NUM_ZONES];
 
   HealthHrChart chart;
+
+  HealthDetailCard *detail_card;
+  const char *action_label;
+  const char *action_ready_label;
+  const char *action_cancelled_label;
 } HealthHrDetailCardData;
 
 #define DEFAULT_MAX_PROGRESS (10 * PBL_SEC_PER_MIN)
@@ -86,8 +93,31 @@ static void prv_set_zone(HealthDetailZone *zone, int32_t minutes, bool measured,
   }
 }
 
+static const char *prv_action_get_label(void *context) {
+  HealthHrDetailCardData *card_data = context;
+  return card_data->action_label;
+}
+
+static void prv_measure_notice_changed(void *context, bool cancelled_notice) {
+  HealthHrDetailCardData *card_data = context;
+  card_data->action_label =
+      cancelled_notice ? card_data->action_cancelled_label : card_data->action_ready_label;
+  if (card_data->detail_card) {
+    health_detail_card_mark_dirty(card_data->detail_card);
+  }
+}
+
+static void prv_action_activate(void *context) {
+  HealthHrDetailCardData *card_data = context;
+  hr_measure_start(prv_measure_notice_changed, card_data);
+}
+
 Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChartData *today) {
   HealthHrDetailCardData *card_data = app_zalloc_check(sizeof(HealthHrDetailCardData));
+  card_data->action_ready_label = pbl_i18n_get(pbl_i18n_noop("Measure HR now"), card_data);
+  card_data->action_cancelled_label =
+      pbl_i18n_get(pbl_i18n_noop("Measurement cancelled"), card_data);
+  card_data->action_label = card_data->action_ready_label;
 
   const int32_t zone1_minutes = health_data_hr_get_zone1_minutes(health_data);
   const int32_t zone2_minutes = health_data_hr_get_zone2_minutes(health_data);
@@ -155,13 +185,23 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
     .num_zones = card_data->num_zones,
     .zones = card_data->zones,
     .chart = &chart,
+    .action =
+        &(HealthDetailAction){
+          .icon = RESOURCE_ID_HEART_TINY,
+          .get_label = prv_action_get_label,
+          .activate = prv_action_activate,
+          .context = card_data,
+        },
     .data = card_data,
   };
 
-  return (Window *)health_detail_card_create(&config);
+  HealthDetailCard *detail_card = health_detail_card_create(&config);
+  card_data->detail_card = detail_card;
+  return (Window *)detail_card;
 }
 
 void health_hr_detail_card_destroy(Window *window) {
+  hr_measure_detach();
   HealthDetailCard *card = (HealthDetailCard *)window;
   HealthHrDetailCardData *card_data = card->data;
   for (int i = 0; i < card_data->num_headings; i++) {

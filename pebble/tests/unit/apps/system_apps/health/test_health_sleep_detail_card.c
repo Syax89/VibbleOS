@@ -4,6 +4,7 @@
 #include "fake_pfs.h"
 #include "test_health_app_includes.h"
 
+#include <pbl/kernel/types.h>
 #include <pbl/util/units.h>
 
 #include <apps/normal/system/health/data.h>
@@ -11,6 +12,9 @@
 #include <apps/normal/system/health/sleep_detail_card.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/services/activity/activity_sleep_battery.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/services/time.h>
 
 // Setup and Teardown
 ////////////////////////////////////
@@ -18,9 +22,14 @@
 static GTextContext s_ctx;
 static FrameBuffer s_fb;
 static bool s_tracking_enabled;
+static PreciseBatteryChargeState s_battery;
 
 bool activity_prefs_tracking_is_enabled(void) {
   return s_tracking_enabled;
+}
+
+PreciseBatteryChargeState battery_get_precise_charge_state(void) {
+  return s_battery;
 }
 
 GContext *graphics_context_get_current_context(void) {
@@ -29,6 +38,13 @@ GContext *graphics_context_get_current_context(void) {
 
 PBL_TEST_SETUP(health_sleep_detail_card) {
   s_tracking_enabled = true;
+  s_battery = (PreciseBatteryChargeState){};
+  const TimezoneInfo tz_info = {
+    .tm_zone = "UTC",
+    .tm_gmtoff = 0,
+  };
+  time_util_update_timezone(&tz_info, 0, 0);
+  fake_rtc_init(0, 0);
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -67,6 +83,13 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
   return window;
 }
 
+static void prv_show_page(Window *window, int page) {
+  HealthDetailCard *card = (HealthDetailCard *)window;
+  scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -page * PBL_DISPLAY_HEIGHT),
+                                  false);
+  window_render(&card->window, &s_ctx.gcontext);
+}
+
 // Tests
 //////////////////////
 
@@ -81,7 +104,8 @@ PBL_TEST(health_sleep_detail_card, render_sleep_session) {
     .sleep_end = (7 * PBL_SEC_PER_HOUR) + (45 * PBL_SEC_PER_MIN),
   };
 
-  prv_create_card_and_render(&health_data);
+  Window *window = prv_create_card_and_render(&health_data);
+  prv_show_page(window, 1);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
@@ -91,7 +115,8 @@ PBL_TEST(health_sleep_detail_card, render_sleep_session_same_start_end_time) {
     .sleep_end = (16 * PBL_SEC_PER_HOUR),
   };
 
-  prv_create_card_and_render(&health_data);
+  Window *window = prv_create_card_and_render(&health_data);
+  prv_show_page(window, 1);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
@@ -100,7 +125,8 @@ PBL_TEST(health_sleep_detail_card, render_30_day_avg) {
     .monthly_sleep_average = (8 * PBL_SEC_PER_HOUR) + (17 * PBL_SEC_PER_MIN),
   };
 
-  prv_create_card_and_render(&health_data);
+  Window *window = prv_create_card_and_render(&health_data);
+  prv_show_page(window, 1);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
@@ -109,7 +135,8 @@ PBL_TEST(health_sleep_detail_card, render_deep_sleep) {
     .deep_sleep = (3 * PBL_SEC_PER_HOUR) + (23 * PBL_SEC_PER_MIN),
   };
 
-  prv_create_card_and_render(&health_data);
+  Window *window = prv_create_card_and_render(&health_data);
+  prv_show_page(window, 1);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
@@ -125,8 +152,8 @@ PBL_TEST(health_sleep_detail_card, render_sleep_data_1) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
-  // Page down once, as the down button would
-  scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -PBL_DISPLAY_HEIGHT), false);
+  // Page down past Today's night and the sleep session to the days
+  scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -2 * PBL_DISPLAY_HEIGHT), false);
 
   window_render(&card->window, &s_ctx.gcontext);
 
@@ -189,13 +216,77 @@ PBL_TEST(health_sleep_detail_card, render_sleep_stages) {
   };
   prv_add_night(&health_data);
 
-  prv_create_card_and_render(&health_data);
+  Window *window = prv_create_card_and_render(&health_data);
+  prv_show_page(window, 1);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_sleep_detail_card, render_tracking_off) {
   s_tracking_enabled = false;
 
-  prv_create_card_and_render(&(HealthData){});
+  Window *window = prv_create_card_and_render(&(HealthData){});
+  prv_show_page(window, 1);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+static void prv_add_last_night(HealthData *health_data, time_t start, uint32_t first_minutes,
+                               uint32_t second_minutes) {
+  health_data->activity_sessions[0] = (ActivitySession){
+    .type = ActivitySessionType_Sleep,
+    .start_utc = start,
+    .length_min = first_minutes,
+  };
+  if (second_minutes > 0) {
+    health_data->activity_sessions[1] = (ActivitySession){
+      .type = ActivitySessionType_Sleep,
+      .start_utc = start + (first_minutes * PBL_SEC_PER_MIN) + (18 * PBL_SEC_PER_MIN),
+      .length_min = second_minutes,
+    };
+    health_data->num_activity_sessions = 2;
+  } else {
+    health_data->num_activity_sessions = 1;
+  }
+}
+
+PBL_TEST(health_sleep_detail_card, render_last_night_full) {
+  const time_t day_start = 1735689600;                           // 2025-01-01 00:00 UTC
+  const time_t night_start = day_start - (20 * PBL_SEC_PER_MIN); // 23:40 the day before
+  const uint32_t first_minutes = 300;
+  const time_t night_end = night_start + ((first_minutes + 18 + 132) * PBL_SEC_PER_MIN); // 07:10
+  fake_rtc_init(3600 * (uint64_t)PBL_TICK_HZ, night_start + (2 * PBL_SEC_PER_MIN));
+  pbl_realtime_set(night_start + (2 * PBL_SEC_PER_MIN));
+  s_battery = (PreciseBatteryChargeState){.pct = 84};
+  activity_sleep_battery_start(night_start);
+  pbl_realtime_set(night_end);
+  s_battery = (PreciseBatteryChargeState){.pct = 80};
+  activity_sleep_battery_end(night_end);
+  pbl_realtime_set(night_end + PBL_SEC_PER_HOUR);
+  s_battery = (PreciseBatteryChargeState){.pct = 79};
+
+  HealthData health_data = {};
+  prv_add_last_night(&health_data, night_start, first_minutes, 132);
+  Window *window = prv_create_card_and_render(&health_data);
+  prv_show_page(window, 0);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_sleep_detail_card, render_last_night_partial) {
+  const time_t day_start = 1735689600;
+  const time_t night_start = day_start - (20 * PBL_SEC_PER_MIN);
+  const uint32_t first_minutes = 300;
+  const time_t night_end = night_start + ((first_minutes + 18 + 132) * PBL_SEC_PER_MIN);
+  fake_rtc_init(3600 * (uint64_t)PBL_TICK_HZ, night_start + (2 * PBL_SEC_PER_MIN));
+  pbl_realtime_set(night_start + (2 * PBL_SEC_PER_MIN));
+  s_battery = (PreciseBatteryChargeState){.pct = 0}; // missing start reading
+  activity_sleep_battery_start(night_start);
+  pbl_realtime_set(night_end);
+  s_battery = (PreciseBatteryChargeState){.pct = 100};
+  activity_sleep_battery_end(night_end);
+  pbl_realtime_set(night_end + PBL_SEC_PER_HOUR);
+
+  HealthData health_data = {};
+  prv_add_last_night(&health_data, night_start, first_minutes, 132);
+  Window *window = prv_create_card_and_render(&health_data);
+  prv_show_page(window, 0);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }

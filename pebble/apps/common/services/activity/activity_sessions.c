@@ -19,6 +19,7 @@
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/activity_sleep_battery.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>
@@ -293,6 +294,8 @@ typedef struct {
   time_t today_exit_utc;     // last exit time for today, for regular sleep only
   time_t last_exit_utc;      // last exit time (sleep or nap, ignoring "today" boundary)
   time_t last_deep_exit_utc; // last deep sleep exit time (sleep or nap, ignoring "today" boundary)
+  time_t last_start_utc;     // start time of the session that sets last_exit_utc
+  bool last_is_regular_sleep;
   uint32_t last_session_len_sec;
 } ActivitySleepStats;
 
@@ -340,6 +343,10 @@ static bool prv_compute_sleep_stats(time_t now_utc, time_t min_end_utc, time_t m
           stats->today_exit_utc = session_exit_utc;
         }
       }
+      if (session_exit_utc >= stats->last_exit_utc) {
+        stats->last_start_utc = session->start_utc;
+        stats->last_is_regular_sleep = (session->type == ActivitySessionType_Sleep);
+      }
       stats->last_exit_utc = PBL_MAX(session_exit_utc, stats->last_exit_utc);
     } else if ((session->type == ActivitySessionType_RestfulSleep) ||
                (session->type == ActivitySessionType_RestfulNap)) {
@@ -378,6 +385,9 @@ static void prv_update_sleep_metrics(time_t now_utc, time_t max_end_utc,
     // Collect stats on sleep
     ActivitySleepStats stats;
     if (!prv_compute_sleep_stats(now_utc, 0 /*min_end_utc*/, max_end_utc, &stats)) {
+      if (prev_sleep_data.cur_state != ActivitySleepStateAwake) {
+        activity_sleep_battery_end(now_utc);
+      }
       // No sleep session to be in, e.g. it was lost across a reboot or rejected
       sleep_data->total_minutes = 0;
       sleep_data->restful_minutes = 0;
@@ -422,6 +432,16 @@ static void prv_update_sleep_metrics(time_t now_utc, time_t max_end_utc,
       }
       sleep_data->cur_state_elapsed_minutes =
           (stats.last_session_len_sec + now_utc - stats.last_exit_utc) / PBL_SEC_PER_MIN;
+    }
+
+    const bool was_sleeping = (prev_sleep_data.cur_state != ActivitySleepStateAwake);
+    const bool is_sleeping = (sleep_data->cur_state != ActivitySleepStateAwake);
+    // Start is idempotent: it keeps the first session's record, and on a reboot during sleep it
+    // restores an active record whose lost start stays missing.
+    if (is_sleeping && stats.last_is_regular_sleep) {
+      activity_sleep_battery_start(stats.last_start_utc);
+    } else if (!is_sleeping && was_sleeping && stats.last_is_regular_sleep) {
+      activity_sleep_battery_end(stats.last_exit_utc != 0 ? stats.last_exit_utc : now_utc);
     }
 
   post_event:

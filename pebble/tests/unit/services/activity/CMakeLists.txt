@@ -9,6 +9,7 @@ pebble_unit_test(test_activity
     pebble/apps/common/services/activity/activity_metrics.c
     pebble/apps/common/services/activity/activity_sessions.c
     pebble/apps/common/services/activity/activity_spo2_history.c
+    pebble/apps/common/services/activity/activity_sleep_battery.c
     pebble/apps/common/services/activity/activity_calculators.c
     pebble/apps/common/services/activity/hr_util.c
     pebble/apps/normal/shell/normal/prefs.c
@@ -48,6 +49,17 @@ pebble_unit_test(test_activity_spo2_history
   MODULES settings time
   SOURCES
     pebble/apps/common/services/activity/activity_spo2_history.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
+)
+
+pebble_unit_test(test_activity_sleep_battery
+  MODULES settings time
+  SOURCES
+    pebble/apps/common/services/activity/activity_sleep_battery.c
     pebble/tests/unit/support/fakes/fake_clock.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c

@@ -13,6 +13,7 @@ set(sources
   hr_util.c
   insights_settings.c
   activity_spo2_history.c
+  activity_sleep_battery.c
   kraepelin/activity_algorithm_kraepelin.c
   workout_service.c
 )
