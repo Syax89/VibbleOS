@@ -12,9 +12,58 @@ A build of the [1.0.0](release-notes.md) code was later tried on a Pebble Time 2
 and reported to work, without checking features one by one: the "not tried on a
 watch" notes below still apply, except where an entry says otherwise.
 
+**Menu paths and screens here follow `main`, that is the coming 1.0.1, which is
+not released yet.** If you have 1.0.0, see [Menus in 1.0.1](#menus-in-101) for
+where things were.
+
+## Menus in 1.0.1
+
+*Settings* now lists, in this order: *Bluetooth*, *Notifications*, *Sounds &
+Haptics*, *Quiet Time*, *Buttons & Gestures*, *Display*, *Health*, *Timeline*,
+*Date & Time*, *Battery*, *System*.
+
+| 1.0.0 | 1.0.1 |
+| --- | --- |
+| *Quick Launch* | *Buttons & Gestures > Quick Actions* |
+| *System > Button Lock* | *Buttons & Gestures > Button Lock* |
+| Touch settings and *System > Debugging > Motion Sensitivity* | *Buttons & Gestures* |
+| *Themes* (dark mode, accent colour) | *Display* |
+| *Display > Backlight* and *Backlight Settings* | *Display > Light Mode* and *Light & Wake* |
+| Backlight *Timeout* | *Light Off Timeout* |
+| *Quiet Time > Backlight* | *Quiet Time > Light While Silent* |
+| *Notifications > Timeout* and *Backlight* | *Notification Duration* and *Notification Light* |
+| *System > Charge Limit* and *Stand-By Mode* | *Battery* |
+| *System > Debugging > Sleep Algorithm* | *Health > Sleep Algorithm* |
+| *System > Debugging > Hands-free Calls* | *System > Debugging > Calls* |
+| *System > Certification* | *System > Information > Certification* |
+
+Some entries that depend on another setting are now always listed, with the
+reason under the name, for example *Set a combo first*, *Touch off* or *Turn on
+Health Tracking to use these items*. Choices you made before stay.
+
+The menus were checked with automated tests and emulator captures, not on a
+watch.
+
+## Hold on the watchface
+
+- Where: the watchface, on touch watches such as Time 2. **On by default**, and
+  it opens the app menu (*Menu app*).
+- Steps: keep one finger still on the watchface for about 0.8 seconds. Lifting it
+  earlier, moving it or pressing a button cancels.
+- What the wearer sees: a short vibration, then the chosen action. The first time,
+  "Hold on the watchface to open" and the name of the action shows for 3 seconds.
+- Change it: *Settings > Buttons & Gestures > Quick Actions > Hold on the
+  watchface*, then *Actions* (which holds *Menu app*) or *Apps*. *No action*, at
+  the top of the list, turns it off; the *Quick Actions* row then reads
+  *Unassigned*.
+- It does nothing while *Touch* is off, while buttons are locked or Privacy Lock
+  is active, in low power mode, or over a pop-up that takes input.
+- Open points: not tried on a watch, so it is not known how easily it starts by
+  accident, or how it behaves with a watchface that uses touch itself.
+
 ## Sunset to sunrise dark mode
 
-- Where: *Settings > Themes > Dark Mode > Sunset to Sunrise*, on watches with a
+- Where: *Settings > Display > Dark Mode > Sunset to Sunrise*, on watches with a
   color backlight. Off by default.
 - Steps: highlight the option and press Select, or tap it.
 - What the wearer sees: dark theme after sunset, light after sunrise, using the
@@ -49,21 +98,22 @@ watch" notes below still apply, except where an entry says otherwise.
 
 ## Button lock
 
-- Where: *Settings > Quick Launch >* a Hold row *> Actions > Lock Buttons* (not
-  offered on Tap rows), and *Settings > System > Button Lock* for Hold Duration
-  (default 2 s) and Lock Combo (Back + Down, Up + Center or Center + Down; off by
-  default). Once an unlock gesture exists, Auto-Lock (off by default), Applies To
-  and Not While Charging appear there too.
-- Steps: hold the Quick Launch gesture on the watchface, or hold the Lock Combo
+- Where: *Settings > Buttons & Gestures > Quick Actions >* a Hold row *> Actions >
+  Lock Buttons* (not offered on Tap rows), and *Settings > Buttons & Gestures >
+  Button Lock* for Hold Duration (default 2 s) and Lock Combo (Back + Down,
+  Up + Center or Center + Down; off by default). Auto-Lock (off by default) is
+  listed there too and says *Set a combo first* until an unlock gesture exists.
+  Applies To and Not While Charging appear once Auto-Lock is set.
+- Steps: hold the Quick Actions gesture on the watchface, or hold the Lock Combo
   anywhere. Unlock the same way.
 - What the wearer sees: "Buttons and touch locked", with the unlock gesture
   underneath, for 3 seconds and with a vibration ("Buttons Locked" on watches
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
   turn it all off, set Lock Combo and Auto-Lock to Off and remove the Quick
-  Launch binding. *Toggle Auto-Lock* in Quick Launch only pauses Auto-Lock.
+  Actions binding. *Toggle Auto-Lock* in Quick Actions only pauses Auto-Lock.
 - To also keep notifications off the locked screen, see
   [Privacy Lock](#privacy-lock).
-- Open points: setup is split between two menus, and tapping the locked screen
+- Open points: setup is split between two screens, and tapping the locked screen
   shows no hint: the touch sensor is off while locked. The popups were seen in
   the emulator, after an automatic lock.
 
@@ -73,9 +123,9 @@ watch" notes below still apply, except where an entry says otherwise.
 anyone who reads that can unlock, and a restart unlocks. It keeps notifications
 away from a passing glance, not from someone who wants to read them.
 
-- Where: *Settings > System > Button Lock > Privacy Lock*, **off by default**.
-  The row is listed only once an unlock gesture exists: a Lock Combo, or *Lock
-  Buttons* in Quick Launch.
+- Where: *Settings > Buttons & Gestures > Button Lock > Privacy Lock*, **off by
+  default**. The row says *Set a combo first* until an unlock gesture exists: a
+  Lock Combo, or *Lock Buttons* in Quick Actions.
 - Steps: switch it *On*, then lock the watch as for the
   [button lock](#button-lock). Turning it on shows "Notifications hidden while
   locked / Auto-Lock makes it lock by itself" for 3 seconds.
@@ -112,8 +162,8 @@ away from a passing glance, not from someone who wants to read them.
 
 ## Backlight and touch
 
-- Where: *Settings > Quiet Time > Backlight > Light on touch*; applies when it is
-  Off.
+- Where: *Settings > Quiet Time > Light While Silent > Light on touch*; applies
+  when it is Off.
 - What the wearer sees: touch never lights a dark screen, but keeps an already
   lit one on until the usual delay after the finger lifts. Touch keeps working
   for navigation.
@@ -143,8 +193,8 @@ away from a passing glance, not from someone who wants to read them.
 **A workout you start by hand records no heart rate until you turn it on.** This
 is a change: before, the sensor ran for every manual workout.
 
-- Where: *Settings > Health > HR During Activity*, **off by default**. The row
-  is listed only while *Health Tracking* is on.
+- Where: *Settings > Health > HR During Activity*, **off by default**. While
+  *Health Tracking* is off the row cannot be changed and says so.
 - Steps: turn on *Health Tracking*, then *HR During Activity*, before you start
   the workout. If you had already turned it on, it stays on.
 - With it off: the workout does not run the sensor, the screen leaves the heart
@@ -165,14 +215,35 @@ is a change: before, the sensor ran for every manual workout.
   are off by default. Wear the watch and keep still: a reading is taken every 10,
   30 or 60 minutes, as set in *SpO2 Monitoring*.
 - What the wearer sees: the last reading as a big percentage, with *SpO2* and
-  the time below it. A dash with *SpO2 · No data* before the first reading,
-  after a restart or after 24 hours without one. Select does nothing on this
-  card. While SpO2 is off there is no card.
-- There is no history and no on-demand measurement. It is not a medical device.
+  the time below it. A reading from before midnight says *Yesterday* (small
+  screens leave out the time there). A dash with *SpO2 · No data* before the
+  first reading or after 24 hours without one. The reading survives a restart.
+  While SpO2 is off there is no card.
+- **Detail screen:** tap the card or press Select; Back returns. It shows the
+  last reading and its time, a chart of today's readings, the lowest and highest
+  and how many there are. With one reading or none it says why there is no chart.
+- The history covers today only and starts again at midnight. There is no
+  on-demand measurement. **It is not a medical device.**
+- *Stand-By Mode* (*Settings > Battery*, on by default) stops the automatic
+  readings after about 30 minutes without movement, so gaps are expected. From
+  reading the code, not checked on a wrist.
 - Usability check: the card without a reading and the order of the cards were
-  seen in Italian in the emulator; the percentage only in the automated screen
-  tests. **A real reading has never been seen**, and the card was not tried on a
-  watch.
+  seen in Italian in the emulator; readings, *Yesterday* and the detail only in
+  automated screen tests with sample values. **A real reading has never been
+  seen**, and neither screen was tried on a watch.
+
+## Sleep and heart rate
+
+- Nothing new to turn on. It works when *Settings > Health > Health Tracking* and
+  *HR Monitoring* are on; without readings sleep is tracked as before.
+- What changes: a good heart rate reading proves the watch is worn, so a very
+  still night or long nap is less likely to be thrown away as if the watch were
+  on a table. Start and end of sleep are still decided by movement, and blood
+  oxygen is not used.
+- Limits: in a computer simulation the recovered nights counted more sleep than
+  was slept, and *Stand-By Mode* can still stop the readings during a very still
+  night. Not tried on a wrist. Details:
+  [Sleep tracking](sleep.md#heart-sensor-at-night).
 
 ## Shake to close
 
@@ -190,7 +261,7 @@ is a change: before, the sensor ran for every manual workout.
   off), two shakes still close the pop-up, so there the wrist turn may still
   count. Not tried on a wrist.
 - Shakes in the first 1.5 seconds after a notification shows are ignored, to
-  limit accidental closing. *Settings > System > Debugging > Motion Sensitivity*
+  limit accidental closing. *Settings > Buttons & Gestures > Motion Sensitivity*
   changes how hard the shake must be.
 - Walking, running or a gesture may close a pop-up by mistake. The notification
   is not lost; turn the option off if this happens.
@@ -319,7 +390,7 @@ From emulator captures (`d81cb936f`).
 
 Never tried on a real charger.
 
-- Where: *Settings > System > Charge Limit*.
+- Where: *Settings > Battery > Charge Limit*.
 - Steps: choose *Off* (the default), *80%* or *90%*. A phone app may set any
   level from 50 to 95%, but no released app does yet.
 - What the wearer should see: on the charger, charging stops at the chosen
@@ -352,8 +423,8 @@ No control changes.
 From reading the code at `d81cb936f`. It is **not in the standard firmware**.
 
 - Where: *Call* in the app list, only in builds with
-  `CONFIG_EXPERIMENTAL_FEATURES`. *Settings > System > Debugging > Hands-free
-  Calls* is off at first: turn it on, or the app only asks to enable it.
+  `CONFIG_EXPERIMENTAL_FEATURES`. *Settings > System > Debugging > Calls >
+  Hands-free Calls* is off at first: turn it on, or the app only asks to enable it.
 - Steps: pick a favourite, which opens the confirmation directly, or choose
   *Dialpad*, type the number and choose *Review*. Then confirm with *Call*. Back
   or a right swipe goes back.
@@ -381,6 +452,8 @@ Nothing to enable. None of these was tried on a watch.
   again without being restarted.
 - **Tall menu items:** a menu item taller than the screen is now drawn.
 - **Minute history:** apps that ask from the middle of a minute now get data.
+- **End of charge (on `main` for 1.0.1):** the screen no longer wakes when the
+  charger reports the end of a charge and the cable state has not changed.
 - **Battery:** the light sensor is no longer woken when the backlight cannot use
   it, and small incoming app messages no longer speed up Bluetooth. Both savings
   are estimates, not measured.
@@ -423,7 +496,7 @@ screens nor the JavaScript error were evaluated. There is nothing to enable.
   and download errors are readable.
 - **Shutdown and Auto-Lock:** small screens with large text ask "Shut down?";
   Time 2 keeps the full question. The setup hint reads "Add Lock Buttons to Quick
-  Launch".
+  Launch"; on `main` that menu is now called *Quick Actions*.
 - **Weather:** swipe right to go back.
 - **Workout:** on a detected workout, the three dots on the Down side open the
   manual choice. Swipe right cancels the countdown.
@@ -460,9 +533,10 @@ VibbleOS itself is in English. An optional pack translates the watch into
 Italian, and you can remove it at any time. It was tried only in the emulator,
 never installed from a phone.
 
-- **Get it:** no ready-made VibbleOS pack is published yet. A release will carry
-  `VibbleOS-<number>-italiano.pbl`. Until then, build it from the source, with
-  GNU gettext installed:
+- **Get it:** download `VibbleOS-<number>-italiano.pbl` from the
+  [release page](https://github.com/Syax89/VibbleOS/releases) that matches your
+  firmware; 1.0.0 has one. The labels of 1.0.1 are not in a released pack yet:
+  build it from the source, with GNU gettext installed:
   `tools/language_pack.py pebble/lang/it_IT/it_IT.po it_IT-VibbleOS.pbl`
 - **Install it:** copy the `.pbl` file to the phone and open it with the Pebble
   app.
@@ -478,8 +552,8 @@ never installed from a phone.
   recognize the watch as Italian.
 - Open points: the screens of Privacy Lock, Watchface Saver, blood oxygen and
   shake to close were seen in Italian in the emulator. Some longer texts may
-  wrap or be cut short at the large text size, for example *FC ❤ durante
-  attività* in the Health menu.
+  wrap or be cut short at the large text size. Long entries such as *Premuto sul
+  quadrante* scroll when selected.
 
 The pack starts from the community translation in
 [pebbleos-translations](https://github.com/coredevices/pebbleos-translations)

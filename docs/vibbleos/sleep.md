@@ -2,9 +2,9 @@
 
 How the watch decides that you are asleep, how that compares with published
 methods, and what could be done better. Written from the code on `main`
-(commit `7a07c0d92`, 25 December 2026), plus the heart-rate worn proof
-described below. **Nothing on this page was measured on a watch**; the worn
-proof was measured on public sleep recordings, not on a wrist.
+(commit `00d27e6bd`, 25 December 2026). **Nothing on this page was measured on a
+watch**; the heart-rate worn proof was simulated on public sleep recordings, not
+tried on a wrist.
 
 ## In short
 
@@ -28,7 +28,8 @@ proof was measured on public sleep recordings, not on a wrist.
 - A morning sleep summary, and a timeline entry for naps.
 - The data also goes to the phone app.
 - **Settings > Health > Health Tracking** turns it on. The method can be
-  changed in *Settings > System > Debugging > Sleep Algorithm*.
+  changed in *Settings > Health > Sleep Algorithm* (in 1.0.0, under *System >
+  Debugging*).
 
 ## How it works
 
@@ -84,15 +85,33 @@ the longest heart-rate interval plus the off-wrist margin, and strong
 movement or an off-wrist reading clears it. Sleep start and end are still
 decided by movement alone.
 
+There is nothing new to turn on: *Health Tracking* and *HR Monitoring* must be
+on, and without readings nothing changes.
+
 Blood oxygen is off by default and is not used for sleep: research for this
 change found no evidence that it helps tell sleep from wake, and its readings
 have no off-wrist signal.
 
-On the 31 Walch recordings used for the measurement above, with heart-rate
-readings simulated every 10, 30 or 60 minutes, the worn proof changed only
-two nights: it recovered one fully lost night and most of another, and
-changed no other result for the worse. With no readings, results are
-identical to before.
+**Simulated, not worn.** On the 31 public [Walch recordings](#references), with
+heart-rate readings every 10, 30 or 60 minutes, only two nights changed: one
+lost completely and one mostly lost were recovered, and none got worse. Over all
+31 nights:
+
+| Average against the sleep study | Without readings | With readings |
+| --- | --- | --- |
+| Total sleep error, either direction | 49 min | 33 to 35 min |
+| Total sleep, more than the study | 2 min | 18 to 21 min |
+| Wake recognised | 23% | 19% (10 minute readings) |
+
+So **the watch tends to count more sleep than was slept**: the recovered nights
+now count, with some still wake time in them. The simulation used the Kraepelin
+library only, so the effect with the default van Hees method was not measured.
+The recordings have no naps and no time off the wrist.
+
+**A very still night can still be lost.** *Stand-By Mode* (*Settings > Battery*,
+on by default) stops heart rate readings after about 30 minutes without
+movement, and the proof lasts at most 75 minutes from the last reading. From
+reading the code; never tried on a wrist.
 
 ## Limits we can read in the code
 
@@ -111,8 +130,8 @@ These follow from the rules above. None has been reproduced on a watch.
   period, the whole period is discarded.
 - **Accuracy little tested.** The automatic tests of van Hees use made-up
   signals. The sleep recordings in the tests are old minute counts, which the
-  default method cannot use. The worn proof has been tried only on public
-  recordings without naps or off-wrist periods, and not yet on a watch.
+  default method cannot use. The worn proof has been simulated only on public
+  recordings without naps or off-wrist periods, and not yet tried on a watch.
 
 ## The one test on this watch
 

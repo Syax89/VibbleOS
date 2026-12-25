@@ -3,12 +3,38 @@
 Changes VibbleOS adds on top of PebbleOS, newest first. Authors and test status
 of each are in [the feature list](docs/vibbleos/features.md).
 
-## Unreleased
+## 1.0.1 (not released yet)
+
+On `main`, without a tag or release. Nothing in this section was checked on a
+watch.
+
+### Added
+
+- Hold a finger on the watchface to open the app menu, **on by default**, on
+  touch watches. The action can be changed or turned off in *Settings > Buttons &
+  Gestures > Quick Actions*.
+- Blood oxygen detail screen in the Health app: today's readings as a chart, with
+  their range and number. Tap the card or press Select.
+- Sleep: with heart rate monitoring on, a good reading also proves that the watch
+  is worn, so a very still night is less likely to be discarded. Tried only in a
+  computer simulation ([sleep tracking](docs/vibbleos/sleep.md#heart-sensor-at-night)).
+
+### Changed
+
+- Settings reorganised into eleven entries, with new *Buttons & Gestures* and
+  *Battery* menus and *Themes* moved into *Display*. Several entries were renamed,
+  in English and in the Italian pack
+  ([what moved](docs/vibbleos/guide.md#menus-in-101)).
+- Settings that need another setting first stay listed and say why.
 
 ### Fixed
 
 - Shake to close: the wrist movement that lights the screen no longer counts
-  towards closing a notification. Not tried on a wrist.
+  towards closing a notification.
+- Blood oxygen: the last reading is no longer lost on a restart, and a reading
+  from before midnight says it is from yesterday.
+- At the end of a charge the watch no longer wakes its screen when the charger
+  connection has not changed.
 
 ### Documentation
 

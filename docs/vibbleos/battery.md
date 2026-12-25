@@ -1,7 +1,8 @@
 # Battery and power saving on Pebble Time 2
 
 Everything here comes from reading the code at `035f5c192`, and at `7c5991219`
-for the charge limit and the percentage timing. **Battery drain and
+for the charge limit and the percentage timing; menu names are those of `main`
+at `00d27e6bd`, the coming 1.0.1 ([what moved](guide.md#menus-in-101)). **Battery drain and
 battery life have not been measured on a real watch yet**, so every saving
 mentioned below is an estimate.
 
@@ -19,7 +20,7 @@ the light sensor is left off when the backlight cannot use it.
 ## Backlight
 
 The backlight is the main thing you can control: *Settings > Display >
-Backlight*.
+Light Mode*.
 
 | Preset | Brightness | Turns off after | Adapts to room light |
 | --- | --- | --- | --- |
@@ -32,7 +33,7 @@ The percentages are relative to the brightest level VibbleOS uses on this watch.
 *Battery Saver* only changes the backlight: it is not a power saving mode for
 the whole watch.
 
-With *Advanced*, a *Backlight Settings* entry appears in *Display*. It has:
+With *Advanced*, a *Light & Wake* entry appears in *Display*. It has:
 
 - *Backlight*: on or off altogether.
 - *Wake on motion*: a wrist movement lights the screen. Off means fewer
@@ -40,9 +41,9 @@ With *Advanced*, a *Backlight Settings* entry appears in *Display*. It has:
 - *Wake on touch*: *Double Tap* (default), *Tap* or *Off*.
 - *Ambient Sensor*: use the light sensor.
 - *Dynamic Backlight*: how much the brightness follows the room.
-- *Intensity* (or *Max Intensity*) and *Timeout* (3, 5 or 8 seconds).
+- *Intensity* (or *Max Intensity*) and *Light Off Timeout* (3, 5 or 8 seconds).
 
-During Quiet Time, *Settings > Quiet Time > Backlight* chooses whether motion,
+During Quiet Time, *Settings > Quiet Time > Light While Silent* chooses whether motion,
 touch and notifications light the screen.
 
 ## Health measurements
@@ -51,20 +52,24 @@ touch and notifications light the screen.
 rate and *SpO2 Monitoring* for blood oxygen. A longer interval or *Disabled*
 means fewer measurements, but also less health data.
 
+*Settings > Battery > Stand-By Mode*, on by default, saves power when the watch
+is still. After about 30 minutes without movement it also stops the automatic
+heart rate and blood oxygen readings, until you move the watch.
+
 ## Low battery and charging
 
 - At 4% or less, and not charging, the watch enters its low power mode and stops
   background activity. Charge it to leave that mode.
 - The watch charges at up to 190 mA, to 4.35 V.
-- You can limit the charge to 80% or 90% in *Settings > System > Charge Limit*.
+- You can limit the charge to 80% or 90% in *Settings > Battery > Charge Limit*.
   It is off by default and has never been tried on a real charger. Read
   [Charge limit](guide.md#charge-limit) before turning it on.
 
 ## To make the battery last longer
 
-1. Choose *Backlight > Battery Saver*.
-2. For finer control, choose *Advanced*, keep *Timeout* at 3 seconds and turn
-   *Wake on motion* off.
+1. Choose *Light Mode > Battery Saver*.
+2. For finer control, choose *Advanced*, keep *Light Off Timeout* at 3 seconds
+   and turn *Wake on motion* off.
 3. Keep *Max Brightness* for when you need it.
 4. If the battery suddenly drains faster, note when it happens and what you were
    using: that is what helps to find the cause.

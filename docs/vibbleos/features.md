@@ -41,7 +41,7 @@ says how to use it.
 | [Call Audio](guide.md#call-audio): pick the phone or a headset during a call | Call screen, touch watches | On; shown when the phone app reports a headset | Tests | No real call tried |
 | [Full caller name](guide.md#full-caller-name) instead of initials | Incoming call screen | On | Tests | Not checked on a screen |
 | [Call app](guide.md#call-app): dial a number or a favourite from the watch | *Call* in the app list | Experimental: not in the standard firmware | Tests in part | No call tried |
-| [Hands-free calls and iOS Call Back](guide.md#call-app): call audio on the watch | *Settings > System > Debugging > Hands-free Calls* | Experimental: not in the standard firmware | Tests | No call tried |
+| [Hands-free calls and iOS Call Back](guide.md#call-app): call audio on the watch | *Settings > System > Debugging > Calls > Hands-free Calls* | Experimental: not in the standard firmware | Tests | No call tried |
 
 ### Alarms
 
@@ -55,8 +55,10 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > System > Button Lock* and *Settings > Quick Launch* | Off | Tests; pop-ups seen in the emulator | Setup split between two menus; no hint when the locked screen is tapped |
-| [Privacy Lock](guide.md#privacy-lock): no notification pop-ups while locked | *Settings > System > Button Lock* | Off; listed once an unlock gesture exists | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
+| [Hold on the watchface](guide.md#hold-on-the-watchface): opens the app menu or a chosen action (1.0.1) | *Settings > Buttons & Gestures > Quick Actions* | **On**, app menu, touch watches | Tests | Not tried on a watch; accidental starts unknown |
+| [Reorganised Settings](guide.md#menus-in-101): new *Buttons & Gestures* and *Battery* menus (1.0.1) | *Settings* | On | Tests, emulator | Not tried on a watch |
+| [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > Buttons & Gestures > Button Lock* and *Quick Actions* | Off | Tests; pop-ups seen in the emulator | Setup split between two screens; no hint when the locked screen is tapped |
+| [Privacy Lock](guide.md#privacy-lock): no notification pop-ups while locked | *Settings > Buttons & Gestures > Button Lock* | Off; needs an unlock gesture first | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
 | [Stray touch protection](guide.md#stray-touch-protection): no accidental shut down, clear or call action | Shut Down, Clear All, app download and call screens | On (with touch navigation, on by default) | Emulator | Nothing says a touch was ignored |
 | [Swipe right in Weather](guide.md#design-corrections) goes back | Weather app | On | Emulator | None recorded |
 | [Workout screens](guide.md#design-corrections): clearer detected workout and countdown | Workout app | On | Tests, emulator | None recorded |
@@ -65,8 +67,8 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Sunset to sunrise dark mode](guide.md#sunset-to-sunrise-dark-mode) | *Settings > Themes > Dark Mode*, color backlight | Off | Tests; message seen in the emulator | Uses 6:00 to 18:00 until the phone sends times |
-| [Lit backlight stays on with touch](guide.md#backlight-and-touch) in Quiet Time | *Settings > Quiet Time > Backlight > Light on touch* | Acts only when that row is Off (it is On) | Tests | The row does not say this |
+| [Sunset to sunrise dark mode](guide.md#sunset-to-sunrise-dark-mode) | *Settings > Display > Dark Mode*, color backlight | Off | Tests; message seen in the emulator | Uses 6:00 to 18:00 until the phone sends times |
+| [Lit backlight stays on with touch](guide.md#backlight-and-touch) in Quiet Time | *Settings > Quiet Time > Light While Silent > Light on touch* | Acts only when that row is Off (it is On) | Tests | The row does not say this |
 | [Music clock size](guide.md#music-clock-size) follows the status bar style | *Settings > Notifications > Clock & Music* | On; visible after choosing a style other than Default | Tests | None recorded |
 | [Dark theme legibility](guide.md#design-corrections) | Factory reset, group header, download errors | On, in the dark theme | Emulator | Round screens not evaluated |
 | [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | Layout checked in English only |
@@ -77,13 +79,14 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator: newest screens; the rest with earlier wording | No ready file published; listed as `it_CH`; some long texts may be cut at the large text size |
+| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator: newest screens; the rest with earlier wording | The 1.0.0 release has a pack; 1.0.1 labels are not in a released one. Listed as `it_CH`; some long texts may be cut at the large text size |
 
 ### Battery and charging
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > System > Charge Limit* | Off | Tests; menu seen in the emulator | **Never tried on a real charger**; no screen says the limit is holding the charge |
+| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > Battery > Charge Limit* | Off | Tests; menu seen in the emulator | **Never tried on a real charger**; no screen says the limit is holding the charge |
+| [No screen wake at the end of a charge](guide.md#more-fixes) when the cable state has not changed (1.0.1) | Charging | On | Tests | Not tried on a watch |
 | [Watchface Saver](guide.md#watchface-saver): groundwork for watchfaces to stop animating | *Settings > Display > Watchface Saver* | Off | Tests; menu seen in the emulator | **No watchface known to support it**; no effect or saving seen |
 | [Steadier battery percentage timing](guide.md#compass-and-battery-percentage): fractions of a second are counted | Battery percentage | On | Tests | The value may read slightly differently than before |
 
@@ -92,9 +95,10 @@ says how to use it.
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
+| [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count more sleep than slept; *Stand-By Mode* can still stop readings; not tried on a wrist |
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate** | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
-| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): the last reading and its time | A card of its own in the Health app | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; kept until restart; not a medical reading |
+| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; today only; *Stand-By Mode* leaves gaps; not a medical reading |
 
 ### Apps and SDK
 
