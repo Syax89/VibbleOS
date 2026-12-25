@@ -171,8 +171,7 @@ static void prv_timeout(void *context) {
   }
   s_state.stopping = false;
   prv_notify(false);
-  prv_notice(pbl_i18n_noop("Could not measure"),
-             pbl_i18n_noop("Keep still, wear the watch snugly, and try again."),
+  prv_notice(pbl_i18n_noop("Could not measure"), pbl_i18n_noop("Keep still and try again."),
              RESOURCE_ID_GENERIC_WARNING_TINY, false);
 }
 
@@ -364,8 +363,7 @@ void hr_measure_start(HrMeasureUiCallback callback, void *context) {
   }
   if (!health_service_set_heart_rate_sample_period(1 /* interval_s */)) {
     prv_notify(false);
-    prv_notice(pbl_i18n_noop("Could not measure"),
-               pbl_i18n_noop("Keep still, wear the watch snugly, and try again."),
+    prv_notice(pbl_i18n_noop("Could not measure"), pbl_i18n_noop("Keep still and try again."),
                RESOURCE_ID_GENERIC_WARNING_TINY, false);
     return;
   }

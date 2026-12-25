@@ -3607,8 +3607,8 @@ msgid "Could not measure"
 msgstr "Misura non riuscita"
 
 #. VibbleOS
-msgid "Keep still, wear the watch snugly, and try again."
-msgstr "Resta fermo, tieni l'orologio aderente e riprova."
+msgid "Keep still and try again."
+msgstr "Resta fermo e riprova."
 
 #. VibbleOS
 msgid "Charger connected"
