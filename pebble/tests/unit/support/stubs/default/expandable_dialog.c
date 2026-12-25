@@ -51,3 +51,18 @@ PBL_WEAK void expandable_dialog_show_action_bar(ExpandableDialog *expandable_dia
                                                 bool show_action_bar) {
   return;
 }
+
+PBL_WEAK void expandable_dialog_set_header(ExpandableDialog *expandable_dialog,
+                                           const char *header) {
+  return;
+}
+
+PBL_WEAK void expandable_dialog_set_header_font(ExpandableDialog *expandable_dialog,
+                                                GFont header_font) {
+  return;
+}
+
+PBL_WEAK void expandable_dialog_set_body_font(ExpandableDialog *expandable_dialog,
+                                              GFont body_font) {
+  return;
+}

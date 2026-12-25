@@ -19,16 +19,29 @@
 #include <pebble/services/stationary.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/ui/app_window_stack.h>
-#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/option_menu_window.h>
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
-#define STAND_BY_NOTICE_TIMEOUT_MS 4000
-
 typedef struct SettingsBatteryData {
   SettingsCallbacks callbacks;
 } SettingsBatteryData;
+
+static void prv_show_long_notice(const char *text, uint32_t icon) {
+  ExpandableDialog *dialog = expandable_dialog_create(WINDOW_NAME("Battery Notice"));
+  if (!dialog) {
+    return;
+  }
+  Dialog *d = expandable_dialog_get_dialog(dialog);
+  dialog_set_text(d, pbl_i18n_get(text, d));
+  dialog_set_icon(d, icon);
+  dialog_set_colors_follow_theme(d, false /* dimmed */);
+  expandable_dialog_set_select_action(dialog, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
+                                      expandable_dialog_close_cb);
+  pbl_i18n_free_all(d);
+  app_expandable_dialog_push(dialog);
+}
 
 #ifdef CONFIG_CHARGER
 // The phone may set any level in range: the watch offers these
@@ -70,19 +83,9 @@ static void prv_charge_limit_menu_push(SettingsBatteryData *data) {
 #endif
 
 static void prv_stand_by_notice_show(void) {
-  SimpleDialog *simple_dialog = simple_dialog_create("StandByMode");
-  if (!simple_dialog) {
-    return;
-  }
-  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
-  dialog_set_text(
-      dialog,
-      pbl_i18n_get("Stops HR and SpO2, except sleep heart-rate checks. Move to resume.", dialog));
-  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
-  dialog_set_timeout(dialog, STAND_BY_NOTICE_TIMEOUT_MS);
-  pbl_i18n_free_all(dialog);
-  simple_dialog_set_fit_text(simple_dialog);
-  app_simple_dialog_push(simple_dialog);
+  prv_show_long_notice(
+      pbl_i18n_noop("Stops HR and SpO2, except sleep heart-rate checks. Move to resume."),
+      RESOURCE_ID_GENERIC_WARNING_TINY);
 }
 
 enum SettingsBatteryItem {
@@ -119,7 +122,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     case SettingsBatteryItemStandBy:
       title = pbl_i18n_noop("Stand-By Mode");
       subtitle =
-          stationary_get_enabled() ? pbl_i18n_noop("On · stops HR and SpO2") : pbl_i18n_noop("Off");
+          stationary_get_enabled() ? pbl_i18n_noop("On · stops HR/SpO2") : pbl_i18n_noop("Off");
       break;
     default:
       pbl_panic();

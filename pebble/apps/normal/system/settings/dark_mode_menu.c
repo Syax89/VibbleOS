@@ -7,15 +7,13 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/util/size.h>
-#include <resource/resource_ids.auto.h>
 
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/prefs.h>
-#include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/ui.h>
-
-#define SUNSET_NOTICE_TIMEOUT_MS 3000
+#include <resource/resource_ids.auto.h>
 
 static const char *const s_dark_mode_labels[] = {
   [DarkModeOff] = pbl_i18n_noop("Off"),
@@ -33,21 +31,22 @@ static void prv_refresh_parent(DarkModeMenu *menu) {
 
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
 //! Sunset and sunrise come from the phone, with a default schedule until it has sent them: say so
-//! when the mode is picked.
+//! when the mode is picked. The notice stays until dismissed.
 static void prv_show_sunset_notice(void) {
-  SimpleDialog *simple_dialog = simple_dialog_create("DarkModeSunset");
-  if (!simple_dialog) {
+  ExpandableDialog *expandable_dialog = expandable_dialog_create(WINDOW_NAME("DarkModeSunset"));
+  if (!expandable_dialog) {
     return;
   }
-  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  Dialog *dialog = expandable_dialog_get_dialog(expandable_dialog);
   dialog_set_text(dialog, pbl_i18n_get("Uses phone sunset times.\nDefault: 6:00–18:00.\n"
                                        "Update via Pebble app.",
                                        dialog));
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
-  dialog_set_timeout(dialog, SUNSET_NOTICE_TIMEOUT_MS);
+  dialog_set_colors_follow_theme(dialog, false /* dimmed */);
+  expandable_dialog_set_select_action(expandable_dialog, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
+                                      expandable_dialog_close_cb);
   pbl_i18n_free_all(dialog);
-  simple_dialog_set_fit_text(simple_dialog);
-  app_simple_dialog_push(simple_dialog);
+  app_expandable_dialog_push(expandable_dialog);
 }
 #endif
 

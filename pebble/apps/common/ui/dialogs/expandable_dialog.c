@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
+#include <pbl/util/misc.h>
 
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/gtypes.h>
@@ -14,6 +15,10 @@
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/layer.h>
 #include <pebble/graphics/ui/metrics.h>
+#ifdef CONFIG_TOUCH
+#include <pebble/graphics/ui/recognizer/swipe.h>
+#include <pebble/graphics/ui/recognizer/touch_nav.h>
+#endif
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/resource/resource.h>
@@ -23,6 +28,94 @@
 #include <resource/resource_ids.auto.h>
 
 APPLIB_TYPE_SIZE(ExpandableDialog, 0, 1296);
+
+#ifdef CONFIG_TOUCH
+// Keep the scrolling of the inner ScrollLayer and add a tap on the alert text that acts like
+// SELECT, closing the alert with its check.
+void scroll_layer_touch_handle_touchdown(ScrollLayer *scroll_layer);
+void scroll_layer_touch_handle_pan_update(ScrollLayer *scroll_layer, GPoint base,
+                                          GPoint delta_since_start);
+void scroll_layer_touch_handle_snap(ScrollLayer *scroll_layer, GPoint base, GPoint final_delta,
+                                    GPoint velocity);
+void scroll_layer_touch_handle_swipe(ScrollLayer *scroll_layer, SwipeDirection direction);
+
+static void prv_tap_scroll_ops_touchdown(void *w) {
+  scroll_layer_touch_handle_touchdown((ScrollLayer *)w);
+}
+
+static GPointReturn prv_tap_scroll_ops_get_base_offset(void *w) {
+  return scroll_layer_get_content_offset((ScrollLayer *)w);
+}
+
+static void prv_tap_scroll_ops_pan_started(void *w) {
+  scroll_layer_touch_handle_touchdown((ScrollLayer *)w);
+}
+
+static void prv_tap_scroll_ops_pan_update(void *w, GPoint base, GPoint delta) {
+  scroll_layer_touch_handle_pan_update((ScrollLayer *)w, base, delta);
+}
+
+static void prv_tap_scroll_ops_pan_snap(void *w, GPoint base, GPoint final_delta, GPoint velocity) {
+  scroll_layer_touch_handle_snap((ScrollLayer *)w, base, final_delta, velocity);
+}
+
+static void prv_tap_scroll_ops_pan_cancel(void *w) {
+  ScrollLayer *scroll_layer = w;
+  const int16_t y = scroll_layer_get_content_offset(scroll_layer).y;
+  const int16_t content_h = scroll_layer_get_content_size(scroll_layer).h;
+  const int16_t frame_h = scroll_layer->layer.frame.size.h;
+  const int16_t min_y = (frame_h < content_h) ? (frame_h - content_h) : 0;
+  if ((y < min_y) || (y > 0)) {
+    const int16_t clamped = (y < min_y) ? min_y : 0;
+    scroll_layer_set_content_offset(scroll_layer, GPoint(0, clamped), false);
+  }
+}
+
+static void prv_tap_scroll_ops_tap(void *w, GPoint point) {
+  ScrollLayer *scroll_layer = w;
+  ExpandableDialog *expandable_dialog =
+      PBL_CONTAINER_OF(scroll_layer, ExpandableDialog, scroll_layer);
+
+  if (expandable_dialog->show_action_bar && expandable_dialog->action_bar.window) {
+    const GRect *bar_frame = &expandable_dialog->action_bar.layer.frame;
+    if (grect_contains_point(bar_frame, &point) && (bar_frame->size.h > 0)) {
+      const int zone = ((point.y - bar_frame->origin.y) * 3) / bar_frame->size.h;
+      const int16_t offset_y = scroll_layer_get_content_offset(scroll_layer).y;
+      const int16_t content_h = scroll_layer_get_content_size(scroll_layer).h;
+      const int16_t frame_h = scroll_layer->layer.frame.size.h;
+      const bool up_visible = (offset_y < 0);
+      const bool down_visible = (offset_y + content_h > frame_h);
+      if ((zone <= 0) && up_visible) {
+        scroll_layer_scroll(scroll_layer, ScrollDirectionUp, true);
+        return;
+      }
+      if ((zone >= 2) && down_visible) {
+        scroll_layer_scroll(scroll_layer, ScrollDirectionDown, true);
+        return;
+      }
+    }
+  }
+
+  if (expandable_dialog->select_click_handler) {
+    expandable_dialog->select_click_handler(NULL, expandable_dialog);
+  }
+}
+
+static void prv_tap_scroll_ops_swipe(void *w, SwipeDirection direction) {
+  scroll_layer_touch_handle_swipe((ScrollLayer *)w, direction);
+}
+
+static const TouchNavWidgetOps s_tap_scroll_ops = {
+  .touchdown = prv_tap_scroll_ops_touchdown,
+  .pan_started = prv_tap_scroll_ops_pan_started,
+  .get_base_offset = prv_tap_scroll_ops_get_base_offset,
+  .pan_update = prv_tap_scroll_ops_pan_update,
+  .pan_snap = prv_tap_scroll_ops_pan_snap,
+  .pan_cancel = prv_tap_scroll_ops_pan_cancel,
+  .tap = prv_tap_scroll_ops_tap,
+  .swipe = prv_tap_scroll_ops_swipe,
+};
+#endif
 
 static void prv_show_action_bar_icon(ExpandableDialog *expandable_dialog, ButtonId button_id) {
   ActionBarLayer *action_bar = &expandable_dialog->action_bar;
@@ -152,6 +245,11 @@ static void prv_expandable_dialog_load(Window *window) {
 
   ScrollLayer *scroll_layer = &expandable_dialog->scroll_layer;
   scroll_layer_init(scroll_layer, &GRect(x, y, w, h));
+#ifdef CONFIG_TOUCH
+  // The scroll layer registered itself as a Tier-1 gesture target in init(): keep its scrolling
+  // and swipes, and let a tap on the alert act like SELECT.
+  scroll_layer->touch_nav_node.ops = (void *)&s_tap_scroll_ops;
+#endif
   layer_add_child(&window->layer, &scroll_layer->layer);
 
   // Set up the header if this dialog is set to have one.
