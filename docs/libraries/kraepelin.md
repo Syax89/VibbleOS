@@ -296,3 +296,12 @@ The orientation check handles a watch on a table that picks up the
 occasional vibration: the VMC is then not zero, like the small movements
 of sleep, but a sleeping user is likely to change position, and so the
 watch's orientation.
+
+A caller with another way to prove the watch is worn, such as a valid
+heart-rate reading, can mark the next minute with
+`pbl_kraepelin_set_worn_minute()`. That minute does not count as not worn,
+and any not-worn run in progress is cancelled. An explicit
+`definitely_not_worn` minute still takes precedence. The mark is consumed
+by the next minute update. Activity above
+`PBL_KRAEPELIN_STRONG_MOVEMENT_VMC` is never treated as stillness; the
+activity service uses the same value to clear its worn proof.

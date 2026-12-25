@@ -206,6 +206,12 @@ PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *conte
       // Update the heart rate metrics
       activity_metrics_prv_add_median_hr_sample(hrm_event, now_utc, now_uptime_ts);
 
+      // A good on-wrist reading also proves the watch is worn, helping sleep tracking tell a
+      // still sleeper from a watch left off the wrist.
+      if (hrm_event->bpm.confidence >= HRM_CONFIDENCE_HIGH) {
+        activity_metrics_prv_set_hr_worn_proof(now_utc);
+      }
+
       // Log it to the mobile
       if (s_activity_state.hr.log_session != nullptr) {
         protobuf_log_hr_add_sample(s_activity_state.hr.log_session, now_utc, hrm_event->bpm.bpm,

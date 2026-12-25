@@ -2370,3 +2370,75 @@ PBL_TEST(kraepelin_algorithm, sleep_verdict_is_one_shot) {
   pbl_test_assert(!prv_only_sleep_session());
   prv_sleep_verdict_test_deinit();
 }
+
+// ---------------------------------------------------------------------------------------
+// Feed still, low-VMC minutes with a fixed flat orientation, optionally marking each minute
+// as worn and/or definitely not worn.
+static void prv_feed_still_sleep_minutes(int num_minutes, int asleep, bool mark_worn,
+                                         bool definitely_not_worn) {
+  time_t now = pbl_realtime();
+  for (int i = 0; i < num_minutes; i++) {
+    if (asleep != SLEEP_VERDICT_NONE) {
+      pbl_kraepelin_set_sleep_minute(s_kalg_state, asleep);
+    }
+    if (mark_worn) {
+      pbl_kraepelin_set_worn_minute(s_kalg_state, true);
+    }
+    const uint8_t flat_orientation = 0x00;
+    pbl_kraepelin_activities_update(s_kalg_state, now, 0 /*steps*/, SLEEP_VERDICT_ASLEEP_VMC,
+                                    flat_orientation, definitely_not_worn, 0 /*resting_calories*/,
+                                    0 /*active_calories*/, 0 /*distance_mm*/,
+                                    false /*shutting_down*/, prv_sleep_session_callback, nullptr);
+    now += PBL_SEC_PER_MIN;
+    pbl_realtime_set(now);
+  }
+}
+
+// A long still period with no worn proof is detected as not worn and no sleep is accepted
+PBL_TEST(kraepelin_algorithm, still_watch_without_worn_proof_is_not_worn) {
+  prv_sleep_verdict_test_init();
+  prv_feed_still_sleep_minutes(220, true /*asleep*/, false /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}
+
+// A worn proof every minute turns the same still period into a valid accepted sleep session
+PBL_TEST(kraepelin_algorithm, worn_proof_accepts_still_sleep) {
+  prv_sleep_verdict_test_init();
+  prv_feed_still_sleep_minutes(220, true /*asleep*/, true /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  const KAlgTestSleepSession *session = prv_only_sleep_session();
+  pbl_test_assert(session);
+  pbl_test_assert(session->len_m >= 60);
+
+  // End the session awake so it goes through validation and is accepted
+  prv_feed_still_sleep_minutes(20, false /*asleep*/, true /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  session = prv_only_sleep_session();
+  pbl_test_assert(session);
+  pbl_test_assert(session->len_m >= 60);
+  prv_sleep_verdict_test_deinit();
+}
+
+// An explicit definitely_not_worn minute takes precedence over the worn proof
+PBL_TEST(kraepelin_algorithm, definitely_not_worn_overrides_worn_proof) {
+  prv_sleep_verdict_test_init();
+  prv_feed_still_sleep_minutes(220, true /*asleep*/, true /*mark_worn*/,
+                               true /*definitely_not_worn*/);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}
+
+// The worn mark only covers the next minute; afterwards the not-worn detector runs again
+PBL_TEST(kraepelin_algorithm, worn_mark_is_one_shot) {
+  prv_sleep_verdict_test_init();
+  prv_feed_still_sleep_minutes(1, true /*asleep*/, true /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  prv_feed_still_sleep_minutes(219, true /*asleep*/, false /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  prv_feed_still_sleep_minutes(20, false /*asleep*/, true /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}

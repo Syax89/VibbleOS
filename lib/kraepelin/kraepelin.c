@@ -303,7 +303,7 @@ typedef struct {
 // Default not-worn parameters, the ones in struct pbl_kraepelin_params are set by
 // pbl_kraepelin_init()
 static const KAlgNotWornParams KALG_NOT_WORN_PARAMS = {
-  .max_non_worn_vmc = 2500,
+  .max_non_worn_vmc = PBL_KRAEPELIN_STRONG_MOVEMENT_VMC,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -357,6 +357,9 @@ struct pbl_kraepelin {
 
   // Verdict of pbl_kraepelin_set_sleep_minute() for the next minute scored
   KAlgSleepMinuteVerdict sleep_minute_verdict;
+
+  //! Set by pbl_kraepelin_set_worn_minute(), consumed by the next minute update
+  bool definitely_worn;
 };
 
 // ----------------------------------------------------------------------------------------
@@ -1371,6 +1374,17 @@ static bool prv_not_worn_update(struct pbl_kraepelin *alg_state, time_t utc_now,
   // Look for specific VMC values here that indicate definite worn or not-worn status
   bool definite_not_worn = definitely_not_worn;
 
+  // A recent valid reading proves the watch is worn. Cancel any candidate not-worn run being
+  // built while still: stillness on a worn wrist is sleep, not a watch lying on a table.
+  if (alg_state->definitely_worn && !definite_not_worn) {
+    maybe_not_worn = false;
+    if (state->maybe_not_worn_count > 0) {
+      state->maybe_not_worn_count = 0;
+      state->potential_not_worn_start[0] = KALG_START_TIME_NONE;
+      state->potential_not_worn_len_m[0] = 0;
+    }
+  }
+
   // Update stats
   if (maybe_not_worn || definite_not_worn) {
     // We just encountered a "maybe-not-worn" minute
@@ -2084,12 +2098,18 @@ void pbl_kraepelin_activities_update(struct pbl_kraepelin *state, time_t utc_now
                               sessions_cb, context);
   }
   state->sleep_minute_verdict = KAlgSleepMinuteVerdict_None;
+  state->definitely_worn = false;
 }
 
 // ---------------------------------------------------------------------------------------
 void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep) {
   state->sleep_minute_verdict =
       asleep ? KAlgSleepMinuteVerdict_Asleep : KAlgSleepMinuteVerdict_Awake;
+}
+
+// ---------------------------------------------------------------------------------------
+void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn) {
+  state->definitely_worn = definitely_worn;
 }
 
 // ---------------------------------------------------------------------------------------

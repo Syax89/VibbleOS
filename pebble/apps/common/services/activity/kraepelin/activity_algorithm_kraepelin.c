@@ -95,6 +95,9 @@ typedef struct {
   uint32_t prev_resting_calories;
   uint32_t prev_active_calories;
 
+  // A heart-rate worn proof older than this UTC time was cleared by strong movement
+  time_t worn_proof_after_utc;
+
   // We hold the last N minutes of minute data in this circular buffer so that we can go
   // back and zero out the steps in older minutes once we determine that we were definitely
   // asleep for those minutes (there can be a KALG_MAX_AWAKE_LAG minute lag before we figure out
@@ -999,11 +1002,22 @@ static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_o
   const bool hrm_offwrist = activity_metrics_prv_is_hrm_offwrist(utc_sec);
   const bool not_worn = m_rec->base.plugged_in || hrm_offwrist;
 
+  // A recent valid heart-rate reading proves the watch is worn, until strong movement clears it
+  // (taking the watch off needs moving it) or the proof gets too old to trust.
+  if (m_rec->base.vmc > PBL_KRAEPELIN_STRONG_MOVEMENT_VMC) {
+    s_alg_state->worn_proof_after_utc = utc_sec;
+  }
+  const time_t hr_proof_utc = activity_metrics_prv_get_hr_worn_proof();
+  const bool definitely_worn =
+      !not_worn && (hr_proof_utc != 0) &&
+      (hr_proof_utc > s_alg_state->worn_proof_after_utc) && (utc_sec >= hr_proof_utc) &&
+      ((utc_sec - hr_proof_utc) <= ACTIVITY_HR_WORN_PROOF_STALE_SEC);
+
   PBL_LOG_DBG("minute handler: steps: %" PRIu8 ", orientation: 0x%" PRIx8 ", vmc: %" PRIu16
               ", "
-              "light: %" PRIu8 ", plugged_in: %d, hrm_offwrist: %d",
+              "light: %" PRIu8 ", plugged_in: %d, hrm_offwrist: %d, worn_proof: %d",
               m_rec->base.steps, m_rec->base.orientation, m_rec->base.vmc, m_rec->base.light,
-              (int)m_rec->base.plugged_in, (int)hrm_offwrist);
+              (int)m_rec->base.plugged_in, (int)hrm_offwrist, (int)definitely_worn);
 
   // The van Hees verdict is for the minute Kraepelin is about to score for sleep
   static_assert(PBL_VANHEES_LAG_M == PBL_KRAEPELIN_SLEEP_SCORE_LAG_M);
@@ -1017,6 +1031,7 @@ static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_o
   }
 
   // Pass the minute data onto the activity detection logic
+  pbl_kraepelin_set_worn_minute(s_alg_state->k_state, definitely_worn);
   pbl_kraepelin_activities_update(s_alg_state->k_state, utc_sec, m_rec->base.steps, m_rec->base.vmc,
                                   m_rec->base.orientation, not_worn, m_rec->resting_calories,
                                   m_rec->active_calories, minute_distance_mm, shutting_down,

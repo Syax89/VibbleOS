@@ -2,14 +2,15 @@
 
 How the watch decides that you are asleep, how that compares with published
 methods, and what could be done better. Written from the code on `main`
-(commit `7a07c0d92`, 25 December 2026). **Nothing on this page was measured
-on a watch**, and VibbleOS has not changed the sleep code: it is the one that
-comes with PebbleOS.
+(commit `7a07c0d92`, 25 December 2026), plus the heart-rate worn proof
+described below. **Nothing on this page was measured on a watch**; the worn
+proof was measured on public sleep recordings, not on a wrist.
 
 ## In short
 
 - The watch decides **only from movement and the angle of the wrist**. Heart
-  rate is used only to tell that the watch is not on your wrist.
+  rate only tells that the watch is on or off your wrist: it does not decide
+  when you fall asleep or wake.
 - The default method is [van Hees 2015](#references): you are asleep when the
   wrist has not changed angle by more than 5 degrees for 5 minutes.
 - "Deep" sleep is **long stillness**, not a sleep stage measured from your
@@ -43,7 +44,8 @@ comes with PebbleOS.
      the minutes around it must stay below a threshold.
 3. **Not worn.** A minute does not count if the watch is charging or the heart
    sensor recently said it is off the wrist. Long runs with the same
-   orientation, or with the watch lying flat, can also discard a session.
+   orientation, or with the watch lying flat, can also discard a session,
+   unless a recent good heart-rate reading proves the watch is worn.
 4. **Sessions.** The same rules build sleep periods for both methods.
 5. **Deep.** A second pass marks long stretches with almost no movement. It
    always uses the activity counts, also with van Hees.
@@ -65,6 +67,7 @@ look at what comes after it.
 | Deep starts after | 20 minutes with weighted count at most 160 |
 | Not worn: long run | 150 minutes or more overlapping the period, or a run covering it almost end to end |
 | Not worn: heart sensor | off-wrist reading in the last 15 minutes |
+| Worn proof from heart sensor | On-wrist reading with high confidence (80 or more) for 75 minutes, unless strong movement or an off-wrist reading clears it |
 
 The Kraepelin page in the upstream documentation
 ([Kraepelin](../libraries/kraepelin.md)) gives older values for the not-worn
@@ -74,8 +77,22 @@ rule. This table follows the code.
 
 With heart rate monitoring on (the default), the watch measures every
 10 minutes for at most 60 seconds, so the green light is on for 10% of the
-time at most. The readings are stored, but they **do not** decide whether you
-are asleep. Blood oxygen is off by default and is not used for sleep either.
+time at most. The readings are stored. A valid on-wrist reading with high
+confidence also proves the watch is worn, so a very still sleeper is not
+discarded as if the watch were on a table. The proof lasts up to 75 minutes,
+the longest heart-rate interval plus the off-wrist margin, and strong
+movement or an off-wrist reading clears it. Sleep start and end are still
+decided by movement alone.
+
+Blood oxygen is off by default and is not used for sleep: research for this
+change found no evidence that it helps tell sleep from wake, and its readings
+have no off-wrist signal.
+
+On the 31 Walch recordings used for the measurement above, with heart-rate
+readings simulated every 10, 30 or 60 minutes, the worn proof changed only
+two nights: it recovered one fully lost night and most of another, and
+changed no other result for the worse. With no readings, results are
+identical to before.
 
 ## Limits we can read in the code
 
@@ -94,7 +111,8 @@ These follow from the rules above. None has been reproduced on a watch.
   period, the whole period is discarded.
 - **Accuracy little tested.** The automatic tests of van Hees use made-up
   signals. The sleep recordings in the tests are old minute counts, which the
-  default method cannot use.
+  default method cannot use. The worn proof has been tried only on public
+  recordings without naps or off-wrist periods, and not yet on a watch.
 
 ## The one test on this watch
 

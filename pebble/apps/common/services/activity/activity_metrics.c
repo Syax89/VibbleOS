@@ -590,8 +590,34 @@ void activity_metrics_prv_set_hrm_worn_status(time_t now_utc, bool is_offwrist) 
   {
     state->hr.last_quality_event_utc = now_utc;
     state->hr.last_quality_was_offwrist = is_offwrist;
+    if (is_offwrist) {
+      // The watch is off the wrist: a previous reading no longer proves it is worn.
+      state->hr.last_valid_hr_utc = 0;
+    }
   }
   pbl_mutex_unlock(&state->mutex);
+}
+
+// --------------------------------------------------------------------------------------------
+void activity_metrics_prv_set_hr_worn_proof(time_t now_utc) {
+  ActivityState *state = activity_private_state();
+  pbl_mutex_lock(&state->mutex, PBL_FOREVER);
+  {
+    state->hr.last_valid_hr_utc = now_utc;
+  }
+  pbl_mutex_unlock(&state->mutex);
+}
+
+// --------------------------------------------------------------------------------------------
+time_t activity_metrics_prv_get_hr_worn_proof(void) {
+  ActivityState *state = activity_private_state();
+  time_t last_valid_hr_utc;
+  pbl_mutex_lock(&state->mutex, PBL_FOREVER);
+  {
+    last_valid_hr_utc = state->hr.last_valid_hr_utc;
+  }
+  pbl_mutex_unlock(&state->mutex);
+  return last_valid_hr_utc;
 }
 
 // --------------------------------------------------------------------------------------------

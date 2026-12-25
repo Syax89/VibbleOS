@@ -66,6 +66,14 @@ struct pbl_kraepelin;
  */
 #define PBL_KRAEPELIN_SLEEP_SCORE_LAG_M 4
 
+/**
+ * @brief VMC above which a minute counts as strong movement, not as stillness.
+ *
+ * A worn proof from a heart-rate reading is cleared by strong movement, and a minute with
+ * this much movement never looks like the watch lying still off the wrist.
+ */
+#define PBL_KRAEPELIN_STRONG_MOVEMENT_VMC 2500
+
 /** @brief Activity types reported to @ref pbl_kraepelin_session_cb_t. */
 enum pbl_kraepelin_activity {
   /**
@@ -268,6 +276,18 @@ void pbl_kraepelin_activities_update(struct pbl_kraepelin *state, time_t utc_now
  * @param asleep true if the minute is a sleep minute.
  */
 void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep);
+
+/**
+ * @brief Mark the next minute as definitely worn, for example after a valid heart-rate reading.
+ *
+ * The next pbl_kraepelin_activities_update() treats the minute as worn: the accelerometer
+ * not-worn heuristic neither flags it nor grows a not-worn section from it. An explicit
+ * definitely_not_worn minute still takes precedence. The mark is cleared by that update.
+ *
+ * @param state State passed to pbl_kraepelin_init().
+ * @param definitely_worn true if something other than the accelerometer proves the watch is worn.
+ */
+void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn);
 
 /**
  * @brief Get the last minute processed for an activity type.

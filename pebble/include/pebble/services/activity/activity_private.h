@@ -134,6 +134,14 @@ typedef uint32_t ActivityScalarStore;
  */
 #define ACTIVITY_HRM_OFFWRIST_STALE_SEC (15 * PBL_SEC_PER_MIN)
 
+/**
+ * @brief Maximum age of a valid heart-rate reading used as proof the watch is worn, in seconds.
+ *
+ * Covers one full 60 minute heart-rate monitoring interval, the longest the user can pick,
+ * plus the off-wrist stale margin.
+ */
+#define ACTIVITY_HR_WORN_PROOF_STALE_SEC (75 * PBL_SEC_PER_MIN)
+
 /** @brief Maximum number of heart rate samples kept to compute the median. */
 #define ACTIVITY_MAX_HR_SAMPLES (3 * PBL_SEC_PER_MIN)
 
@@ -520,6 +528,9 @@ typedef struct {
   time_t last_quality_event_utc;
   /** Last BPM event reported off-wrist. */
   bool last_quality_was_offwrist;
+
+  /** UTC time of the last valid on-wrist high-confidence reading, 0 if none. */
+  time_t last_valid_hr_utc;
 } ActivityHRSupport;
 
 /** @brief Background SpO2 support state. */
@@ -897,6 +908,23 @@ void activity_metrics_prv_add_median_hr_sample(PebbleHRMEvent *hrm_event, time_t
  * @param is_offwrist true if the event quality was off-wrist.
  */
 void activity_metrics_prv_set_hrm_worn_status(time_t now_utc, bool is_offwrist);
+
+/**
+ * @brief Record a valid on-wrist high-confidence heart-rate reading as proof the watch is worn.
+ *
+ * Sleep tracking uses it to avoid dismissing a still night as not-worn, until strong movement
+ * or @ref ACTIVITY_HR_WORN_PROOF_STALE_SEC. An off-wrist event clears it.
+ *
+ * @param now_utc Current UTC time.
+ */
+void activity_metrics_prv_set_hr_worn_proof(time_t now_utc);
+
+/**
+ * @brief Get the UTC time of the last valid heart-rate proof the watch is worn.
+ *
+ * @return UTC time of the last proof, 0 if none.
+ */
+time_t activity_metrics_prv_get_hr_worn_proof(void);
 
 /**
  * @brief Invalidate the current (peekable) raw HR reading because the HRM

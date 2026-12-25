@@ -92,6 +92,12 @@ static bool s_kalg_last_verdict;
 // Updates that had a verdict
 static int s_kalg_num_verdict_updates;
 
+// Worn marks passed to pbl_kraepelin_set_worn_minute() and not yet used by an update
+static int s_kalg_num_pending_worn_marks;
+static bool s_kalg_pending_worn;
+static bool s_kalg_last_worn_verdict;
+static int s_kalg_num_worn_updates;
+
 static struct pbl_tm s_start_time_tm = {.tm_hour = 17, .tm_mday = 1, .tm_mon = 0, .tm_year = 115};
 
 // ============================================================================================
@@ -246,6 +252,8 @@ static uint32_t s_activity_next_resting_calories;
 static uint32_t s_activity_next_heart_rate_bpm;
 static uint32_t s_activity_next_heart_rate_zone;
 static uint32_t s_activity_next_heart_rate_heart_rate_total_weight_x100;
+static bool s_activity_next_hrm_offwrist;
+static time_t s_activity_next_hr_worn_proof;
 
 uint32_t activity_metrics_prv_get_steps(void) {
   return 0;
@@ -292,7 +300,11 @@ void activity_metrics_prv_set_hrm_worn_status(time_t now_utc, bool is_offwrist) 
 }
 
 bool activity_metrics_prv_is_hrm_offwrist(time_t now_utc) {
-  return false;
+  return s_activity_next_hrm_offwrist;
+}
+
+time_t activity_metrics_prv_get_hr_worn_proof(void) {
+  return s_activity_next_hr_worn_proof;
 }
 
 // =============================================================================================
@@ -328,11 +340,23 @@ void pbl_kraepelin_activities_update(struct pbl_kraepelin *state, time_t utc_now
   pbl_test_assert(s_kalg_num_pending_verdicts <= 1);
   s_kalg_num_verdict_updates += s_kalg_num_pending_verdicts;
   s_kalg_num_pending_verdicts = 0;
+
+  pbl_test_assert(s_kalg_num_pending_worn_marks <= 1);
+  if (s_kalg_num_pending_worn_marks) {
+    s_kalg_num_worn_updates++;
+    s_kalg_last_worn_verdict = s_kalg_pending_worn;
+  }
+  s_kalg_num_pending_worn_marks = 0;
 }
 
 void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep) {
   s_kalg_num_pending_verdicts++;
   s_kalg_last_verdict = asleep;
+}
+
+void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn) {
+  s_kalg_num_pending_worn_marks++;
+  s_kalg_pending_worn = definitely_worn;
 }
 
 uint32_t pbl_vanhees_state_size(void) {
@@ -491,6 +515,8 @@ PBL_TEST_SETUP(activity_algorithm_kraepelin) {
   s_activity_next_active_calories = 0;
   s_activity_next_heart_rate_bpm = 0;
   s_activity_next_heart_rate_zone = 0;
+  s_activity_next_hrm_offwrist = false;
+  s_activity_next_hr_worn_proof = 0;
   s_kalg_sleep_start_utc = 0;
   s_kalg_sleep_m = 0;
   s_alg_next_walk = (struct pbl_kraepelin_step_activity){};
@@ -506,6 +532,10 @@ PBL_TEST_SETUP(activity_algorithm_kraepelin) {
   s_vanhees_num_samples = 0;
   s_kalg_num_pending_verdicts = 0;
   s_kalg_num_verdict_updates = 0;
+  s_kalg_num_pending_worn_marks = 0;
+  s_kalg_pending_worn = false;
+  s_kalg_last_worn_verdict = false;
+  s_kalg_num_worn_updates = 0;
   activity_algorithm_init(&s_sample_rate);
 }
 
@@ -1243,4 +1273,69 @@ PBL_TEST(activity_algorithm_kraepelin, sleep_algorithm) {
   s_sleep_algorithm = ActivitySleepAlgorithm_Kraepelin;
   prv_feed_minute_data(k_num_minutes, minute_data, false /*simulate_bg_delays*/);
   pbl_test_assert_eq(s_kalg_num_verdict_updates, k_num_minutes + 2);
+}
+
+// ---------------------------------------------------------------------------------------
+// Feed a minute to the activity algorithm with the given minute stats and HRM state
+static void prv_feed_activity_minute(uint16_t vmc, bool plugged_in, bool offwrist) {
+  fake_rtc_increment_time(PBL_SEC_PER_MIN);
+  const time_t now = pbl_realtime();
+  s_alg_next_steps = 0;
+  AccelRawData samples[100] = {};
+  activity_algorithm_handle_accel(samples, s_sample_rate, 0);
+  s_alg_next_vmc = vmc;
+  s_alg_next_orientation = 0x12;
+  s_alg_next_plugged_in = plugged_in;
+  s_activity_next_hrm_offwrist = offwrist;
+  AlgMinuteRecord minute_record = {};
+  activity_algorithm_minute_handler(now, &minute_record);
+}
+
+// ---------------------------------------------------------------------------------------
+// A recent high-confidence heart-rate reading is passed to Kraepelin as a worn minute,
+// unless it is stale, cleared by strong movement, or the minute is explicitly not worn.
+PBL_TEST(activity_algorithm_kraepelin, worn_proof_sets_kraepelin_worn_minute) {
+  // No heart-rate proof: the minute is not marked worn
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert_eq(s_kalg_num_worn_updates, 1);
+  pbl_test_assert(!s_kalg_last_worn_verdict);
+
+  // A fresh proof marks the minute worn
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert_eq(s_kalg_num_worn_updates, 2);
+  pbl_test_assert(s_kalg_last_worn_verdict);
+
+  // A proof older than the stale limit is ignored
+  s_activity_next_hr_worn_proof =
+      pbl_realtime() - ACTIVITY_HR_WORN_PROOF_STALE_SEC - PBL_SEC_PER_MIN;
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert_eq(s_kalg_num_worn_updates, 3);
+  pbl_test_assert(!s_kalg_last_worn_verdict);
+
+  // Plugged in takes precedence over a fresh proof
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  prv_feed_activity_minute(0, true, false);
+  pbl_test_assert_eq(s_kalg_num_worn_updates, 4);
+  pbl_test_assert(!s_kalg_last_worn_verdict);
+
+  // Off-wrist takes precedence over a fresh proof
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  prv_feed_activity_minute(0, false, true);
+  pbl_test_assert_eq(s_kalg_num_worn_updates, 5);
+  pbl_test_assert(!s_kalg_last_worn_verdict);
+
+  // Strong movement clears an older proof
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  prv_feed_activity_minute(PBL_KRAEPELIN_STRONG_MOVEMENT_VMC + 1, false, false);
+  pbl_test_assert_eq(s_kalg_num_worn_updates, 6);
+  pbl_test_assert(!s_kalg_last_worn_verdict);
+
+  // A proof newer than the strong movement is accepted again
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert_eq(s_kalg_num_worn_updates, 7);
+  pbl_test_assert(s_kalg_last_worn_verdict);
+
+  s_activity_next_hrm_offwrist = false;
 }
