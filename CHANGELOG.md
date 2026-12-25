@@ -60,8 +60,8 @@ watch.
 - A new *Charging paused* screen shows your charge limit for 3 seconds. Charging
   itself is unchanged.
 - The Health app no longer keeps the heart sensor on while it is open. Readings
-  taken by hand, for a workout or by another app no longer count for sleep, and
-  outside the timed measurements they do not enter the day's heart rate figures.
+  taken by hand, for a workout or by another app still enter the day's heart
+  rate chart and zones, but no longer count for sleep.
 - Shorter Italian texts, so that they fit at the largest text size.
 
 ### Fixed

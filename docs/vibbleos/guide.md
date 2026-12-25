@@ -224,9 +224,9 @@ is a change: before, the sensor ran for every manual workout.
   ones of *HR Monitoring*. Those go on as usual outside the workout.
 - With it on: the workout screen shows the heart icon and BPM as before. The
   sensor runs more, so it uses more battery; the difference was not measured.
-- On `main`, from reading the code: during a workout only the readings that
-  fall inside the watch's own timed measurements enter the day's heart rate
-  chart and time in zones in *Health*. This was not checked on a watch.
+- From reading the code and its tests: the readings taken during a workout also
+  enter the day's heart rate chart and time in zones in *Health*. This was not
+  checked on a watch.
 - Automatically detected activities already followed this setting.
 - Usability check: passed on the code and emulator captures; not tried on a
   watch.
@@ -300,8 +300,9 @@ is a change: before, the sensor ran for every manual workout.
   and a notice says why.
 - The Health app no longer keeps the heart sensor on while it is open: it
   measures when you ask, and at the usual timed readings.
-- From reading the code: a reading taken by hand shows as the latest heart rate,
-  but does not enter the day's chart and does not count for sleep.
+- From reading the code and its tests: a reading taken by hand shows as the
+  latest heart rate and enters the day's chart and zones, but does not count for
+  sleep.
 - Usability check: passed on the code and emulator captures. **A successful
   measurement has never been seen**, because the emulator has no sensor; not
   tried on a watch.
