@@ -1331,8 +1331,9 @@ PBL_TEST(activity_algorithm_kraepelin, worn_proof_sets_kraepelin_worn_minute) {
   pbl_test_assert_eq(s_kalg_num_worn_updates, 6);
   pbl_test_assert(!s_kalg_last_worn_verdict);
 
-  // A proof newer than the strong movement is accepted again
-  s_activity_next_hr_worn_proof = pbl_realtime();
+  // A proof newer than the strong movement is accepted again. The test clock sits on minute
+  // boundaries, where a reading is not yet newer than the movement minute, so take the next second
+  s_activity_next_hr_worn_proof = pbl_realtime() + 1;
   prv_feed_activity_minute(0, false, false);
   pbl_test_assert_eq(s_kalg_num_worn_updates, 7);
   pbl_test_assert(s_kalg_last_worn_verdict);
