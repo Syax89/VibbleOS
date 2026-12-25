@@ -95,7 +95,7 @@ says how to use it.
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
-| [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count more sleep than slept; *Stand-By Mode* can still stop readings; not tried on a wrist |
+| [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Stand-By Mode* can still stop readings; not tried on a wrist |
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate** | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
 | [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; today only; *Stand-By Mode* leaves gaps; not a medical reading |

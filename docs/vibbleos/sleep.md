@@ -18,7 +18,9 @@ tried on a wrist.
 - Lying awake and very still can count as sleep. A nap much shorter than an
   hour is not recorded.
 - The default method was tried by its author for a few nights on this model,
-  against another wrist tracker. It has never been checked against a sleep lab.
+  against another wrist tracker. It has never been checked against a sleep lab
+  on this watch; see the [computer simulation](#heart-sensor-at-night) on
+  recordings from another one.
 
 ## What you see on the watch
 
@@ -92,21 +94,32 @@ Blood oxygen is off by default and is not used for sleep: research for this
 change found no evidence that it helps tell sleep from wake, and its readings
 have no off-wrist signal.
 
-**Simulated, not worn.** On the 31 public [Walch recordings](#references), with
-heart-rate readings every 10, 30 or 60 minutes, only two nights changed: one
-lost completely and one mostly lost were recovered, and none got worse. Over all
-31 nights:
+**Simulated, not worn.** The watch code was run on a computer on the 31 public
+[Walch recordings](#references), which come from another watch and have a sleep
+study to compare with. Heart rate readings were simulated every 10, 30 or 60
+minutes, from every possible starting minute: 3100 runs. With the default van
+Hees method, averages over the 31 nights:
 
-| Average against the sleep study | Without readings | With readings |
-| --- | --- | --- |
-| Total sleep error, either direction | 49 min | 33 to 35 min |
-| Total sleep, more than the study | 2 min | 18 to 21 min |
-| Wake recognised | 23% | 19% (10 minute readings) |
+| Against the sleep study | Without readings | Every 10 min | Every 30 min | Every 60 min |
+| --- | --- | --- | --- | --- |
+| Total sleep error, either direction | 43 min | 27 min | 28 min | 29 min |
+| Total sleep counted | 14 min less | 5 min more | 4 min more | 2 min more |
+| Sleep recognised | 90.4% | 94.4% | 94.1% | 93.7% |
+| Wake recognised | 34.3% | 30.4% | 30.9% | 31.3% |
 
-So **the watch tends to count more sleep than was slept**: the recovered nights
-now count, with some still wake time in them. The simulation used the Kraepelin
-library only, so the effect with the default van Hees method was not measured.
-The recordings have no naps and no time off the wrist.
+Only two nights changed, and none ended with a larger total sleep error:
+
+- one was recovered in every run: from 120 to 473 minutes of sleep, where the
+  study found 466, although wake recognised on that night fell from 79% to 21%;
+- the other was recovered only in part, and not every time: in 7 of 10 runs with
+  readings every 10 minutes, 15 of 30 every 30 minutes and 23 of 60 every
+  60 minutes. In the other runs it stayed lost.
+
+So the proof mainly recovers missed sleep, at the price of **a little more time
+awake counted as sleep**. With the Kraepelin method the average total sleep
+error fell from 49 to 33 to 35 minutes, the total counted went from 2 to 18 to
+21 minutes more than the study, and wake recognised fell from 23% to 19% (10
+minute readings). The recordings have no naps and no time off the wrist.
 
 **A very still night can still be lost.** *Stand-By Mode* (*Settings > Battery*,
 on by default) stops heart rate readings after about 30 minutes without
@@ -158,7 +171,7 @@ awakenings.
 | Minimum lengths to remove short flips (actigraphy rescoring, Palotti 2019) | ✓ | 5 minutes to start, 11 to wake |
 | Heart sensor to tell that the watch is not worn | ✓ | Only with heart rate monitoring on |
 | Heart rate to score sleep or stages (Walch 2019, Altini 2021) | — | |
-| Validation against a sleep study, with sensitivity and specificity (Menghini 2021) | — | |
+| Validation against a sleep study, with sensitivity and specificity (Menghini 2021) | — | Only simulated, on another watch's recordings |
 
 What to expect from any wrist device: sleep is detected well, lying awake
 badly. Wrist movement sensors compared with a sleep lab found 96.5% of sleep but
@@ -178,7 +191,8 @@ Suggestions, not decisions. In order of value for effort.
    [Walch recordings](#references) (31 people with a sleep study) and report
    sensitivity, specificity and total sleep time for both methods. No watch and
    no battery needed. The recordings come from another watch, so the axes and
-   sample rate have to be converted.
+   sample rate have to be converted. Done so far for the heart rate worn proof
+   only.
 2. **Then on a wrist.** A few nights with a short written diary (to bed, up,
    naps). Keep the diary out of the repository.
 3. **Keep short stretches of sleep** in broken nights, instead of dropping

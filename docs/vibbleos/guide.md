@@ -240,8 +240,8 @@ is a change: before, the sensor ran for every manual workout.
   still night or long nap is less likely to be thrown away as if the watch were
   on a table. Start and end of sleep are still decided by movement, and blood
   oxygen is not used.
-- Limits: in a computer simulation the recovered nights counted more sleep than
-  was slept, and *Stand-By Mode* can still stop the readings during a very still
+- Limits: in computer simulations a little more time awake was counted as sleep,
+  and *Stand-By Mode* can still stop the readings during a very still
   night. Not tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
 
