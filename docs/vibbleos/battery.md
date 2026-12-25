@@ -95,9 +95,11 @@ seconds, until the recovery QR code shows, then install a current package. These
 steps were not yet confirmed on a watch.
 
 Automated tests and a build with the option on passed. **None of this was tried
-on a watch and no power was measured.** The ST example behind the wrist tilt
-detector was written for a range of ±8 g and Time 2 uses ±4 g, so its thresholds
-may need tuning, and the way the interrupt is cleared is not verified.
+on a watch and no power was measured.** The ST wrist tilt program stores its
+thresholds in g (about 0.174 g, or 10 degrees) and the sensor converts the
+accelerometer data to its range automatically, so the ±4 g range is not a
+problem. What remains unverified is whether the gesture, the orientation on
+this watch and the interrupt clearing work, and whether power use goes up.
 
 The wrist tilt program comes from an STMicroelectronics example, copyright 2025
 STMicroelectronics, under the BSD-3-Clause license: see
