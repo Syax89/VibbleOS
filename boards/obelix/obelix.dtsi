@@ -164,6 +164,9 @@
 			line-name = "hrm-reset";
 		};
 
+		/* BUCK2 is VDD_3V3 (flash, display, sensors), on by the PMIC default.
+		 * Never switch it off.
+		 */
 		regulators {
 			buck1: BUCK1 {
 				regulator-name = "npm1300_buck1";

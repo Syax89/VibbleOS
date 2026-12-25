@@ -82,11 +82,17 @@ on Time 2. With the option off the watch behaves as before.
 | --- | --- |
 | Battery and stillness checks every 5 minutes instead of 1 (still 1 while charging or at 20% or less) | The percentage updates later; *Stand-By Mode* starts after 30 to 35 minutes |
 | Motion sensor read in 10 second batches instead of 5 | Steps and sleep update later; more memory used |
-| A power output that the board description does not use is switched off | Whatever it did feed would stop working |
 | Internal clock calibrated every 5 minutes instead of 1 | It follows temperature changes more slowly |
 | Anti-freeze check every 14 seconds instead of 10 | A freeze is caught a little later |
 | Stuck motion interrupt recovered every 15 seconds instead of 5, when only shakes are watched | Slower recovery |
 | *Wake on motion* uses a wrist tilt detector inside the sensor, at 26 Hz | The light may come on at the wrong time or not at all, and **power use may go up** |
+
+**Removed: switching off the second power output (BUCK2).** On a Time 2 that
+output is the 3.3 V supply of the screen, the memory and the sensors, so the
+first build with these options left a watch with a black screen. If you have
+such a build, do not use it: hold Back, Up and Select together for at least 15
+seconds, until the recovery QR code shows, then install a current package. These
+steps were not yet confirmed on a watch.
 
 Automated tests and a build with the option on passed. **None of this was tried
 on a watch and no power was measured.** The ST example behind the wrist tilt

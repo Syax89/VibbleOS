@@ -66,6 +66,8 @@ watch.
 
 ### Fixed
 
+- An experimental power option switched off the 3.3 V supply of the Time 2 and
+  left the screen black. It is removed; normal packages never had it on.
 - Shake to close: the wrist movement that lights the screen no longer counts
   towards closing a notification.
 - Blood oxygen: the last reading is no longer lost on a restart, and a reading
