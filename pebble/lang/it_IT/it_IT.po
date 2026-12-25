@@ -3557,3 +3557,81 @@ msgstr "Battito non visibile. Attiva FC in allenamento in Impostazioni > Salute.
 #. VibbleOS
 msgid "No compatible watchface"
 msgstr "Nessun quadrante adatto"
+
+#. VibbleOS
+msgid "On · stops HR/SpO2"
+msgstr "On · ferma FC/SpO2"
+
+#. VibbleOS
+msgid "Charging paused"
+msgstr "Carica in pausa"
+
+#. VibbleOS
+msgid "Limit reached"
+msgstr "Limite raggiunto"
+
+#. VibbleOS
+msgid "Last night"
+msgstr "Stanotte"
+
+#. VibbleOS
+msgid "No data"
+msgstr "Dato assente"
+
+#. VibbleOS
+msgid "Measure HR now"
+msgstr "Misura ora il battito"
+
+#. VibbleOS
+msgid "Measurement cancelled"
+msgstr "Misura annullata"
+
+#. VibbleOS
+msgid "Measuring…"
+msgstr "Misurando…"
+
+#. VibbleOS
+msgid "Keep your arm still."
+msgstr "Tieni fermo il braccio."
+
+#. VibbleOS
+msgid "Tap to cancel"
+msgstr "Tocca per annullare"
+
+#. VibbleOS
+msgid "Reading complete"
+msgstr "Misura completata"
+
+#. VibbleOS
+msgid "Could not measure"
+msgstr "Misura non riuscita"
+
+#. VibbleOS
+msgid "Keep still, wear the watch snugly, and try again."
+msgstr "Resta fermo, tieni l'orologio aderente e riprova."
+
+#. VibbleOS
+msgid "Charger connected"
+msgstr "Caricatore collegato"
+
+#. VibbleOS
+msgid "Unplug the charger to measure your heart rate."
+msgstr "Stacca il caricatore per misurare il battito."
+
+#. VibbleOS
+msgid "HR Monitoring is off"
+msgstr "Monitoraggio FC spento"
+
+#. VibbleOS
+msgid "To measure now, turn it on in Settings > Health."
+msgstr "Per misurare ora, attivalo in Impostazioni > Salute."
+
+#. VibbleOS
+msgctxt "SleepBattery"
+msgid "Start"
+msgstr "Inizio"
+
+#. VibbleOS
+msgctxt "SleepBattery"
+msgid "End"
+msgstr "Fine"
