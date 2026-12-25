@@ -9,9 +9,16 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#include <pebble/applib/app_timer.h>
 #include <pebble/applib/applib_malloc.h>
+#include <pebble/applib/graphics/fonts.h>
+#include <pebble/applib/platform.h>
+#include <pebble/applib/preferred_content_size.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h>
+#include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/window.h>
+#include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
@@ -476,21 +483,156 @@ void battery_ui_display_fully_charged(void) {
   prv_display_modal(stack, prv_update_ui_fully_charged, nullptr);
 }
 
-void battery_ui_display_charge_paused(void) {
-  SimpleDialog *simple_dialog = simple_dialog_create(WINDOW_NAME("Charge Paused"));
-  if (!simple_dialog) {
+typedef struct ChargePausedWindow {
+  Window window;
+  Layer layer;
+  AppTimer *timer;
+  const char *title;
+  const char *bottom;
+  uint8_t limit;
+  bool active;
+} ChargePausedWindow;
+
+static ChargePausedWindow s_charge_paused;
+
+static void prv_paused_remove(ChargePausedWindow *paused) {
+  if (paused->active) {
+    window_stack_remove(&paused->window, true);
+  }
+}
+
+static void prv_paused_timer_cb(void *context) {
+  ChargePausedWindow *paused = context;
+  paused->timer = nullptr;
+  prv_paused_remove(paused);
+}
+
+static void prv_paused_dismiss_click(ClickRecognizerRef recognizer, void *context) {
+  prv_paused_remove(context);
+}
+
+static void prv_paused_click_config(void *context) {
+  window_single_click_subscribe(BUTTON_ID_UP, prv_paused_dismiss_click);
+  window_single_click_subscribe(BUTTON_ID_DOWN, prv_paused_dismiss_click);
+  window_single_click_subscribe(BUTTON_ID_SELECT, prv_paused_dismiss_click);
+  window_single_click_subscribe(BUTTON_ID_BACK, prv_paused_dismiss_click);
+  window_set_click_context(BUTTON_ID_UP, context);
+  window_set_click_context(BUTTON_ID_DOWN, context);
+  window_set_click_context(BUTTON_ID_SELECT, context);
+  window_set_click_context(BUTTON_ID_BACK, context);
+}
+
+static void prv_draw_paused_text(GContext *ctx, const char *text, GFont font, int16_t center_y,
+                                 int16_t x, int16_t width) {
+  if (!text) {
     return;
   }
-  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
-  char text[48];
-  snprintf(text, sizeof(text), pbl_i18n_get("Charging paused: %u%% limit", dialog),
-           (unsigned int)shell_prefs_get_charge_limit_pct());
-  dialog_set_text(dialog, text);
-  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
-  dialog_set_timeout(dialog, CHARGE_PAUSED_NOTICE_TIMEOUT_MS);
-  pbl_i18n_free_all(dialog);
-  simple_dialog_set_fit_text(simple_dialog);
-  simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ModalPriorityGeneric));
+  const int16_t height = fonts_get_font_height(font);
+  const GRect rect = GRect(x, center_y - (height / 2), width, height);
+  graphics_draw_text(ctx, text, font, rect, GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
+}
+
+static void prv_paused_draw(Layer *layer, GContext *ctx) {
+  const ChargePausedWindow *paused = window_get_user_data(layer->window);
+  const GRect bounds = layer->bounds;
+  const int16_t ox = (bounds.size.w - 200) / 2;
+  const int16_t oy = (bounds.size.h - 228) / 2;
+  const bool large = preferred_content_size() >= PreferredContentSizeExtraLarge;
+  const GFont text_font =
+      fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+
+  graphics_context_set_text_color(ctx, GColorBlack);
+  prv_draw_paused_text(ctx, paused->title, text_font, oy + 30, ox, 200);
+
+  char percent[8];
+  snprintf(percent, sizeof(percent), "%u%%", (unsigned int)paused->limit);
+  prv_draw_paused_text(ctx, percent, fonts_get_system_font(FONT_KEY_LECO_60_BOLD_NUMBERS_AM_PM),
+                       oy + 91, ox, 200);
+
+  // Battery bar: body, pole, white interior, green fill to the limit, and the notch. Static.
+  const GRect body = GRect(ox + 16, oy + 139, 164, 24);
+  const GRect pole = GRect(ox + 180, oy + 145, 5, 12);
+  const GRect inner = GRect(ox + 19, oy + 142, 158, 18);
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_rect(ctx, &body, 0, GCornerNone);
+  graphics_fill_rect(ctx, &pole, 0, GCornerNone);
+  graphics_context_set_fill_color(ctx, GColorWhite);
+  graphics_fill_rect(ctx, &inner, 0, GCornerNone);
+
+  const int16_t usable = 154;
+  int16_t filled = (usable * paused->limit + 50) / 100;
+  filled = PBL_CLAMP(filled, 0, usable);
+  if (filled > 0) {
+    const GRect fill = GRect(ox + 21, oy + 144, filled, 14);
+    graphics_context_set_fill_color(ctx, GColorKellyGreen);
+    graphics_fill_rect(ctx, &fill, 0, GCornerNone);
+  }
+  const GRect notch = GRect(ox + 21 + filled - 2, oy + 132, 4, 38);
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_rect(ctx, &notch, 0, GCornerNone);
+
+  prv_draw_paused_text(ctx, paused->bottom, text_font, oy + 196, ox, 200);
+}
+
+static void prv_paused_load(Window *window) {
+  ChargePausedWindow *paused = window_get_user_data(window);
+  paused->title = pbl_i18n_get("Charging paused", paused);
+  paused->bottom = pbl_i18n_get("Limit reached", paused);
+  layer_init(&paused->layer, &window->layer.bounds);
+  layer_set_update_proc(&paused->layer, prv_paused_draw);
+  layer_add_child(&window->layer, &paused->layer);
+}
+
+static void prv_paused_unload(Window *window) {
+  ChargePausedWindow *paused = window_get_user_data(window);
+  if (paused->timer) {
+    app_timer_cancel(paused->timer);
+    paused->timer = nullptr;
+  }
+  paused->active = false;
+  layer_deinit(&paused->layer);
+  pbl_i18n_free_all(paused);
+}
+
+void battery_ui_display_charge_paused(void) {
+  const uint8_t limit = shell_prefs_get_charge_limit_pct();
+  if ((PBL_DISPLAY_WIDTH < 200) || (PBL_DISPLAY_HEIGHT < 228)) {
+    // Small displays keep the plain dialog with the same text and timeout.
+    SimpleDialog *simple_dialog = simple_dialog_create(WINDOW_NAME("Charge Paused"));
+    if (!simple_dialog) {
+      return;
+    }
+    Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+    char text[48];
+    snprintf(text, sizeof(text), pbl_i18n_get("Charging paused: %u%% limit", dialog),
+             (unsigned int)limit);
+    dialog_set_text(dialog, text);
+    dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
+    dialog_set_timeout(dialog, CHARGE_PAUSED_NOTICE_TIMEOUT_MS);
+    pbl_i18n_free_all(dialog);
+    simple_dialog_set_fit_text(simple_dialog);
+    simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ModalPriorityGeneric));
+    return;
+  }
+
+  ChargePausedWindow *paused = &s_charge_paused;
+  if (paused->active) {
+    window_stack_remove(&paused->window, false);
+  }
+  *paused = (ChargePausedWindow){
+    .limit = limit,
+    .active = true,
+  };
+  window_init(&paused->window, WINDOW_NAME("Charge Paused"));
+  window_set_background_color(&paused->window, GColorLightGray);
+  window_set_user_data(&paused->window, paused);
+  window_set_window_handlers(&paused->window, &(WindowHandlers){
+                                                .load = prv_paused_load,
+                                                .unload = prv_paused_unload,
+                                              });
+  window_set_click_config_provider_with_context(&paused->window, prv_paused_click_config, paused);
+  window_stack_push(modal_manager_get_window_stack(ModalPriorityGeneric), &paused->window, true);
+  paused->timer = app_timer_register(CHARGE_PAUSED_NOTICE_TIMEOUT_MS, prv_paused_timer_cb, paused);
 }
 
 void battery_ui_display_warning(uint32_t percent, BatteryUIWarningLevel warning_level) {

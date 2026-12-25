@@ -10,6 +10,10 @@
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscalls.h>
 
+PBL_WEAK PreferredContentSize preferred_content_size(void) {
+  return PreferredContentSizeDefault;
+}
+
 // As the application's, through what tests override
 PBL_WEAK bool system_theme_uses_preferred_content_size(void) {
   return (pebble_task_get_current() != PebbleTask_App) ||
