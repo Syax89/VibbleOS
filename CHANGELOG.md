@@ -79,6 +79,12 @@ watch.
 - After a microphone recording error the watch releases it and can sleep deeply
   again.
 - The Health notice about Insights is now translated.
+- A nearby device can no longer remove the pairing with your phone while the
+  watch is not open to pairing (upstream fix). If the phone has forgotten the
+  watch, forget the phone on the watch too before pairing again.
+- A nearby device that floods Bluetooth no longer blocks it until a restart
+  (upstream fix).
+- The *Measure HR now* error fits on the screen at the largest text size.
 
 ### Documentation
 
