@@ -1,0 +1,192 @@
+# Sleep tracking
+
+How the watch decides that you are asleep, how that compares with published
+methods, and what could be done better. Written from the code on `main`
+(commit `7a07c0d92`, 25 December 2026). **Nothing on this page was measured
+on a watch**, and VibbleOS has not changed the sleep code: it is the one that
+comes with PebbleOS.
+
+## In short
+
+- The watch decides **only from movement and the angle of the wrist**. Heart
+  rate is used only to tell that the watch is not on your wrist.
+- The default method is [van Hees 2015](#references): you are asleep when the
+  wrist has not changed angle by more than 5 degrees for 5 minutes.
+- "Deep" sleep is **long stillness**, not a sleep stage measured from your
+  body. There is no REM.
+- Lying awake and very still can count as sleep. A nap much shorter than an
+  hour is not recorded.
+- The default method was tried by its author for a few nights on this model,
+  against another wrist tracker. It has never been checked against a sleep lab.
+
+## What you see on the watch
+
+- **Health, Sleep card**: the last night with its start and end, a chart of
+  *Awake*, *Light* and *Deep*, the deep sleep time and the 30 day average.
+  *Light* means "asleep, not deep".
+- A morning sleep summary, and a timeline entry for naps.
+- The data also goes to the phone app.
+- **Settings > Health > Health Tracking** turns it on. The method can be
+  changed in *Settings > System > Debugging > Sleep Algorithm*.
+
+## How it works
+
+1. **Movement.** The accelerometer is read 25 times a second. Each minute gets
+   an activity count (VMC, how much the watch moved) and an average
+   orientation.
+2. **Asleep or awake, minute by minute.** One of two methods:
+   - **van Hees** (default, `lib/vanhees`): every 5 seconds it takes the
+     median angle of the wrist. A minute is asleep if it lies in at least
+     5 minutes with no change above 5 degrees. Movement that does not turn the
+     wrist is ignored.
+   - **Kraepelin** (`lib/kraepelin`): a weighted sum of the activity counts of
+     the minutes around it must stay below a threshold.
+3. **Not worn.** A minute does not count if the watch is charging or the heart
+   sensor recently said it is off the wrist. Long runs with the same
+   orientation, or with the watch lying flat, can also discard a session.
+4. **Sessions.** The same rules build sleep periods for both methods.
+5. **Deep.** A second pass marks long stretches with almost no movement. It
+   always uses the activity counts, also with van Hees.
+6. **Naps.** A period that starts and ends between 12:00 and 21:00 and lasts
+   3 hours or less is shown as a nap. A sleep "day" ends at 21:00.
+
+The verdict for a minute is known 4 to 5 minutes later, because both methods
+look at what comes after it.
+
+### The numbers
+
+| Rule | Value |
+| --- | --- |
+| Sleep starts after | 5 asleep minutes in a row |
+| Sleep ends after | 11 awake minutes in a row (14 in the first hour) |
+| Shortest period kept | 60 minutes, counting the awake minutes that close it, so about 50 minutes of sleep |
+| Kraepelin asleep threshold | weighted count at most 330 |
+| Kraepelin only: period dropped when | average count above 180, or more than 89% of minutes show movement |
+| Deep starts after | 20 minutes with weighted count at most 160 |
+| Not worn: long run | 150 minutes or more overlapping the period, or a run covering it almost end to end |
+| Not worn: heart sensor | off-wrist reading in the last 15 minutes |
+
+The Kraepelin page in the upstream documentation
+([Kraepelin](../libraries/kraepelin.md)) gives older values for the not-worn
+rule. This table follows the code.
+
+### Heart sensor at night
+
+With heart rate monitoring on (the default), the watch measures every
+10 minutes for at most 60 seconds, so the green light is on for 10% of the
+time at most. The readings are stored, but they **do not** decide whether you
+are asleep. Blood oxygen is off by default and is not used for sleep either.
+
+## Limits we can read in the code
+
+These follow from the rules above. None has been reproduced on a watch.
+
+- **Still but awake.** Reading or watching a film in bed with a still wrist
+  can start the night early. With van Hees there is no movement check to wake
+  the session.
+- **Short naps.** Under about 50 minutes of sleep, nothing is recorded.
+- **Watch left on a table.** With heart rate monitoring off, only movement can
+  tell. A watch on a table can show as sleep while it lasts; the not-worn
+  rules remove it later.
+- **A very still sleeper or nap.** A minute counts as "possibly not worn" when
+  the orientation is the same as the minute before (even with some small
+  movement) or the watch lies flat. If that goes on for almost the whole
+  period, the whole period is discarded.
+- **Accuracy little tested.** The automatic tests of van Hees use made-up
+  signals. The sleep recordings in the tests are old minute counts, which the
+  default method cannot use.
+
+## The one test on this watch
+
+From the upstream change that added van Hees (pull request 2874): four nights
+and two naps on a Pebble Time 2, next to another wrist tracker, not a sleep
+lab. Not repeated by VibbleOS.
+
+| Compared with the tracker | van Hees | Kraepelin |
+| --- | --- | --- |
+| Start and end of sleep | within 6 minutes | within 3 minutes |
+| Time asleep, night 1 | 6 minutes less | 1 minute more |
+| Time asleep, night 2 (restless) | 30 minutes more | 1 h 59 min less |
+
+Both started naps 30 to 40 minutes early, and van Hees did not see two short
+awakenings.
+
+## Compared with published methods
+
+| Good practice | Here | Note |
+| --- | :---: | --- |
+| Arm angle to find rest (van Hees 2015) | ✓ | Default. The paper also uses a sleep diary to know when the night is; the watch looks around the clock |
+| Find the night window without a diary (van Hees 2018) | — | Not implemented |
+| Use the time of day as an input (Walch 2019) | — | It only labels naps |
+| Minimum lengths to remove short flips (actigraphy rescoring, Palotti 2019) | ✓ | 5 minutes to start, 11 to wake |
+| Heart sensor to tell that the watch is not worn | ✓ | Only with heart rate monitoring on |
+| Heart rate to score sleep or stages (Walch 2019, Altini 2021) | — | |
+| Validation against a sleep study, with sensitivity and specificity (Menghini 2021) | — | |
+
+What to expect from any wrist device: sleep is detected well, lying awake
+badly. Wrist movement sensors compared with a sleep lab found 96.5% of sleep but
+only 33% of wake ([Marino 2013](#references)). Seven consumer devices found at
+least 93% of sleep and 18 to 54% of wake ([Chinoy 2021](#references)). These
+numbers are **not** from this watch.
+
+Heart rate helps to tell stages apart much more than to tell sleep from wake.
+In one Apple Watch study, adding it to movement did not improve the detection
+of wake; adding the time of night did ([Walch 2019](#references)).
+
+## What could improve it
+
+Suggestions, not decisions. In order of value for effort.
+
+1. **Measure first, on a computer.** Run the watch code on the public
+   [Walch recordings](#references) (31 people with a sleep study) and report
+   sensitivity, specificity and total sleep time for both methods. No watch and
+   no battery needed. The recordings come from another watch, so the axes and
+   sample rate have to be converted.
+2. **Then on a wrist.** A few nights with a short written diary (to bed, up,
+   naps). Keep the diary out of the repository.
+3. **Keep short stretches of sleep** in broken nights, instead of dropping
+   everything under the one hour minimum. Risk: more false sleep.
+4. **Fewer false starts in bed**, for example by asking both methods to agree
+   before sleep starts. An idea to test with step 1, not a proven method.
+5. **Tune the thresholds for this watch.** It uses the general values for
+   sleep and not-worn; another board has its own.
+6. **Time of night, then heart rate**, as extra inputs.
+7. **Not now: REM and real stages.** They need frequent heart measurements,
+   which cost battery.
+
+## Battery
+
+- Sleep tracking adds little: the accelerometer already runs to count steps,
+  and the rest is a small calculation.
+- The cost at night is the heart sensor. Fewer night measurements (every 30
+  minutes) would save power, but make the off-wrist check weaker.
+- Keep blood oxygen off unless you want it.
+
+Nothing here has been measured. Power changes should be checked with a current
+meter or a long battery log.
+
+## What PebbleOS users and maintainers report
+
+Read on 25 December 2026; nothing was posted there. The numbers are upstream
+report and pull request numbers in `coredevices/PebbleOS`.
+
+| Upstream | What it says |
+| --- | --- |
+| report 1438 (closed) | Missed sleep, and time on the couch counted as sleep |
+| report 3459 (open) | Gaps of 68 to 104 minutes after falling asleep again |
+| pull request 2874 (merged, in VibbleOS) | van Hees made the default; lying awake still counts as sleep |
+| pull request 1742 (closed, not merged) | Keep sleep periods under 60 minutes |
+| pull request 2054 (closed, not merged) | Quiet Time that follows sleep; needs a firmer "woke up" rule |
+| pull request 1670 (merged, in VibbleOS) | Heart rate variability for apps; its author measured about 2.6% battery per hour with continuous use |
+
+## References
+
+- Chinoy et al. 2021, *Sleep*. <https://doi.org/10.1093/sleep/zsaa291>
+- Marino et al. 2013, *Sleep*. <https://doi.org/10.5665/sleep.3142>
+- Menghini et al. 2021, *Sleep*. <https://doi.org/10.1093/sleep/zsaa170>
+- Palotti et al. 2019, *npj Digital Medicine*. <https://doi.org/10.1038/s41746-019-0126-9>
+- Altini and Kinnunen 2021, *Sensors*. <https://doi.org/10.3390/s21134302>
+- van Hees et al. 2015, *PLOS ONE*. <https://doi.org/10.1371/journal.pone.0142533>
+- van Hees et al. 2018, *Scientific Reports*. <https://doi.org/10.1038/s41598-018-31266-z>
+- Walch et al. 2019, *Sleep*. <https://doi.org/10.1093/sleep/zsz180>
+- Walch recordings, PhysioNet. <https://doi.org/10.13026/hmhs-py35>

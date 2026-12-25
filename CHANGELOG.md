@@ -10,6 +10,11 @@ of each are in [the feature list](docs/vibbleos/features.md).
 - Shake to close: the wrist movement that lights the screen no longer counts
   towards closing a notification. Not tried on a wrist.
 
+### Documentation
+
+- A page on sleep tracking: how it works, its limits and how it compares with
+  published methods ([sleep tracking](docs/vibbleos/sleep.md)). No code change.
+
 ## 1.0.0 (24 December 2026)
 
 [Experimental pre-release](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0), tag
