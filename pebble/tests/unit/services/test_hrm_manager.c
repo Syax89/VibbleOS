@@ -1085,6 +1085,22 @@ PBL_TEST(hrm_manager, wear_check) {
   sys_hrm_manager_unsubscribe(other);
 }
 
+static void prv_advance_time_ms(uint32_t ms);
+
+// The on-time grows while the sensor runs and stays once it stops
+PBL_TEST(hrm_manager, on_time) {
+  pbl_test_assert_eq(hrm_manager_get_on_time_sec(), 0);
+  HRMSessionRef session = sys_hrm_manager_app_subscribe(1, 1, PBL_SEC_PER_MIN, HRMFeature_BPM);
+  fake_sys_work_callbacks_invoke_pending();
+  prv_advance_time_ms(5000);
+  pbl_test_assert_eq(hrm_manager_get_on_time_sec(), 5);
+
+  sys_hrm_manager_unsubscribe(session);
+  fake_sys_work_callbacks_invoke_pending();
+  prv_advance_time_ms(5000);
+  pbl_test_assert_eq(hrm_manager_get_on_time_sec(), 5);
+}
+
 // Advance time the given number of milliseconds
 static void prv_advance_time_ms(uint32_t ms) {
   uint64_t delta_ticks = pbl_ms_to_ticks(ms);

@@ -837,6 +837,19 @@ bool activity_algorithm_init(AccelSamplingRate *sampling_rate) {
   return true;
 }
 
+// ------------------------------------------------------------------------------------
+// Diary line in the watch log, so a wrist test can tell why a night is missing
+static void prv_log_rejected_sleep(time_t utc_sec) {
+  struct pbl_kraepelin_rejected_sleep rejected;
+  if (!pbl_kraepelin_take_rejected_sleep(s_alg_state->k_state, &rejected)) {
+    return;
+  }
+  PBL_LOG_INFO("Diary: discarded %" PRIu16 " min of sleep begun %" PRIu32 " min ago: %s",
+               rejected.len_m, (uint32_t)((utc_sec - rejected.start_utc) / PBL_SEC_PER_MIN),
+               (rejected.reason == PBL_KRAEPELIN_SLEEP_REJECT_NOT_WORN) ? "watch not worn"
+                                                                        : "too much movement");
+}
+
 static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_out,
                                        bool shutting_down);
 
@@ -1035,6 +1048,7 @@ static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_o
                                   m_rec->base.orientation, not_worn, m_rec->resting_calories,
                                   m_rec->active_calories, minute_distance_mm, shutting_down,
                                   prv_create_activity_session_cb, nullptr);
+  prv_log_rejected_sleep(utc_sec);
   prv_update_activity_hrm();
 }
 

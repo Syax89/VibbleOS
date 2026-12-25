@@ -289,6 +289,36 @@ void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep);
  */
 void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn);
 
+/** @brief Why a sleep period was discarded. */
+enum pbl_kraepelin_sleep_reject {
+  /** The watch looked like it was not worn. */
+  PBL_KRAEPELIN_SLEEP_REJECT_NOT_WORN,
+  /** Too much movement for sleep. */
+  PBL_KRAEPELIN_SLEEP_REJECT_MOVEMENT,
+};
+
+/** @brief A sleep period that was long enough to count, but was discarded. */
+struct pbl_kraepelin_rejected_sleep {
+  /** Start of the period, UTC. */
+  time_t start_utc;
+  /** Length of the period, in minutes. */
+  uint16_t len_m;
+  /** Why it was discarded. */
+  enum pbl_kraepelin_sleep_reject reason;
+};
+
+/**
+ * @brief Take the last long sleep period discarded since the previous call.
+ *
+ * Periods shorter than a sleep cycle are not reported: every short rest is one of them.
+ *
+ * @param state State passed to pbl_kraepelin_init().
+ * @param[out] rejected The discarded period.
+ * @return true if there is one.
+ */
+bool pbl_kraepelin_take_rejected_sleep(struct pbl_kraepelin *state,
+                                       struct pbl_kraepelin_rejected_sleep *rejected);
+
 /**
  * @brief Minutes for which a forming sleep period may instead be a watch that is not worn.
  *

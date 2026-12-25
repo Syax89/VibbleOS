@@ -276,6 +276,13 @@ int hrm_manager_get_subscription_info(HRMSessionRef session, AppInstallId *app_i
                                       HRMFeature *features);
 
 /**
+ * @brief Time the sensor has been on since boot, for any subscriber.
+ *
+ * @return Seconds.
+ */
+uint32_t hrm_manager_get_on_time_sec(void);
+
+/**
  * @brief Let one subscription sample even while the run level keeps the sensor off.
  *
  * For a short check that the watch is worn during Stand-By. Other subscribers stay paused. The

@@ -167,6 +167,10 @@ void hrm_manager_set_wear_check(HRMSessionRef session, bool active) {
   s_hrm_num_wear_checks += active ? 1 : 0;
 }
 
+uint32_t hrm_manager_get_on_time_sec(void) {
+  return 0;
+}
+
 bool hrm_manager_has_continuous_green_subscriber(void) {
   return false;
 }

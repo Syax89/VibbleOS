@@ -342,6 +342,9 @@ static void prv_sensor_disable(void) {
   PBL_ANALYTICS_TIMER_STOP(hrm_on_time_ms);
   s_manager_state.active_features = 0;
   s_manager_state.enabled_features = (HRMFeature)0;
+  if (s_manager_state.sensor_on_since_ticks != 0) {
+    s_manager_state.on_ticks += pbl_uptime_ticks() - s_manager_state.sensor_on_since_ticks;
+  }
   s_manager_state.sensor_on_since_ticks = 0;
 
   if (s_manager_state.accel_state) {
@@ -1126,6 +1129,16 @@ PBL_SYSCALL(bool, sys_hrm_manager_set_update_interval, (VAL, HRMSessionRef, sess
 
 PBL_SYSCALL(bool, sys_hrm_manager_is_hrm_present) {
   return true;
+}
+
+uint32_t hrm_manager_get_on_time_sec(void) {
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  uint64_t ticks = s_manager_state.on_ticks;
+  if (s_manager_state.sensor_on_since_ticks != 0) {
+    ticks += pbl_uptime_ticks() - s_manager_state.sensor_on_since_ticks;
+  }
+  pbl_mutex_unlock(&s_manager_state.lock);
+  return (uint32_t)(ticks / PBL_TICK_HZ);
 }
 
 void hrm_manager_set_wear_check(HRMSessionRef session, bool active) {

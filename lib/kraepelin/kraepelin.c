@@ -347,6 +347,8 @@ struct pbl_kraepelin {
   KAlgStepActivityState walk_state;
   KAlgStepActivityState run_state;
   KAlgSleepActivityState sleep_state;
+  struct pbl_kraepelin_rejected_sleep rejected_sleep;
+  bool has_rejected_sleep;
   KAlgDeepSleepActivityState deep_sleep_state;
   KAlgNotWornState not_worn_state;
 
@@ -1865,8 +1867,9 @@ static void prv_sleep_activity_update(struct pbl_kraepelin *alg_state, time_t ut
     }
 
     // Reject if we detect the watch was not worn at all during this session
-    if (prv_not_worn_during_session(alg_state, state->current_stats.start_time, session_len_m,
-                                    false /*ongoing*/)) {
+    const bool not_worn_session = prv_not_worn_during_session(
+        alg_state, state->current_stats.start_time, session_len_m, false /*ongoing*/);
+    if (not_worn_session) {
       reject_session = true;
       KALG_LOG("Cycle rejected because not worn");
     }
@@ -1892,6 +1895,15 @@ static void prv_sleep_activity_update(struct pbl_kraepelin *alg_state, time_t ut
 
     } else {
       KALG_LOG("Cycle rejected");
+      if (minutes_since_sleep_started >= params->min_sleep_cycle_len_minutes) {
+        alg_state->rejected_sleep = (struct pbl_kraepelin_rejected_sleep){
+          .start_utc = state->current_stats.start_time,
+          .len_m = session_len_m,
+          .reason = not_worn_session ? PBL_KRAEPELIN_SLEEP_REJECT_NOT_WORN
+                                     : PBL_KRAEPELIN_SLEEP_REJECT_MOVEMENT,
+        };
+        alg_state->has_rejected_sleep = true;
+      }
       // Delete the previously registered ongoing session
       sessions_cb(context, PBL_KRAEPELIN_ACTIVITY_SLEEP, state->current_stats.start_time,
                   session_len_m * PBL_SEC_PER_MIN, true /*ongoing*/, true /*delete*/, 0 /*steps*/,
@@ -2110,6 +2122,17 @@ void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep) {
 // ---------------------------------------------------------------------------------------
 void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn) {
   state->definitely_worn = definitely_worn;
+}
+
+// ---------------------------------------------------------------------------------------
+bool pbl_kraepelin_take_rejected_sleep(struct pbl_kraepelin *state,
+                                       struct pbl_kraepelin_rejected_sleep *rejected) {
+  if (!state->has_rejected_sleep) {
+    return false;
+  }
+  *rejected = state->rejected_sleep;
+  state->has_rejected_sleep = false;
+  return true;
 }
 
 // ---------------------------------------------------------------------------------------

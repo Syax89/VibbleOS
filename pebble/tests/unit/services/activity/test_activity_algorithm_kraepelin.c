@@ -354,6 +354,11 @@ void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep) {
   s_kalg_last_verdict = asleep;
 }
 
+bool pbl_kraepelin_take_rejected_sleep(struct pbl_kraepelin *state,
+                                       struct pbl_kraepelin_rejected_sleep *rejected) {
+  return false;
+}
+
 static uint16_t s_kalg_doubtful_m;
 uint16_t pbl_kraepelin_doubtful_sleep_minutes(const struct pbl_kraepelin *state) {
   return s_kalg_doubtful_m;

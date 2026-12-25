@@ -103,8 +103,12 @@ static void prv_worn_check_finish(bool succeeded) {
   s_activity_state.hr.worn_check = false;
   if (succeeded) {
     s_activity_state.hr.failed_worn_checks = 0;
+    PBL_LOG_INFO("Diary: worn check found a heart rate, the watch is worn");
   } else {
     s_activity_state.hr.failed_worn_checks++;
+    const bool off_wrist = activity_metrics_prv_is_hrm_offwrist(pbl_realtime());
+    PBL_LOG_INFO("Diary: worn check %" PRIu8 " without a heart rate: %s",
+                 s_activity_state.hr.failed_worn_checks, off_wrist ? "off wrist" : "no reading");
   }
   hrm_manager_set_wear_check(s_activity_state.hr.hrm_session, false);
 }
@@ -132,7 +136,7 @@ static void prv_worn_check_update(uint32_t now_ts) {
     return;
   }
 
-  PBL_LOG_DBG("Checking that the watch is worn");
+  PBL_LOG_INFO("Diary: sleep in doubt, checking that the watch is worn");
   hr->worn_check = true;
   hr->worn_check_proof_before = activity_metrics_prv_get_hr_worn_proof();
   hr->last_worn_check_ts = now_ts;
@@ -810,6 +814,50 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
 }
 
 // ------------------------------------------------------------------------------------------------
+// Once a day, write to the watch log how long the heart sensor was on and how much battery went.
+// Kept outside s_activity_state: tracking stops while charging, the day does not.
+static struct {
+  bool started;
+  uint16_t day_index;
+  //! Lowest battery percentage counted so far, -1 if unknown
+  int16_t battery_pct;
+  uint16_t battery_used_pct;
+  uint16_t tracked_min;
+  uint32_t hrm_on_sec;
+} s_diary;
+
+static void prv_diary_minute(uint16_t day_index) {
+  uint32_t hrm_on_sec = 0;
+#ifdef CONFIG_SERVICE_HRM
+  hrm_on_sec = hrm_manager_get_on_time_sec();
+#endif // CONFIG_SERVICE_HRM
+
+  if (!s_diary.started || (day_index != s_diary.day_index)) {
+    if (s_diary.started) {
+      PBL_LOG_INFO("Diary: heart sensor on %" PRIu32 " s, battery used %" PRIu16
+                   " points, over %" PRIu16 " min of tracking",
+                   hrm_on_sec - s_diary.hrm_on_sec, s_diary.battery_used_pct, s_diary.tracked_min);
+    }
+    s_diary.started = true;
+    s_diary.day_index = day_index;
+    s_diary.battery_used_pct = 0;
+    s_diary.tracked_min = 0;
+    s_diary.hrm_on_sec = hrm_on_sec;
+  }
+  s_diary.tracked_min++;
+
+  // Count new lows only, so a reading that wobbles is not counted twice. A rise of more than a
+  // wobble is a charge: start again from there.
+  const int16_t pct = battery_get_precise_charge_state().pct;
+  if ((s_diary.battery_pct >= 0) && (pct < s_diary.battery_pct)) {
+    s_diary.battery_used_pct += s_diary.battery_pct - pct;
+    s_diary.battery_pct = pct;
+  } else if ((s_diary.battery_pct < 0) || (pct > s_diary.battery_pct + 2)) {
+    s_diary.battery_pct = pct;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
 // Tail end of prv_process_minute_data, separated out to decrease stack requirements. This
 // portion of the logic handles activity process, saving prefs to our backing store, and
 // resetting metrics at midnight.
@@ -846,6 +894,8 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
                                                                   false /*remove_ongoing*/);
       activity_insights_recalculate_stats();
     }
+
+    prv_diary_minute(cur_day_index);
 
     // Update the heart rate sampling period if necessary
     const uint32_t now_ts = time_get_uptime_seconds();
@@ -1178,6 +1228,9 @@ static void prv_start_tracking_cb(void *context) {
       prv_heart_rate_init();
       prv_spo2_init();
     }
+
+    // What the battery did while tracking was stopped is not counted
+    s_diary.battery_pct = -1;
 
     // Set the user data
     ActivityGender gender = activity_prefs_get_gender();

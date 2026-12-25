@@ -2436,6 +2436,23 @@ PBL_TEST(kraepelin_algorithm, doubtful_sleep_minutes) {
   prv_sleep_verdict_test_deinit();
 }
 
+// A long period discarded as not worn is reported once, with its reason
+PBL_TEST(kraepelin_algorithm, rejected_sleep_is_reported_once) {
+  prv_sleep_verdict_test_init();
+  struct pbl_kraepelin_rejected_sleep rejected;
+  pbl_test_assert(!pbl_kraepelin_take_rejected_sleep(s_kalg_state, &rejected));
+
+  prv_feed_still_sleep_minutes(220, true /*asleep*/, false /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  prv_feed_still_sleep_minutes(20, false /*asleep*/, false /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  pbl_test_assert(pbl_kraepelin_take_rejected_sleep(s_kalg_state, &rejected));
+  pbl_test_assert_eq(rejected.reason, PBL_KRAEPELIN_SLEEP_REJECT_NOT_WORN);
+  pbl_test_assert(rejected.len_m >= 60);
+  pbl_test_assert(!pbl_kraepelin_take_rejected_sleep(s_kalg_state, &rejected));
+  prv_sleep_verdict_test_deinit();
+}
+
 // An explicit definitely_not_worn minute takes precedence over the worn proof
 PBL_TEST(kraepelin_algorithm, definitely_not_worn_overrides_worn_proof) {
   prv_sleep_verdict_test_init();
