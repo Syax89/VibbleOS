@@ -649,43 +649,33 @@ bool activity_metrics_prv_is_hrm_offwrist(time_t now_utc) {
 
 // --------------------------------------------------------------------------------------------
 void activity_metrics_prv_add_median_hr_sample(PebbleHRMEvent *hrm_event, time_t now_utc,
-                                               time_t now_uptime) {
+                                               time_t now_uptime, bool background_window) {
   ActivityState *state = activity_private_state();
   pbl_mutex_lock(&state->mutex, PBL_FOREVER);
   {
     // Update stats used for computing the average
     if (hrm_event->bpm.bpm > 0) {
-      // This should get reset about once a minute, so X minutes worth of samples means something
-      // is terribly wrong.
-      PBL_ASSERT(state->hr.num_samples <= ACTIVITY_MAX_HR_SAMPLES, "Too many samples");
-      state->hr.samples[state->hr.num_samples] = hrm_event->bpm.bpm;
-      state->hr.weights[state->hr.num_samples] = prv_get_hr_confidence_weight(hrm_event->bpm);
-      if (hrm_event->bpm.confidence >= HRM_CONFIDENCE_HIGH) {
+      // Keep the minute samples bounded when foreground apps add readings too.
+      if (state->hr.num_samples < ACTIVITY_MAX_HR_SAMPLES) {
+        state->hr.samples[state->hr.num_samples] = hrm_event->bpm.bpm;
+        state->hr.weights[state->hr.num_samples] = prv_get_hr_confidence_weight(hrm_event->bpm);
+        state->hr.num_samples++;
+      }
+      // Only the activity's own sampling window uses this counter to decide when to stop.
+      if (background_window && hrm_event->bpm.confidence >= HRM_CONFIDENCE_HIGH) {
         state->hr.num_high_confidence_samples++;
       }
-
-      state->hr.num_samples++;
     }
-    // Update the timestamp used for figuring out when we should change the sampling period.
-    // This is based on uptime so that it doesn't get messed up if the mobile changes the
-    // UTC time on us.
-    state->hr.last_sample_ts = now_uptime;
+    if (background_window) {
+      // Update the timestamp used for figuring out when we should change the sampling period.
+      // This is based on uptime so that it doesn't get messed up if the mobile changes the
+      // UTC time on us. Foreground readings must not hide a window without its own samples.
+      state->hr.last_sample_ts = now_uptime;
+    }
 
     // Save the BPM, confidence, and update time (UTC) of the last reading for activity_get_metric()
     state->hr.metrics.current_bpm = hrm_event->bpm.bpm;
     state->hr.metrics.current_confidence = hrm_event->bpm.confidence;
-    state->hr.metrics.current_update_time_utc = now_utc;
-  }
-  pbl_mutex_unlock(&state->mutex);
-}
-
-void activity_metrics_prv_set_hr_sample_for_display(uint8_t bpm, uint8_t confidence,
-                                                    time_t now_utc) {
-  ActivityState *state = activity_private_state();
-  pbl_mutex_lock(&state->mutex, PBL_FOREVER);
-  {
-    state->hr.metrics.current_bpm = bpm;
-    state->hr.metrics.current_confidence = confidence;
     state->hr.metrics.current_update_time_utc = now_utc;
   }
   pbl_mutex_unlock(&state->mutex);

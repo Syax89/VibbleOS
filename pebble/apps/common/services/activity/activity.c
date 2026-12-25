@@ -265,31 +265,27 @@ PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *conte
     time_t now_utc = pbl_realtime();
 
     // Only the activity's own background window counts readings toward sleep proof and window
-    // decisions. A foreground app, workout or manual measurement can keep the sensor on; those
-    // readings only update the current value for display.
+    // decisions. Foreground readings still count in the minute median (graph and zones) and
+    // update the current value, but must not touch the window's counters or waiting times.
     const bool background_window = s_activity_state.hr.currently_sampling;
     if (background_window) {
       // Cache the worn-status from this event so sleep tracking can use it as a strong off-wrist
       // signal (PPG off-wrist detection is far more reliable than the accel-only heuristics).
       activity_metrics_prv_set_hrm_worn_status(now_utc, hrm_event->bpm.off_wrist);
+    }
 
-      if (hrm_event->bpm.off_wrist) {
-        activity_metrics_prv_set_raw_hr_offwrist(now_utc);
-      } else if (valid_hr_reading) {
-        // Update the heart rate metrics
-        activity_metrics_prv_add_median_hr_sample(hrm_event, now_utc, now_uptime_ts);
-
-        // A good on-wrist reading also proves the watch is worn, helping sleep tracking tell a
-        // still sleeper from a watch left off the wrist.
-        if (hrm_event->bpm.confidence >= HRM_CONFIDENCE_HIGH) {
-          activity_metrics_prv_set_hr_worn_proof(now_utc);
-        }
-      }
-    } else if (hrm_event->bpm.off_wrist) {
-      activity_metrics_prv_set_hr_sample_for_display(0, 0, now_utc);
+    if (hrm_event->bpm.off_wrist) {
+      activity_metrics_prv_set_raw_hr_offwrist(now_utc);
     } else if (valid_hr_reading) {
-      activity_metrics_prv_set_hr_sample_for_display(hrm_event->bpm.bpm, hrm_event->bpm.confidence,
-                                                     now_utc);
+      // Update the heart rate metrics; foreground samples only affect the median and display.
+      activity_metrics_prv_add_median_hr_sample(hrm_event, now_utc, now_uptime_ts,
+                                                background_window);
+
+      // A good on-wrist reading in the activity's window also proves the watch is worn, helping
+      // sleep tracking tell a still sleeper from a watch left off the wrist.
+      if (background_window && hrm_event->bpm.confidence >= HRM_CONFIDENCE_HIGH) {
+        activity_metrics_prv_set_hr_worn_proof(now_utc);
+      }
     }
 
     if (!hrm_event->bpm.off_wrist && valid_hr_reading) {

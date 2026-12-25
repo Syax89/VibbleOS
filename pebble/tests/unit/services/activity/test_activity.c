@@ -2949,17 +2949,19 @@ static uint8_t prv_take_spo2_percent(void) {
   return percent;
 }
 
-// Foreground/app HR sampling (manual measurement, workout) updates display metrics and notifies
-// clients, but does not count in the activity's background sleep-proof window.
-PBL_TEST(activity, hrm_foreground_does_not_count) {
+// Foreground/app HR readings (manual measurement, workout) count in the minute median and update
+// the display, but do not prove the watch is worn or touch the background window counters.
+PBL_TEST(activity, hrm_foreground_median_without_window) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
   ActivityState *state = activity_private_state();
   state->hr.currently_sampling = false;
   activity_metrics_prv_reset_hr_stats();
   activity_metrics_prv_set_hr_worn_proof(1234);
-  const time_t worn_before = activity_metrics_prv_get_hr_worn_proof();
-  pbl_test_assert_eq(worn_before, 1234);
+  state->hr.last_sample_ts = 77;
+  state->hr.toggled_sampling_at_ts = 55;
+  const uint32_t interval_changes_before = s_hrm_manager_num_update_interval_changes;
+  const uint32_t interval_before = s_hrm_manager_update_interval;
 
   PebbleHRMEvent hrm_event = {
     .event_type = HRMEvent_BPM,
@@ -2969,16 +2971,110 @@ PBL_TEST(activity, hrm_foreground_does_not_count) {
   };
   prv_hrm_subscription_cb(&hrm_event, nullptr);
 
-  int32_t raw_bpm, raw_confidence, median, total_weight;
+  int32_t raw_bpm, raw_confidence;
   activity_get_metric(ActivityMetricHeartRateRawBPM, 1, &raw_bpm);
   activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &raw_confidence);
-  activity_metrics_prv_get_median_hr_bpm(&median, &total_weight);
   pbl_test_assert_eq(raw_bpm, 120);
   pbl_test_assert_eq(raw_confidence, CONF_EXCELLENT);
-  pbl_test_assert_eq(median, 0);
-  pbl_test_assert_eq(total_weight, 0);
-  pbl_test_assert_eq(activity_metrics_prv_get_hr_worn_proof(), worn_before);
+  pbl_test_assert_eq(state->hr.num_samples, 1);
+  pbl_test_assert_eq(state->hr.samples[0], 120);
+  pbl_test_assert_eq(state->hr.weights[0], (CONF_EXCELLENT * CONF_EXCELLENT) / 100);
+  pbl_test_assert_eq(state->hr.num_high_confidence_samples, 0);
+  pbl_test_assert_eq(state->hr.last_sample_ts, 77);
+  pbl_test_assert_eq(state->hr.toggled_sampling_at_ts, 55);
+  pbl_test_assert(!state->hr.currently_sampling);
+  pbl_test_assert_eq(activity_metrics_prv_get_hr_worn_proof(), 1234);
+  pbl_test_assert_eq(s_hrm_manager_num_update_interval_changes, interval_changes_before);
+  pbl_test_assert_eq(s_hrm_manager_update_interval, interval_before);
+
+  // The minute rollup uses the foreground sample for the graph and zones.
+  activity_metrics_prv_minute_handler(pbl_realtime());
+  int32_t median, total_weight;
+  activity_metrics_prv_get_median_hr_bpm(&median, &total_weight);
+  pbl_test_assert_eq(median, 120);
+  pbl_test_assert_eq(total_weight, (CONF_EXCELLENT * CONF_EXCELLENT) / 100);
+
+  // An off-wrist foreground reading clears only the display value, not the sleep proof/window.
+  activity_metrics_prv_reset_hr_stats();
+  state->hr.last_sample_ts = 77;
+  hrm_event.bpm.off_wrist = true;
+  hrm_event.bpm.confidence = 0;
+  prv_hrm_subscription_cb(&hrm_event, nullptr);
+  activity_get_metric(ActivityMetricHeartRateRawBPM, 1, &raw_bpm);
+  activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &raw_confidence);
+  pbl_test_assert_eq(raw_bpm, 0);
+  pbl_test_assert_eq(raw_confidence, 0);
+  pbl_test_assert_eq(state->hr.num_samples, 0);
+  pbl_test_assert_eq(state->hr.num_high_confidence_samples, 0);
+  pbl_test_assert_eq(state->hr.last_sample_ts, 77);
+  pbl_test_assert_eq(activity_metrics_prv_get_hr_worn_proof(), 1234);
+  pbl_test_assert(!activity_metrics_prv_is_hrm_offwrist(pbl_realtime()));
+  pbl_test_assert(!state->hr.currently_sampling);
+}
+
+// Extra foreground samples stop at the median buffer limit without altering the window schedule.
+PBL_TEST(activity, hrm_foreground_sample_limit) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  ActivityState *state = activity_private_state();
   state->hr.currently_sampling = false;
+  activity_metrics_prv_reset_hr_stats();
+  activity_metrics_prv_set_hr_worn_proof(1234);
+  state->hr.last_sample_ts = 77;
+  state->hr.num_samples = ACTIVITY_MAX_HR_SAMPLES - 1;
+  memset(state->hr.samples, 0, sizeof(state->hr.samples));
+  memset(state->hr.weights, 0, sizeof(state->hr.weights));
+  const uint32_t interval_changes_before = s_hrm_manager_num_update_interval_changes;
+
+  PebbleHRMEvent hrm_event = {
+    .event_type = HRMEvent_BPM,
+    .bpm.bpm = 120,
+    .bpm.confidence = CONF_EXCELLENT,
+    .bpm.off_wrist = false,
+  };
+  prv_hrm_subscription_cb(&hrm_event, nullptr);
+  pbl_test_assert_eq(state->hr.num_samples, ACTIVITY_MAX_HR_SAMPLES);
+  pbl_test_assert_eq(state->hr.samples[ACTIVITY_MAX_HR_SAMPLES - 1], 120);
+
+  hrm_event.bpm.bpm = 140;
+  prv_hrm_subscription_cb(&hrm_event, nullptr);
+  pbl_test_assert_eq(state->hr.num_samples, ACTIVITY_MAX_HR_SAMPLES);
+  pbl_test_assert_eq(state->hr.samples[ACTIVITY_MAX_HR_SAMPLES - 1], 120);
+  pbl_test_assert_eq(state->hr.num_high_confidence_samples, 0);
+  pbl_test_assert_eq(state->hr.last_sample_ts, 77);
+  pbl_test_assert_eq(activity_metrics_prv_get_hr_worn_proof(), 1234);
+  pbl_test_assert_eq(s_hrm_manager_num_update_interval_changes, interval_changes_before);
+  int32_t raw_bpm;
+  activity_get_metric(ActivityMetricHeartRateRawBPM, 1, &raw_bpm);
+  pbl_test_assert_eq(raw_bpm, 140);
+}
+
+// Readings inside the activity's own window still feed the window counters and worn proof.
+PBL_TEST(activity, hrm_background_window_updates_proof) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  ActivityState *state = activity_private_state();
+  activity_metrics_prv_reset_hr_stats();
+  activity_metrics_prv_set_hr_worn_proof(1234);
+  const uint32_t uptime = time_get_uptime_seconds();
+  const time_t now_utc = pbl_realtime();
+  state->hr.currently_sampling = true;
+  state->hr.toggled_sampling_at_ts = uptime;
+  state->hr.last_sample_ts = 77;
+
+  PebbleHRMEvent hrm_event = {
+    .event_type = HRMEvent_BPM,
+    .bpm.bpm = 120,
+    .bpm.confidence = CONF_EXCELLENT,
+    .bpm.off_wrist = false,
+  };
+  prv_hrm_subscription_cb(&hrm_event, nullptr);
+
+  pbl_test_assert_eq(state->hr.num_samples, 1);
+  pbl_test_assert_eq(state->hr.num_high_confidence_samples, 1);
+  pbl_test_assert_eq(state->hr.last_sample_ts, uptime);
+  pbl_test_assert_eq(activity_metrics_prv_get_hr_worn_proof(), now_utc);
+  pbl_test_assert(state->hr.currently_sampling);
 }
 
 // Without a high-confidence reading the latest valid one is kept; once one came in, lower ones

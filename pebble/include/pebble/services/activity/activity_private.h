@@ -910,29 +910,24 @@ void activity_metrics_prv_reset_hr_stats(void);
 void activity_metrics_prv_get_spo2_sample(uint8_t *percent_out, uint8_t *quality_out);
 
 /**
- * @brief Add a heart rate sample to the median.
+ * @brief Add a heart rate sample to the minute median.
+ *
+ * Any valid on-wrist reading, including from a workout or a foreground app, counts toward the
+ * minute median (the graph and zones) and updates the displayed value. Only readings from the
+ * activity's own sampling window update the counters and timestamp used to schedule that window.
  *
  * @param hrm_event BPM event.
  * @param now_utc Current UTC time.
  * @param now_uptime Current uptime, in seconds.
+ * @param background_window True when the reading belongs to the activity's own sampling window.
  */
 void activity_metrics_prv_add_median_hr_sample(PebbleHRMEvent *hrm_event, time_t now_utc,
-                                               time_t now_uptime);
-
-/**
- * @brief Store a heart-rate reading for display without counting it in the background window.
- *
- * @param bpm Heart rate in beats per minute.
- * @param confidence Algorithm confidence, 0-100.
- * @param now_utc Current UTC time.
- */
-void activity_metrics_prv_set_hr_sample_for_display(uint8_t bpm, uint8_t confidence,
-                                                    time_t now_utc);
+                                               time_t now_uptime, bool background_window);
 
 /**
  * @brief Record the worn status reported by the HRM.
  *
- * Called on every BPM event.
+ * Called for every BPM event in the activity's own sampling window.
  *
  * @param now_utc Current UTC time.
  * @param is_offwrist true if the event quality was off-wrist.
