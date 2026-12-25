@@ -287,6 +287,10 @@ is a change: before, the sensor ran for every manual workout.
 
 ## Measure heart rate now
 
+![Sample heart rate chart with Measure HR now below it](images/guide/measure-hr.png)
+
+*Automated screen test with sample heart rates.*
+
 - Where: *Health >* the heart rate card *>* Select or tap. The button *Measure
   HR now* is under today's chart.
 - Steps: wear the watch snugly, unplug the charger, then press Select or tap the
@@ -308,6 +312,11 @@ is a change: before, the sensor ran for every manual workout.
   tried on a watch.
 
 ## Last night
+
+![Last night with both battery levels](images/guide/last-night.png)
+![Last night with No data for the starting battery level](images/guide/last-night-partial.png)
+
+*Automated screen tests with sample sleep and battery data.*
 
 - Where: *Health >* the sleep card *>* Select or tap. It is the first page of
   the sleep detail; Down shows the pages there were before.

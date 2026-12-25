@@ -22,10 +22,10 @@ screen can also close a notification.
 > [installation and recovery guide](docs/vibbleos/install.md) before you flash
 > anything: "it compiles" is not "it works on a watch".
 
-![Emulator screens: skip next alarm, shake to close, blood oxygen with no data, watchface saver settings](docs/vibbleos/images/screens.png)
+![Italian emulator screens showing Shake to Close off, Watchface Saver unavailable, SpO2 with no data and charging paused at 80%](docs/vibbleos/images/screens.png)
 
-*Emulator screenshots with the Italian language pack, some with options switched
-on. No watchface is known to support Watchface Saver yet.*
+*Time 2 emulator, Italian. From left to right on the development version:
+Notifications, Display, blood oxygen and the charge limit notice.*
 
 ## Start here
 
