@@ -13,6 +13,7 @@
 
 #include <limits.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
@@ -21,6 +22,7 @@
 #include <pbl/util/hash.h>
 #include <pbl/util/iterator.h>
 #include <pbl/util/math.h>
+#include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/utf8_string.h>
 
@@ -1686,6 +1688,51 @@ GSize graphics_text_layout_get_max_used_size(GContext *ctx, const char *text, GF
   return text_layout->max_used_size;
 }
 
+#ifdef CONFIG_GRAPHICS_TEXT_CLIP_LOG
+//! Log `text` if, word wrapped at the box width, it needs more lines than the box holds. A line
+//! counts as held when at least two thirds of it are inside the box.
+static void prv_log_clipped_text(GContext *ctx, const char *text, GFont const font,
+                                 const GRect box) {
+  static uint32_t s_seen[32];
+  static uint8_t s_next;
+
+  const int line_height = fonts_get_font_height(font);
+  if ((line_height <= 0) || (box.size.w <= 0) || (box.size.h <= 0)) {
+    return;
+  }
+  const GRect unbounded = GRect(0, 0, box.size.w, SHRT_MAX);
+  const GSize used = graphics_text_layout_get_max_used_size(
+      ctx, text, font, unbounded, GTextOverflowModeWordWrap, GTextAlignmentLeft, nullptr);
+  const int lines = (used.h + (line_height / 2)) / line_height;
+  const int fit = PBL_MAX(1, (box.size.h + (line_height / 3)) / line_height);
+  if (lines <= fit) {
+    return;
+  }
+
+  // Screens are drawn over and over: say it once
+  const uint32_t key = hash((const uint8_t *)text, strlen(text)) ^ ((uint32_t)box.size.w << 16) ^
+                       (uint32_t)box.size.h;
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_seen); i++) {
+    if (s_seen[i] == key) {
+      return;
+    }
+  }
+  s_seen[s_next] = key;
+  s_next = (s_next + 1) % PBL_ARRAY_SIZE(s_seen);
+
+  char one_line[96];
+  strncpy(one_line, text, sizeof(one_line) - 1);
+  one_line[sizeof(one_line) - 1] = '\0';
+  for (char *c = one_line; *c != '\0'; c++) {
+    if (*c == '\n') {
+      *c = ' ';
+    }
+  }
+  PBL_LOG_WRN("TXTCLIP lines=%d fit=%d box=%dx%d <<%s>>", lines, fit, box.size.w, box.size.h,
+              one_line);
+}
+#endif // CONFIG_GRAPHICS_TEXT_CLIP_LOG
+
 void graphics_draw_text(GContext *ctx, const char *text, GFont const font, GRect box,
                         const GTextOverflowMode overflow_mode, const GTextAlignment alignment,
                         GTextLayoutCacheRef const layout) {
@@ -1730,6 +1777,10 @@ void graphics_draw_text(GContext *ctx, const char *text, GFont const font, GRect
   };
 
   prv_text_walk_lines(ctx, layout, &callbacks);
+
+#ifdef CONFIG_GRAPHICS_TEXT_CLIP_LOG
+  prv_log_clipped_text(ctx, text, font, box);
+#endif // CONFIG_GRAPHICS_TEXT_CLIP_LOG
 }
 
 void graphics_text_layout_cache_init(GTextLayoutCacheRef *layout) {

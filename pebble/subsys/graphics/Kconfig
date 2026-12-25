@@ -70,6 +70,15 @@ config GRAPHICS_TEXT
       Text: its layout over lines and along perimeters, and its rendering with
       the glyphs of fonts.
 
+config GRAPHICS_TEXT_CLIP_LOG
+    bool "Log text that does not fit"
+    depends on GRAPHICS_TEXT && LOG
+    help
+      Log each string that needs more lines than the box it is drawn in, to
+      check translations in the emulator. Debugging only, leave off in
+      releases: third-party apps fault on it, as their drawing cannot write
+      the kernel memory it uses.
+
 config GRAPHICS_TEXT_MAX_GLYPH_SIZE
     int "Largest glyph"
     depends on GRAPHICS_TEXT
