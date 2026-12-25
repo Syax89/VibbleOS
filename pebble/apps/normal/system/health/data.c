@@ -53,12 +53,24 @@ void health_data_destroy(HealthData *health_data) {
   app_free(health_data);
 }
 
-static void prv_update_spo2(HealthData *health_data) {
-  activity_get_metric(ActivityMetricSpO2Percent, 1, &health_data->spo2_percent);
-  int32_t spo2_last_updated = 0;
-  activity_get_metric(ActivityMetricSpO2UpdatedTimeUTC, 1, &spo2_last_updated);
-  health_data->spo2_last_updated =
-      spo2_last_updated ? pbl_time_from_low32(spo2_last_updated, pbl_realtime()) : 0;
+//! A blood oxygen reading older than this is not shown
+#define SPO2_MAX_AGE_SEC (PBL_SEC_PER_DAY)
+
+void health_data_update_spo2(HealthData *health_data) {
+  // From the stored history, like the detail screen: the metric in memory is lost on a reboot
+  ActivitySpO2Reading last = {};
+  const bool found = activity_get_spo2_last(&last);
+  health_data->spo2_percent = found ? last.percent : 0;
+  health_data->spo2_last_updated = found ? pbl_time_from_low32(last.utc_sec, pbl_realtime()) : 0;
+}
+
+bool health_data_spo2_has_recent_reading(const HealthData *health_data) {
+  return (health_data->spo2_percent > 0) && (health_data->spo2_last_updated > 0) &&
+         (pbl_realtime() - health_data->spo2_last_updated < SPO2_MAX_AGE_SEC);
+}
+
+bool health_data_spo2_is_from_yesterday(time_t reading_time) {
+  return time_util_get_day(pbl_realtime()) == time_util_get_day(reading_time) + 1;
 }
 
 void health_data_update_quick(HealthData *health_data) {
@@ -81,7 +93,7 @@ void health_data_update_quick(HealthData *health_data) {
       hr_last_updated ? pbl_time_from_low32(hr_last_updated, pbl_realtime()) : 0;
 
   // The blood oxygen card can be opened right away
-  prv_update_spo2(health_data);
+  health_data_update_spo2(health_data);
 }
 
 static void prv_update_hr_zone_minutes(HealthData *health_data) {
@@ -154,7 +166,7 @@ void health_data_update(HealthData *health_data) {
   //! HR related data
   health_data_update_current_bpm(health_data);
   prv_update_hr_zone_minutes(health_data);
-  prv_update_spo2(health_data);
+  health_data_update_spo2(health_data);
 }
 
 void health_data_update_step_derived_metrics(HealthData *health_data) {

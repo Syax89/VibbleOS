@@ -185,7 +185,7 @@ pebble_unit_test(test_health_hr_summary_card
 )
 
 pebble_unit_test(test_health_spo2_summary_card
-  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
+  MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer settings
   SOURCES
     pebble/subsys/graphics/draw/gtransform.c
     pebble/subsys/graphics/text/resources.c
@@ -223,6 +223,7 @@ pebble_unit_test(test_health_spo2_summary_card
     pebble/apps/normal/system/health/spo2_summary_card.c
     pebble/apps/normal/system/health/spo2_detail_card.c
     pebble/apps/normal/system/health/spo2_chart.c
+    pebble/apps/common/services/activity/activity_spo2_history.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint

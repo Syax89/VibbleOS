@@ -207,3 +207,12 @@ uint16_t health_data_hr_get_today_bpm(uint8_t *minute_bpm);
 //! Read today's blood oxygen readings, stored on the watch only
 //! @param history Filled with today's readings, empty if there are none
 void health_data_spo2_get_today(ActivitySpO2History *history);
+
+//! Read the last blood oxygen reading again, from the watch's history
+void health_data_update_spo2(HealthData *health_data);
+
+//! @return true if the last blood oxygen reading is less than a day old
+bool health_data_spo2_has_recent_reading(const HealthData *health_data);
+
+//! @return true if a reading taken at @p reading_time belongs to the previous local day
+bool health_data_spo2_is_from_yesterday(time_t reading_time);

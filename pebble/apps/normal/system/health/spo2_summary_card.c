@@ -26,9 +26,6 @@ typedef struct HealthSpo2SummaryCardData {
   HealthData *health_data;
 } HealthSpo2SummaryCardData;
 
-//! A blood oxygen reading older than this is not shown
-#define SPO2_MAX_AGE_SEC (PBL_SEC_PER_DAY)
-
 // Blood oxygen card, drawn from the approved Salute / Ossigeno v3 layout
 #define SPO2_ICON_SIZE 78
 #ifdef HEALTH_DETAIL_LARGE
@@ -92,8 +89,7 @@ static void prv_base_layer_update_proc(Layer *base_layer, GContext *ctx) {
   HealthSpo2SummaryCardData *data = layer_get_data(base_layer);
   const HealthData *health_data = data->health_data;
   const time_t last_updated = health_data->spo2_last_updated;
-  const bool has_reading = (health_data->spo2_percent > 0) && (last_updated > 0) &&
-                           (pbl_realtime() - last_updated < SPO2_MAX_AGE_SEC);
+  const bool has_reading = health_data_spo2_has_recent_reading(health_data);
 
   const GRect *bounds = &base_layer->bounds;
   const int16_t icon_top = (bounds->size.h - SPO2_CONTENT_H) / 2;
@@ -134,7 +130,17 @@ static void prv_base_layer_update_proc(Layer *base_layer, GContext *ctx) {
     graphics_draw_text(ctx, value, fonts_get_system_font(SPO2_VALUE_FONT), value_rect,
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
     clock_copy_time_string_timestamp(time_string, sizeof(time_string), last_updated);
-    snprintf(line, sizeof(line), pbl_i18n_get("SpO2 · %s", base_layer), time_string);
+    if (!health_data_spo2_is_from_yesterday(last_updated)) {
+      snprintf(line, sizeof(line), pbl_i18n_get("SpO2 · %s", base_layer), time_string);
+    } else {
+#ifdef HEALTH_DETAIL_LARGE
+      snprintf(line, sizeof(line), pbl_i18n_get("SpO2 · Yesterday %s", base_layer), time_string);
+#else
+      // No room for the time on the small screens; the detail shows it
+      strncpy(line, pbl_i18n_get("SpO2 · Yesterday", base_layer), sizeof(line) - 1);
+      line[sizeof(line) - 1] = '\0';
+#endif
+    }
   } else {
     graphics_draw_text(ctx, EM_DASH, fonts_get_system_font(SPO2_MESSAGE_FONT), message_rect,
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
@@ -165,6 +171,9 @@ static void prv_detail_card_unload_callback(Window *window) {
 
 void health_spo2_summary_card_select_click_handler(Layer *layer) {
   HealthSpo2SummaryCardData *data = layer_get_data(layer);
+  // Card and detail show the same reading, also if one arrived since the app was opened
+  health_data_update_spo2(data->health_data);
+  layer_mark_dirty(layer);
   // The detail builds its chart from today's readings; the temporary copy is not kept
   ActivitySpO2History *today = app_malloc_check(sizeof(*today));
   health_data_spo2_get_today(today);

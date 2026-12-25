@@ -1048,6 +1048,16 @@ typedef struct {
  */
 bool activity_get_spo2_today(ActivitySpO2History *history);
 
+/**
+ * @brief Get the most recent blood oxygen reading, also if it was taken before today.
+ *
+ * Read from the same watch-only file as @ref activity_get_spo2_today, so it survives a reboot.
+ *
+ * @param[out] last The most recent reading
+ * @return true if a reading is stored.
+ */
+bool activity_get_spo2_last(ActivitySpO2Reading *last);
+
 /** @brief Number of step averages per day, one per 15 minute interval. */
 #define ACTIVITY_NUM_METRIC_AVERAGES (4 * 24)
 /** @brief Step average value meaning unknown. */

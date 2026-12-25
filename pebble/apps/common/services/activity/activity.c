@@ -1592,6 +1592,18 @@ bool activity_get_spo2_today(ActivitySpO2History *history) {
 }
 
 // ------------------------------------------------------------------------------------------------
+bool activity_get_spo2_last(ActivitySpO2Reading *last) {
+  if (!last) {
+    return false;
+  }
+  *last = (ActivitySpO2Reading){};
+  if (!s_activity_initialized) {
+    return false;
+  }
+  return activity_spo2_history_get_last(last);
+}
+
+// ------------------------------------------------------------------------------------------------
 PBL_SYSCALL(bool, sys_activity_get_minute_history, (VAL, HealthMinuteData *, minute_data),
             (INOUT, uint32_t *, num_records), (INOUT, time_t *, utc_start)) {
   if (from_user && !health_permission_allowed(pebble_task_get_current())) {

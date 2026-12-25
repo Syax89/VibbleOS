@@ -105,28 +105,71 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
   const GColor text_color = PBL_IF_COLOR_ELSE(
       gcolor_equal(legible, GColorBlack) ? GColorMidnightGreen : legible, legible);
 
-  const bool has_reading =
+  const bool has_today =
       (card_data->count > 0) && (card_data->last_percent > 0) && (card_data->last_utc_sec != 0);
+  // Before today's first reading, show the one the summary card shows
+  const bool has_earlier =
+      !has_today && health_data_spo2_has_recent_reading(card_data->health_data);
+  const bool has_reading = has_today || has_earlier;
 
   // Top: last reading with its time, or a dash and why it is missing
   const int16_t top_y = SPO2_DETAIL_PAD;
-  const int16_t top_h = has_reading ? value_h : (value_h + 2 + line_h);
+  int16_t top_h = has_reading ? value_h : (value_h + 2 + line_h);
   const GRect top_column = health_detail_card_page_column(page, top_y, top_h);
   if (has_reading) {
+    const unsigned percent =
+        has_today ? card_data->last_percent : (unsigned)card_data->health_data->spo2_percent;
+    const time_t last_time = has_today
+                                 ? pbl_time_from_low32(card_data->last_utc_sec, pbl_realtime())
+                                 : card_data->health_data->spo2_last_updated;
     char value[8];
-    snprintf(value, sizeof(value), "%u%%", (unsigned)card_data->last_percent);
-    graphics_context_set_text_color(ctx, text_color);
-    graphics_draw_text(ctx, value, value_font,
-                       GRect(top_column.origin.x, top_y, top_column.size.w, value_h),
-                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
-
+    snprintf(value, sizeof(value), "%u%%", percent);
     char time_text[16];
-    const time_t last_time = pbl_time_from_low32(card_data->last_utc_sec, pbl_realtime());
     clock_copy_time_string_timestamp(time_text, sizeof(time_text), last_time);
-    graphics_draw_text(
-        ctx, time_text, text_font,
-        GRect(top_column.origin.x, top_y + value_h - line_h, top_column.size.w, line_h),
-        GTextOverflowModeFill, GTextAlignmentRight, nullptr);
+    const char *day_text = health_data_spo2_is_from_yesterday(last_time)
+                               ? pbl_i18n_get("Yesterday", card_data)
+                               : nullptr;
+
+    const int16_t value_w = prv_measure_text(ctx, value, value_font, top_column.size.w, value_h).w;
+    int16_t side_w = prv_measure_text(ctx, time_text, text_font, top_column.size.w, line_h).w;
+    if (day_text) {
+      side_w =
+          PBL_MAX(side_w, prv_measure_text(ctx, day_text, text_font, top_column.size.w, line_h).w);
+    }
+
+    graphics_context_set_text_color(ctx, text_color);
+    if (value_w + SPO2_DETAIL_GAP + side_w <= top_column.size.w) {
+      // Value on the left, time on the right, with the day on the line above it
+      graphics_draw_text(ctx, value, value_font,
+                         GRect(top_column.origin.x, top_y, top_column.size.w, value_h),
+                         GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+      if (day_text) {
+        graphics_draw_text(
+            ctx, day_text, text_font,
+            GRect(top_column.origin.x, top_y + value_h - 2 * line_h, top_column.size.w, line_h),
+            GTextOverflowModeFill, GTextAlignmentRight, nullptr);
+      }
+      graphics_draw_text(
+          ctx, time_text, text_font,
+          GRect(top_column.origin.x, top_y + value_h - line_h, top_column.size.w, line_h),
+          GTextOverflowModeFill, GTextAlignmentRight, nullptr);
+    } else {
+      // Too narrow for both side by side: the time goes under the value
+      graphics_draw_text(ctx, value, value_font,
+                         GRect(top_column.origin.x, top_y, top_column.size.w, value_h),
+                         GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
+      char below[48];
+      if (day_text) {
+        snprintf(below, sizeof(below), "%s %s", day_text, time_text);
+      } else {
+        snprintf(below, sizeof(below), "%s", time_text);
+      }
+      const GRect below_column = health_detail_card_page_column(page, top_y + value_h, line_h);
+      graphics_draw_text(ctx, below, text_font,
+                         GRect(below_column.origin.x, top_y + value_h, below_column.size.w, line_h),
+                         GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
+      top_h += line_h;
+    }
   } else {
     graphics_context_set_text_color(ctx, text_color);
     graphics_draw_text(ctx, EM_DASH, value_font,
@@ -165,7 +208,9 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
     }
     case SpO2DetailState_NoData: {
       const char *text =
-          pbl_i18n_get("Readings appear after a measurement with the wrist still.", card_data);
+          has_earlier ? pbl_i18n_get("No readings today", card_data)
+                      : pbl_i18n_get("Readings appear after a measurement with the wrist still.",
+                                     card_data);
       prv_draw_centered_text(ctx, page, body_y, body_h, text, text_font, text_color, line_h);
       break;
     }

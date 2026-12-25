@@ -27,6 +27,10 @@ bool PBL_WEAK activity_get_minute_heart_rate(uint8_t *heart_rate_bpm, uint32_t n
   return false;
 }
 
+bool PBL_WEAK activity_get_spo2_last(ActivitySpO2Reading *last) {
+  return false;
+}
+
 bool PBL_WEAK activity_get_spo2_today(ActivitySpO2History *history) {
   if (history) {
     memset(history, 0, sizeof(*history));

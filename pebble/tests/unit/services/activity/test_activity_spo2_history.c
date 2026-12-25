@@ -158,3 +158,32 @@ PBL_TEST(activity_spo2_history, full_archive_keeps_count_and_range) {
   pbl_test_assert_eq(history.last_percent, 90 + ((total - 1) % 9));
   pbl_test_assert_eq(history.last_utc_sec, (uint32_t)(start + (total - 1) * step));
 }
+
+PBL_TEST(activity_spo2_history, last_reading_empty) {
+  ActivitySpO2Reading last;
+  pbl_test_assert(!activity_spo2_history_get_last(&last));
+  pbl_test_assert_eq(last.percent, 0);
+}
+
+//! The last reading is read from the file (as after a reboot) and outlives midnight, while
+//! today's history starts empty
+PBL_TEST(activity_spo2_history, last_reading_outlives_the_day) {
+  const time_t t = s_day_start + 23 * PBL_SEC_PER_HOUR + 40 * PBL_SEC_PER_MIN;
+  pbl_test_assert(activity_spo2_history_record(96, t));
+
+  const time_t next_day = s_day_start + PBL_SEC_PER_DAY + 10 * PBL_SEC_PER_MIN;
+  pbl_realtime_set(next_day);
+  ActivitySpO2History history;
+  pbl_test_assert(activity_spo2_history_get(&history, next_day));
+  pbl_test_assert_eq(history.count, 0);
+
+  ActivitySpO2Reading last;
+  pbl_test_assert(activity_spo2_history_get_last(&last));
+  pbl_test_assert_eq(last.percent, 96);
+  pbl_test_assert_eq(last.utc_sec, (uint32_t)t);
+
+  pbl_test_assert(activity_spo2_history_record(98, next_day));
+  pbl_test_assert(activity_spo2_history_get_last(&last));
+  pbl_test_assert_eq(last.percent, 98);
+  pbl_test_assert_eq(last.utc_sec, (uint32_t)next_day);
+}

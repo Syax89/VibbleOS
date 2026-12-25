@@ -22,3 +22,9 @@ bool activity_spo2_history_record(uint8_t percent, time_t utc_sec);
 //! @param now_utc Current time, UTC
 //! @return true if the history could be read (empty if there are no readings today)
 bool activity_spo2_history_get(ActivitySpO2History *history, time_t now_utc);
+
+//! Read the most recent stored reading, whatever day it was taken. Today's history
+//! restarts at local midnight; this still returns the last reading of the day before.
+//! @param[out] last The most recent reading
+//! @return true if a reading is stored
+bool activity_spo2_history_get_last(ActivitySpO2Reading *last);

@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <inttypes.h>
+#include <stddef.h>
 #include <string.h>
 
 #include <pbl/fs/fs.h>
@@ -199,5 +200,43 @@ bool activity_spo2_history_get(ActivitySpO2History *history, time_t now_utc) {
       history->last_utc_sec = record.readings[num_readings - 1].utc_sec;
     }
   }
+  return true;
+}
+
+bool activity_spo2_history_get_last(ActivitySpO2Reading *last) {
+  if (!last) {
+    return false;
+  }
+  *last = (ActivitySpO2Reading){};
+
+  pbl_mutex_lock(&s_spo2_history_mutex, PBL_FOREVER);
+
+  struct pbl_settings_file file;
+  if (pbl_settings_open(&file, ACTIVITY_SPO2_HISTORY_FILE_NAME,
+                        ACTIVITY_SPO2_HISTORY_FILE_MAX_SIZE) != 0) {
+    pbl_mutex_unlock(&s_spo2_history_mutex);
+    return false;
+  }
+
+  // Only the fields before the readings are needed, which spares the caller's stack
+  uint8_t header[offsetof(ActivitySpO2HistoryRecord, readings)];
+  const int ret =
+      pbl_settings_get(&file, &s_history_key, sizeof(s_history_key), header, sizeof(header));
+  pbl_settings_close(&file);
+  pbl_mutex_unlock(&s_spo2_history_mutex);
+
+  if (ret != 0) {
+    return false;
+  }
+  uint16_t version;
+  uint32_t utc_sec;
+  uint8_t percent;
+  memcpy(&version, header + offsetof(ActivitySpO2HistoryRecord, version), sizeof(version));
+  memcpy(&utc_sec, header + offsetof(ActivitySpO2HistoryRecord, last_utc_sec), sizeof(utc_sec));
+  memcpy(&percent, header + offsetof(ActivitySpO2HistoryRecord, last_percent), sizeof(percent));
+  if ((version != ACTIVITY_SPO2_HISTORY_VERSION) || (percent == 0) || (utc_sec == 0)) {
+    return false;
+  }
+  *last = (ActivitySpO2Reading){.utc_sec = utc_sec, .percent = percent};
   return true;
 }
