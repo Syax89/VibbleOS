@@ -659,6 +659,15 @@ pebble_unit_test(test_stationary
     CONFIG_SERVICE_STATIONARY_LOG_LEVEL=0
 )
 
+pebble_unit_test(test_stationary_power_experiments
+  SOURCES
+    pebble/apps/common/services/stationary/service.c
+  DEFINES
+    CONFIG_SERVICE_STATIONARY_MODE
+    CONFIG_SERVICE_STATIONARY_LOG_LEVEL=0
+    CONFIG_VIBBLE_POWER_EXPERIMENTS=1
+)
+
 pebble_unit_test(test_ecompass
   SOURCES
     pebble/apps/common/services/ecompass/service.c

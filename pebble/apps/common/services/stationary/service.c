@@ -16,6 +16,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/services/stationary.h>
 #include <pebble/shell/prefs.h>
@@ -65,8 +66,24 @@ static struct pbl_wallclock_work s_accel_stationary_timer_info;
 static StationaryState s_current_state = StationaryStateDisabled;
 static uint8_t s_stationary_count_down = STATIONARY_WAIT_BEFORE_ENGAGING_TIME_MINS;
 static bool s_stationary_mode_inhibit = true;
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+//! Minutes between two checks; matches the wall clock period in effect.
+static uint8_t s_check_period_mins = 1U;
+#endif
 
 static void prv_handle_action(StationaryAction action);
+
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+//! Check less often while the battery is good; charging or a low battery keeps one minute.
+static uint8_t prv_check_period_mins(void) {
+  const BatteryChargeState battery = battery_get_charge_state();
+
+  return (battery.is_plugged || battery.is_charging ||
+          battery.charge_percent <= VIBBLE_POWER_CHECK_LOW_BATTERY_PERCENT)
+             ? VIBBLE_POWER_CHECK_FAST_PERIOD_MINS
+             : VIBBLE_POWER_CHECK_PERIOD_MINS;
+}
+#endif
 
 // Compute and return the device's delta position to help determine movement as idle.
 static uint32_t prv_compute_delta_pos(AccelData *cur_pos, AccelData *last_pos) {
@@ -124,7 +141,14 @@ static void prv_watch_is_motionless(void) {
   // Check if we should enable stationary mode and disabled unneeded features
   if (s_stationary_count_down > 0) {
     PBL_LOG_DBG("Countdown to stationary: %d", s_stationary_count_down);
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+    // The countdown is in minutes, so a slower check takes off its whole period.
+    s_stationary_count_down = (s_stationary_count_down > s_check_period_mins)
+                                  ? (uint8_t)(s_stationary_count_down - s_check_period_mins)
+                                  : 0U;
+#else
     s_stationary_count_down--;
+#endif
   } else {
     prv_handle_action(StationaryActionGoToSleep);
   }
@@ -148,6 +172,14 @@ static void prv_stationary_check_launcher_task_cb(void *unused_data) {
 //! Called every minute to determine whether any motion has occurred since the last time
 //! the call was made. The current position is updated at this time
 static void prv_stationary_check_timer_cb(struct pbl_work *work) {
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS) && !DEBUG_STATIONARY
+  // Follow the battery state: drop to one-minute checks when it is low.
+  const uint8_t period = prv_check_period_mins();
+  if (period != s_check_period_mins) {
+    s_check_period_mins = period;
+    pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 60, period);
+  }
+#endif
   //! All stationary events need to be handled by Main
   main_work_call(prv_stationary_check_launcher_task_cb, nullptr);
 }
@@ -240,7 +272,14 @@ static void prv_exit_disabled_state(void) {
   pbl_wire_subscribe(&s_button_subscriber);
 
 #if DEBUG_STATIONARY
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  s_check_period_mins = 1U;
+#endif
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 1, 1);
+#elif defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  s_check_period_mins = prv_check_period_mins();
+  pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 60,
+                           s_check_period_mins);
 #else
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 60, 1);
 #endif

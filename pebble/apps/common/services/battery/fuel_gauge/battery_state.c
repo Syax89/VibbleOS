@@ -44,6 +44,11 @@ PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 static PreciseBatteryChargeState s_last_battery_charge_state;
 static void prv_update_callback(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_periodic_timer, prv_update_callback);
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+static struct pbl_wallclock_work s_sample_timer;
+static uint32_t s_sample_period_mins;
+static void prv_update_sample_timer(void);
+#endif
 
 static volatile bool s_update_pending = false;
 static volatile bool s_pending_force_update = false;
@@ -455,6 +460,9 @@ static void prv_update_state(void *force_update) {
     s_save_counter = 0;
     prv_save_state();
 #endif
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+    prv_update_sample_timer();
+#endif
     return;
   }
 
@@ -569,6 +577,10 @@ static void prv_update_state(void *force_update) {
     s_charger_enabled = true;
     (void)pbl_charger_enable(CHARGER, true);
   }
+
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  prv_update_sample_timer();
+#endif
 }
 
 static void prv_enqueue_update(bool force) {
@@ -591,6 +603,23 @@ static void prv_update_callback(struct pbl_work *work) {
 static void prv_sample_cb(struct pbl_work *work) {
   prv_enqueue_update(false);
 }
+
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+//! Sample every five minutes unless charging or on low battery, when one minute is kept.
+static void prv_update_sample_timer(void) {
+  const PreciseBatteryChargeState *state = &s_last_battery_charge_state;
+  const uint32_t period = (state->is_plugged || state->is_charging ||
+                           state->pct <= VIBBLE_POWER_CHECK_LOW_BATTERY_PERCENT)
+                              ? VIBBLE_POWER_CHECK_FAST_PERIOD_MINS
+                              : VIBBLE_POWER_CHECK_PERIOD_MINS;
+
+  if (period == s_sample_period_mins && pbl_wallclock_work_is_running(&s_sample_timer)) {
+    return;
+  }
+  s_sample_period_mins = period;
+  pbl_wallclock_work_start(&pbl_sys_workq_high, &s_sample_timer, 60, period);
+}
+#endif
 
 static void prv_schedule_update(uint32_t delay) {
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_periodic_timer, PBL_MSEC(delay));
@@ -656,9 +685,15 @@ void battery_state_init(void) {
 
   battery_state_force_update();
 
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  pbl_wallclock_work_init(&s_sample_timer, prv_sample_cb);
+  s_sample_period_mins = 0U;
+  prv_update_sample_timer();
+#else
   static struct pbl_wallclock_work sample_timer;
   pbl_wallclock_work_init(&sample_timer, prv_sample_cb);
   pbl_wallclock_work_start(&pbl_sys_workq_high, &sample_timer, 60, BATTERY_SAMPLE_RATE_MIN);
+#endif
 }
 
 void battery_state_handle_connection_event(bool is_connected) {

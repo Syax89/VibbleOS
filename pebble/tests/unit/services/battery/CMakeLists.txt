@@ -24,6 +24,23 @@ pebble_unit_test(test_battery_state_fuel_gauge
   FUZZ
 )
 
+pebble_unit_test(test_battery_state_power_experiments
+  SOURCES
+    pebble/apps/common/services/battery/fuel_gauge/battery_state.c
+    lib/fuel_gauge/fuel_gauge.c
+    lib/fuel_gauge/thevenin.c
+    tests/unit/support/fakes/fake_rtc.c
+  DEFINES
+    CONFIG_FUEL_GAUGE_THEVENIN
+    CONFIG_FUEL_GAUGE_THEVENIN_RC_MILLIOHM=0
+    CONFIG_FUEL_GAUGE_THEVENIN_RC_TAU_MS=0
+    CONFIG_FUEL_GAUGE_THEVENIN_R_TEMP_COEFF_PPM=30000
+    CONFIG_FUEL_GAUGE_THEVENIN_VOLTAGE_NOISE_UV=15000
+    CONFIG_FUEL_GAUGE_THEVENIN_CURRENT_NOISE_UA=5000
+    CONFIG_SERVICE_BATTERY_LOG_LEVEL=0
+    CONFIG_VIBBLE_POWER_EXPERIMENTS=1
+)
+
 # The library is not free software: the test fakes it, with a header of the interface the service
 # uses.
 pebble_unit_test(test_battery_state_nrf_fuel_gauge

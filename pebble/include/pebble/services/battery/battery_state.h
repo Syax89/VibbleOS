@@ -8,6 +8,15 @@
 
 #include <pebble/core/pebble_tasks.h>
 
+#ifdef CONFIG_VIBBLE_POWER_EXPERIMENTS
+/** @brief Slow cadence of periodic battery and stationary checks, in minutes. */
+#define VIBBLE_POWER_CHECK_PERIOD_MINS 5U
+/** @brief Fast cadence kept while charging or on low battery, in minutes. */
+#define VIBBLE_POWER_CHECK_FAST_PERIOD_MINS 1U
+/** @brief Battery percentage at or below which the fast cadence is kept. */
+#define VIBBLE_POWER_CHECK_LOW_BATTERY_PERCENT 20U
+#endif
+
 struct pbl_delayed_work;
 
 /**
