@@ -15,6 +15,7 @@ config SPEAKER
 
 menuconfig AUDIO
     bool "Audio"
+    select KERNEL_SYS_WORKQ
     help
       Audio stream class (pbl/drivers/audio.h) and its drivers.
 
