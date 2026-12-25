@@ -970,6 +970,17 @@ PBL_TEST(event_loop, touch_hold_launches_action) {
   pbl_test_assert_eq(simple_dialog_create_fake.call_count, 0);
 }
 
+PBL_TEST(event_loop, touch_hold_ignores_a_modal_that_lets_input_through) {
+  prv_enable_touch_hold();
+  // The timeline peek is always on the modal stack.
+  modal_manager_get_enabled_fake.return_val = true;
+  modal_manager_get_properties_fake.return_val = ModalProperty_Exists | ModalProperty_Unfocused;
+
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
+}
+
 PBL_TEST(event_loop, touch_hold_cancels_on_move_liftoff_or_button) {
   prv_enable_touch_hold();
 

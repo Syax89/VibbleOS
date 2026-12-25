@@ -3450,7 +3450,7 @@ msgstr "Azioni rapide"
 
 #. VibbleOS
 msgid "Hold on the watchface"
-msgstr "Tieni premuto il quadrante"
+msgstr "Premuto sul quadrante"
 
 #. VibbleOS
 msgid "Menu app"
