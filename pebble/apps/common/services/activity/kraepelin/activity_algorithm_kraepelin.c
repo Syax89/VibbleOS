@@ -1009,9 +1009,8 @@ static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_o
   }
   const time_t hr_proof_utc = activity_metrics_prv_get_hr_worn_proof();
   const bool definitely_worn =
-      !not_worn && (hr_proof_utc != 0) &&
-      (hr_proof_utc > s_alg_state->worn_proof_after_utc) && (utc_sec >= hr_proof_utc) &&
-      ((utc_sec - hr_proof_utc) <= ACTIVITY_HR_WORN_PROOF_STALE_SEC);
+      !not_worn && (hr_proof_utc != 0) && (hr_proof_utc > s_alg_state->worn_proof_after_utc) &&
+      (utc_sec >= hr_proof_utc) && ((utc_sec - hr_proof_utc) <= ACTIVITY_HR_WORN_PROOF_STALE_SEC);
 
   PBL_LOG_DBG("minute handler: steps: %" PRIu8 ", orientation: 0x%" PRIx8 ", vmc: %" PRIu16
               ", "
