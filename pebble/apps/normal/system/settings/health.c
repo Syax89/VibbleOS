@@ -221,8 +221,9 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     }
     case SettingsHealthHRActivityTracking: {
       title = pbl_i18n_noop("HR During Activity");
-      subtitle = activity_prefs_hrm_activity_tracking_is_enabled() ? pbl_i18n_noop("On")
-                                                                   : pbl_i18n_noop("Off");
+      subtitle = activity_prefs_hrm_activity_tracking_is_enabled()
+                     ? pbl_i18n_noop("On")
+                     : pbl_i18n_noop("Off · heart rate hidden");
       break;
     }
     case SettingsHealthSpO2Enabled: {

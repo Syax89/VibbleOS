@@ -12,6 +12,7 @@
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/core/low_power.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/shell/normal/battery_ui.h>
 #include <pebble/ui/modals/modal_manager.h>
@@ -33,6 +34,8 @@ static uint8_t s_modal_percent;
 static bool s_modal_charging;
 static bool s_low_power;
 static bool s_critical;
+static bool s_limit_active;
+static int s_charge_paused_calls;
 
 void prv_set_state(PowerState state) {
   s_state = state;
@@ -44,6 +47,10 @@ bool battery_monitor_critical_lockout(void) {
 
 bool low_power_is_active(void) {
   return s_state == PowerLow;
+}
+
+bool battery_charge_limit_is_active(void) {
+  return s_limit_active;
 }
 
 FAKE_VALUE_FUNC(bool, do_not_disturb_is_active);
@@ -78,6 +85,10 @@ void battery_ui_update_charge_level(uint8_t percent) {
 void battery_ui_display_fully_charged(void) {
   s_modal_onscreen = true;
   s_modal_charging = false;
+}
+
+void battery_ui_display_charge_paused(void) {
+  s_charge_paused_calls++;
 }
 
 void battery_ui_display_warning(uint32_t percent, BatteryUIWarningLevel warning_level) {
@@ -131,6 +142,8 @@ PBL_TEST_SETUP(battery_ui_fsm) {
   s_low_power = false;
   s_critical = false;
   s_is_charging = false;
+  s_limit_active = false;
+  s_charge_paused_calls = 0;
 
   battery_ui_reset_fsm_for_tests();
 }
@@ -206,6 +219,39 @@ PBL_TEST(battery_ui_fsm, transitions) {
   prv_set_state(PowerGood);
   prv_change_state(charging);
   pbl_test_assert(!s_critical && s_modal_onscreen);
+}
+
+PBL_TEST(battery_ui_fsm, charge_paused_notice_once) {
+  // Charging normally: no paused notice
+  prv_change_state(prv_make_state(50, true, true));
+  pbl_test_assert_eq(s_charge_paused_calls, 0);
+
+  // Reaches the limit while plugged: the charging dialog closes and the notice appears even
+  // though the battery state still reports charging from before the limit took over
+  s_limit_active = true;
+  prv_change_state(prv_make_state(80, true, true));
+  pbl_test_assert_eq(s_charge_paused_calls, 1);
+  pbl_test_assert(!s_modal_onscreen);
+
+  // A later battery event while still paused does not repeat the notice
+  prv_change_state(prv_make_state(80, false, true));
+  pbl_test_assert_eq(s_charge_paused_calls, 1);
+  pbl_test_assert(!s_modal_onscreen);
+
+  // Unplugging resets it; plugging in again at the limit shows it again
+  s_limit_active = false;
+  prv_change_state(prv_make_state(80, false, false));
+  s_limit_active = true;
+  prv_change_state(prv_make_state(80, false, true));
+  pbl_test_assert_eq(s_charge_paused_calls, 2);
+}
+
+PBL_TEST(battery_ui_fsm, charge_paused_notice_already_at_limit) {
+  // Plugged in already at or above the limit: the notice appears on the first event
+  s_limit_active = true;
+  prv_change_state(prv_make_state(85, false, true));
+  pbl_test_assert_eq(s_charge_paused_calls, 1);
+  pbl_test_assert(!s_modal_onscreen);
 }
 
 PBL_TEST(battery_ui_fsm, warning) {

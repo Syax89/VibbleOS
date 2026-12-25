@@ -31,7 +31,8 @@
 // 0: Invalid (app was never opened)
 // 1: Initial version
 // 2: Pausing takes a double press
-#define CURRENT_WORKOUT_APP_VERSION 2
+// 3: Heart rate hidden notice when HR During Activity is off
+#define CURRENT_WORKOUT_APP_VERSION 3
 
 typedef struct WorkoutAppData {
   WorkoutSummaryWindow *summary_window;
@@ -223,6 +224,16 @@ static void prv_init(void) {
         "your wrist bone for best results.");
     health_tracking_ui_show_message(RESOURCE_ID_WORKOUT_APP_HR_PULSE_TINY, msg, true);
   }
+
+#ifdef CONFIG_SERVICE_HRM
+  if (activity_is_hrm_present() && !activity_prefs_hrm_activity_tracking_is_enabled() &&
+      opened_version < 3) {
+    /// Workout app notice when HR During Activity is off
+    static const char *msg =
+        pbl_i18n_noop("Heart rate is hidden. Turn on HR During Activity in Settings > Health.");
+    health_tracking_ui_show_message(RESOURCE_ID_HEART_TINY, msg, true);
+  }
+#endif
 
   activity_prefs_set_workout_app_opened_version(CURRENT_WORKOUT_APP_VERSION);
 

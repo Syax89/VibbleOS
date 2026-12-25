@@ -42,8 +42,8 @@ static void prv_handle_quick_launch_confirm(ClickRecognizerRef recognizer, void 
 
 static void prv_push_first_use_dialog(void) {
   const void *i18n_owner = prv_push_first_use_dialog; // Use this function as the i18n owner
-  /// Title for the Quick Launch first use dialog.
-  const char *header = pbl_i18n_get("Quick Launch", i18n_owner);
+  /// Title for the Quick Actions first use dialog.
+  const char *header = pbl_i18n_get("Quick Actions", i18n_owner);
   /// Help text for the Quick Launch first use dialog.
   const char *text = pbl_i18n_get(
       "Open favorite apps quickly with a long button press from your "

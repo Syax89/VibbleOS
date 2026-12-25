@@ -174,7 +174,7 @@ static void prv_dma_done(void *arg, int status) {
   const struct pbl_audio_dai *dai = arg;
 
   if (status != 0) {
-    pbl_audio_report_xrun(pbl_audio_dai_card(dai), PBL_AUDIO_CAPTURE);
+    pbl_audio_report_error(pbl_audio_dai_card(dai), PBL_AUDIO_CAPTURE);
     return;
   }
 

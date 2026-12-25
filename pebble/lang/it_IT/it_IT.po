@@ -3015,8 +3015,8 @@ msgid "2 Seconds"
 msgstr "2 secondi"
 
 #. VibbleOS
-msgid "Add Lock Buttons to Quick Launch"
-msgstr "Aggiungi Blocca tasti ad Avvio rapido"
+msgid "Add Lock Buttons to Quick Actions"
+msgstr "Aggiungi Blocca tasti alle Azioni rapide"
 
 #. VibbleOS
 msgid "Set up Auto-Lock in Settings"
@@ -3328,11 +3328,13 @@ msgstr "Sblocca: tieni Centro+Giù"
 
 #. VibbleOS
 msgid ""
-"Sunset times come from phone\n"
-"Open the Pebble app to update"
+"Uses phone sunset times.\n"
+"Default: 6:00–18:00.\n"
+"Update via Pebble app."
 msgstr ""
-"Alba e tramonto dal telefono\n"
-"Apri l'app Pebble per aggiornare"
+"Usa gli orari dal telefono.\n"
+"Di serie: 6:00–18:00.\n"
+"Aggiorna dall'app Pebble."
 
 #. VibbleOS
 msgid "Gentle Wake: On"
@@ -3533,5 +3535,25 @@ msgid "Turn on Health Tracking to use these items"
 msgstr "Attiva Monitora salute per usare queste voci"
 
 #. VibbleOS
-msgid "Saves power when the watch is still. Move it to wake."
-msgstr "Risparmia batteria quando l'orologio è fermo. Muovilo per riattivarlo."
+msgid "Stops HR and SpO2, except sleep heart-rate checks. Move to resume."
+msgstr "Ferma battito e SpO2, tranne il controllo del sonno. Muovilo per riattivarli."
+
+#. VibbleOS
+msgid "On · stops HR and SpO2"
+msgstr "On · ferma battito e SpO2"
+
+#. VibbleOS
+msgid "Off · heart rate hidden"
+msgstr "Off · battito non visibile"
+
+#. VibbleOS
+msgid "Charging paused: %u%% limit"
+msgstr "Carica in pausa: limite %u%%"
+
+#. VibbleOS
+msgid "Heart rate is hidden. Turn on HR During Activity in Settings > Health."
+msgstr "Battito non visibile. Attiva FC in allenamento in Impostazioni > Salute."
+
+#. VibbleOS
+msgid "No compatible watchface"
+msgstr "Nessun quadrante adatto"

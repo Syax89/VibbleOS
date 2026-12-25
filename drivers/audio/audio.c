@@ -9,6 +9,7 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
@@ -61,6 +62,8 @@ static struct pbl_audio_stream_state *prv_state(const struct pbl_audio *audio,
                                                 enum pbl_audio_dir dir) {
   return &audio->state->streams[dir];
 }
+
+static void prv_error_work(struct pbl_work *work);
 
 // Directions other than dir streaming, as PBL_BIT() of each
 static uint8_t prv_others_running(const struct pbl_audio *audio, enum pbl_audio_dir dir) {
@@ -120,6 +123,11 @@ int pbl_audio_dev_init(const struct pbl_device *dev) {
 
   *state = (struct pbl_audio_state){0};
   pbl_mutex_init(&state->lock);
+  for (uint8_t dir = 0U; dir < PBL_AUDIO_DIRS; dir++) {
+    state->errors[dir].audio = audio;
+    state->errors[dir].dir = (enum pbl_audio_dir)dir;
+    pbl_work_init(&state->errors[dir].work, prv_error_work);
+  }
 
   if (audio->dai->state->card != nullptr && audio->dai->state->card != audio) {
     return -EBUSY;
@@ -329,6 +337,10 @@ static int prv_start_locked(const struct pbl_audio *audio, enum pbl_audio_dir di
   state->frame = 0U;
   state->xrun = false;
   state->ts_us = prv_now_us();
+  state->generation++;
+  if (state->generation == 0U) {
+    state->generation = 1U;
+  }
   state->running = true;
   pbl_irq_unlock();
 
@@ -422,6 +434,18 @@ int pbl_audio_stop(const struct pbl_audio *audio, enum pbl_audio_dir dir) {
   return ret;
 }
 
+static void prv_error_work(struct pbl_work *work) {
+  struct pbl_audio_error *error = PBL_CONTAINER_OF(work, struct pbl_audio_error, work);
+  const struct pbl_audio *audio = error->audio;
+  struct pbl_audio_stream_state *state = prv_state(audio, error->dir);
+
+  prv_lock(audio);
+  if (state->running && state->generation == error->generation) {
+    (void)prv_stop_locked(audio, error->dir);
+  }
+  prv_unlock(audio);
+}
+
 void *pbl_audio_period(const struct pbl_audio *audio, enum pbl_audio_dir dir, uint8_t idx) {
   const struct pbl_audio_stream_state *state = prv_state(audio, dir);
 
@@ -473,6 +497,18 @@ void pbl_audio_report_xrun(const struct pbl_audio *audio, enum pbl_audio_dir dir
   pbl_irq_lock();
   prv_state(audio, dir)->xrun = true;
   pbl_irq_unlock();
+}
+
+void pbl_audio_report_error(const struct pbl_audio *audio, enum pbl_audio_dir dir) {
+  if (dir >= PBL_AUDIO_DIRS) {
+    return;
+  }
+  struct pbl_audio_error *error = &audio->state->errors[dir];
+
+  pbl_irq_lock();
+  error->generation = prv_state(audio, dir)->generation;
+  pbl_irq_unlock();
+  (void)pbl_work_submit(&pbl_sys_workq, &error->work);
 }
 
 int pbl_audio_period_ready(const struct pbl_audio *audio, enum pbl_audio_dir dir, void *period) {

@@ -22,3 +22,16 @@ pbl_unit_test(test_nrf5_i2s
     CONFIG_DRIVER_AUDIO_LOG_LEVEL=0
     CONFIG_AUDIO_NRF5_I2S_BLOCK_FRAMES=8
 )
+
+pbl_unit_test(test_sf32lb52_pdm
+  SOURCES
+    drivers/base/device.c
+    drivers/audio/audio.c
+    drivers/audio/sf32lb52_pdm.c
+  INCLUDES
+    soc/sifli/include
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_AUDIO_LOG_LEVEL=0
+    CONFIG_CPU_IDLE=1
+)

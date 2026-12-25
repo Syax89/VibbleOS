@@ -24,6 +24,9 @@ void battery_ui_update_charge_level(uint8_t percent);
 //! Show the 'battery charged' modal dialog
 void battery_ui_display_fully_charged(void);
 
+//! Show the charge limit paused charging notice
+void battery_ui_display_charge_paused(void);
+
 //! Show the 'battery critical' modal dialog
 void battery_ui_display_warning(uint32_t percent, BatteryUIWarningLevel warning_level);
 

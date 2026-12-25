@@ -56,6 +56,16 @@ void pbl_irq_enable(pbl_irq_t irq) {
 void pbl_irq_clear_pending(pbl_irq_t irq) {
 }
 
+struct pbl_workq pbl_sys_workq;
+
+void pbl_work_init(struct pbl_work *work, pbl_work_fn_t fn) {
+  *work = (struct pbl_work){.fn = fn};
+}
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  return true;
+}
+
 void pbl_mutex_init(struct pbl_mutex *mutex) {
 }
 

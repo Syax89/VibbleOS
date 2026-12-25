@@ -36,6 +36,19 @@ static struct pbl_audio_pos s_pos[8];
 static uint8_t s_dirs[8];
 static int s_calls;
 static bool s_refill;
+static struct pbl_work *s_error_work;
+
+struct pbl_workq pbl_sys_workq;
+
+void pbl_work_init(struct pbl_work *work, pbl_work_fn_t fn) {
+  *work = (struct pbl_work){.fn = fn};
+}
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  pbl_test_assert_ptr_eq(q, &pbl_sys_workq);
+  s_error_work = work;
+  return true;
+}
 
 void pbl_irq_lock(void) {
   s_lock_depth++;
@@ -312,6 +325,7 @@ PBL_TEST_SETUP(audio) {
   memset(s_codec_gains, 0, sizeof(s_codec_gains));
   s_calls = 0;
   s_refill = true;
+  s_error_work = nullptr;
   memset(s_periods, 0, sizeof(s_periods));
   memset(s_pos, 0, sizeof(s_pos));
 
@@ -407,6 +421,39 @@ PBL_TEST(audio, start_failure) {
 
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
   pbl_test_assert_eq(s_calls, 0);
+}
+
+PBL_TEST(audio, error_stops_stream_and_releases_hardware) {
+  struct pbl_audio_stream stream = prv_stream();
+
+  pbl_test_assert_eq(pbl_audio_start(&s_mic, PBL_AUDIO_CAPTURE, &stream), 0);
+  pbl_test_assert(pbl_audio_is_running(&s_mic, PBL_AUDIO_CAPTURE));
+
+  pbl_audio_report_error(&s_mic, PBL_AUDIO_CAPTURE);
+  pbl_test_assert(s_error_work != nullptr);
+  struct pbl_work *work = s_error_work;
+  s_error_work = nullptr;
+  work->fn(work);
+
+  pbl_test_assert(!pbl_audio_is_running(&s_mic, PBL_AUDIO_CAPTURE));
+  pbl_test_assert_eq(s_lock_depth, 0);
+  pbl_test_assert_str_eq(s_log, "PSsp");
+}
+
+PBL_TEST(audio, stale_error_does_not_stop_new_stream) {
+  struct pbl_audio_stream stream = prv_stream();
+
+  pbl_test_assert_eq(pbl_audio_start(&s_mic, PBL_AUDIO_CAPTURE, &stream), 0);
+  pbl_audio_report_error(&s_mic, PBL_AUDIO_CAPTURE);
+  pbl_test_assert(s_error_work != nullptr);
+  struct pbl_work *stale = s_error_work;
+  s_error_work = nullptr;
+
+  pbl_test_assert_eq(pbl_audio_stop(&s_mic, PBL_AUDIO_CAPTURE), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_mic, PBL_AUDIO_CAPTURE, &stream), 0);
+  stale->fn(stale);
+
+  pbl_test_assert(pbl_audio_is_running(&s_mic, PBL_AUDIO_CAPTURE));
 }
 
 PBL_TEST(audio, gain) {

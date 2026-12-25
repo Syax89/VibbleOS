@@ -10,6 +10,7 @@
 #include <pbl/device.h>
 #include <pbl/drivers/audio.h>
 #include <pbl/kernel/mutex.h>
+#include <pbl/kernel/work.h>
 #include <pbl/util/bits.h>
 
 /**
@@ -216,11 +217,20 @@ struct pbl_audio_stream_state {
   uint32_t owned;
   uint64_t frame;
   uint64_t ts_us;
+  uint32_t generation;
+};
+
+struct pbl_audio_error {
+  struct pbl_work work;
+  const struct pbl_audio *audio;
+  enum pbl_audio_dir dir;
+  uint32_t generation;
 };
 
 struct pbl_audio_state {
   struct pbl_mutex lock;
   struct pbl_audio_stream_state streams[PBL_AUDIO_DIRS];
+  struct pbl_audio_error errors[PBL_AUDIO_DIRS];
 };
 /** @endcond */
 
@@ -340,6 +350,17 @@ void pbl_audio_period_elapsed(const struct pbl_audio *audio, enum pbl_audio_dir 
  * @param dir Direction, one of @ref pbl_audio_dir.
  */
 void pbl_audio_report_xrun(const struct pbl_audio *audio, enum pbl_audio_dir dir);
+
+/**
+ * @brief Report a fatal hardware error that stopped the stream.
+ *
+ * The stream is stopped after the interrupt returns, releasing its hardware and resources, unless
+ * another stream started in the meantime. Called by drivers from any context.
+ *
+ * @param audio Device.
+ * @param dir Direction, one of @ref pbl_audio_dir.
+ */
+void pbl_audio_report_error(const struct pbl_audio *audio, enum pbl_audio_dir dir);
 
 /**
  * @brief Get a period of a running stream, for drivers.

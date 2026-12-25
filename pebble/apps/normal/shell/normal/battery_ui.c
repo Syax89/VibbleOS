@@ -12,9 +12,11 @@
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/graphics/draw/gdraw_command_list.h>
 #include <pebble/graphics/draw/gpath.h>
+#include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/normal/battery_ui.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/ui/dialogs/private.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/kino/reel_custom.h>
@@ -26,6 +28,8 @@
 typedef void (*DialogUpdateFn)(Dialog *, void *);
 
 static Dialog *s_dialog = nullptr;
+
+#define CHARGE_PAUSED_NOTICE_TIMEOUT_MS 3000
 
 // Charging icon: a static cup with the level bar, the drips and the steam wisp drawn on top. The
 // bar rises in up to nine even stages, stopping at the charge level (the last stage ends with the
@@ -470,6 +474,23 @@ void battery_ui_display_fully_charged(void) {
   // on the screen at the moment.
   WindowStack *stack = modal_manager_get_window_stack(ModalPriorityGeneric);
   prv_display_modal(stack, prv_update_ui_fully_charged, nullptr);
+}
+
+void battery_ui_display_charge_paused(void) {
+  SimpleDialog *simple_dialog = simple_dialog_create(WINDOW_NAME("Charge Paused"));
+  if (!simple_dialog) {
+    return;
+  }
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  char text[48];
+  snprintf(text, sizeof(text), pbl_i18n_get("Charging paused: %u%% limit", dialog),
+           (unsigned int)shell_prefs_get_charge_limit_pct());
+  dialog_set_text(dialog, text);
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
+  dialog_set_timeout(dialog, CHARGE_PAUSED_NOTICE_TIMEOUT_MS);
+  pbl_i18n_free_all(dialog);
+  simple_dialog_set_fit_text(simple_dialog);
+  simple_dialog_push(simple_dialog, modal_manager_get_window_stack(ModalPriorityGeneric));
 }
 
 void battery_ui_display_warning(uint32_t percent, BatteryUIWarningLevel warning_level) {

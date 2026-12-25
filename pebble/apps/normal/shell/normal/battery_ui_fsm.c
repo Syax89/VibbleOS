@@ -10,6 +10,7 @@
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/core/low_power.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/battery/battery_charge_limit.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibe_pattern.h>
@@ -85,6 +86,7 @@ static const BatteryUIState ui_states[] = {
 
 static BatteryUIStateID s_state = BatteryGood;
 static BatteryUIWarningLevel s_warning_points_index = -1;
+static bool s_limit_paused;
 
 /* Default warnings are at 18 and 12 hours remaining. */
 static const uint8_t s_warning_points[] = {18, 12};
@@ -223,8 +225,9 @@ static bool prv_is_valid_transition(BatteryUIStateID next_state) {
 static BatteryUIStateID prv_get_state(PreciseBatteryChargeState *state) {
   // Don't use the PreciseBatteryChargeState definition of is_charging, as it maps to the
   // result of @see battery_charge_controller_thinks_we_are_charging instead of the actual
-  // user-facing definition of charging.
-  bool is_charging = battery_get_charge_state().is_charging;
+  // user-facing definition of charging. While the charge limit is holding the charger off, the
+  // watch is plugged in but not charging: no charging dialog.
+  bool is_charging = battery_get_charge_state().is_charging && !battery_charge_limit_is_active();
 
   if (is_charging) {
     return BatteryCharging;
@@ -243,14 +246,22 @@ static BatteryUIStateID prv_get_state(PreciseBatteryChargeState *state) {
 
 void battery_ui_handle_state_change_event(PreciseBatteryChargeState charge_state) {
   BatteryUIStateID next_state = prv_get_state(&charge_state);
+  const bool limit_paused = charge_state.is_plugged && battery_charge_limit_is_active();
+
   if (prv_is_valid_transition(next_state)) {
     prv_transition(next_state, &charge_state);
   } else if (next_state == BatteryCharging && s_state == BatteryCharging) {
     battery_ui_update_charge_level(charge_state.pct);
   }
+
+  if (limit_paused && !s_limit_paused) {
+    battery_ui_display_charge_paused();
+  }
+  s_limit_paused = limit_paused;
 }
 
 void battery_ui_reset_fsm_for_tests(void) {
   s_state = BatteryGood;
   s_warning_points_index = -1;
+  s_limit_paused = false;
 }

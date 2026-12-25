@@ -24,7 +24,7 @@
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
-#define STAND_BY_NOTICE_TIMEOUT_MS 3000
+#define STAND_BY_NOTICE_TIMEOUT_MS 4000
 
 typedef struct SettingsBatteryData {
   SettingsCallbacks callbacks;
@@ -75,8 +75,9 @@ static void prv_stand_by_notice_show(void) {
     return;
   }
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
-  dialog_set_text(dialog,
-                  pbl_i18n_get("Saves power when the watch is still. Move it to wake.", dialog));
+  dialog_set_text(
+      dialog,
+      pbl_i18n_get("Stops HR and SpO2, except sleep heart-rate checks. Move to resume.", dialog));
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
   dialog_set_timeout(dialog, STAND_BY_NOTICE_TIMEOUT_MS);
   pbl_i18n_free_all(dialog);
@@ -117,7 +118,8 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 #endif
     case SettingsBatteryItemStandBy:
       title = pbl_i18n_noop("Stand-By Mode");
-      subtitle = stationary_get_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+      subtitle =
+          stationary_get_enabled() ? pbl_i18n_noop("On · stops HR and SpO2") : pbl_i18n_noop("Off");
       break;
     default:
       pbl_panic();

@@ -40,7 +40,8 @@ static void prv_show_sunset_notice(void) {
     return;
   }
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
-  dialog_set_text(dialog, pbl_i18n_get("Sunset times come from phone\nOpen the Pebble app to update",
+  dialog_set_text(dialog, pbl_i18n_get("Uses phone sunset times.\nDefault: 6:00–18:00.\n"
+                                       "Update via Pebble app.",
                                        dialog));
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
   dialog_set_timeout(dialog, SUNSET_NOTICE_TIMEOUT_MS);
