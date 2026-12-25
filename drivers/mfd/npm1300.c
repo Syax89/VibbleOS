@@ -15,8 +15,6 @@
 #define NPM1300_VBUSINSTATUS         0x0207U
 #define NPM1300_VBUSINSTATUS_PRESENT PBL_BIT(0)
 #define NPM1300_TASKENTERSHIPMODE    0x0B02U
-// BUCK2 enable clear: BUCK2 is not used by any board rail
-#define NPM1300_BUCK2_ENACLR         0x0403U
 
 // tPWRDN
 #define SHIP_MODE_ENTRY_US 100000U
@@ -58,13 +56,6 @@ int pbl_mfd_npm1300_init(const struct pbl_device *dev) {
   const struct pbl_mfd_npm1300 *pmic = PBL_CONTAINER_OF(dev, const struct pbl_mfd_npm1300, dev);
 
   pbl_mutex_init(&pmic->state->lock);
-
-#ifdef CONFIG_VIBBLE_POWER_EXPERIMENTS
-  // The devicetree describes no consumer of BUCK2. If the PMIC OTP leaves it on, turn it off rather
-  // than feeding an unknown load. Experimental: the rail could be wired to something not described
-  // on this board, so this is off by default.
-  (void)pbl_mfd_npm1300_write(pmic, NPM1300_BUCK2_ENACLR, 1U);
-#endif
 
   return (pbl_device_init_children(dev) == 0) ? 0 : -EIO;
 }
