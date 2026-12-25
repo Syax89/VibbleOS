@@ -124,6 +124,9 @@ PBL_T_STATIC void prv_read_event_from_buffer_and_consume(CircularBuffer *buffer,
 
 static void prv_remove_and_free_subscription(HRMSubscriberState *state) {
   list_remove((ListNode *)state, &s_manager_state.subscribers, nullptr);
+  if (s_manager_state.wear_check_session == state->session_ref) {
+    s_manager_state.wear_check_session = HRM_INVALID_SESSION_REF;
+  }
   pbl_free(state);
 }
 
@@ -217,7 +220,9 @@ PBL_T_STATIC bool prv_can_turn_sensor_on(void) {
 
   // Keep this in sync with prv_prefs_allowed_features(): a pref that can allow a feature there has
   // to be able to turn the sensor on here, or that feature's reader silently never runs.
-  return s_manager_state.enabled_run_level && s_manager_state.enabled_charging_state &&
+  const bool run_level_allows = s_manager_state.enabled_run_level ||
+                                (s_manager_state.wear_check_session != HRM_INVALID_SESSION_REF);
+  return run_level_allows && s_manager_state.enabled_charging_state &&
          (activity_prefs_heart_rate_is_enabled() || activity_prefs_spo2_is_enabled());
 }
 
@@ -395,6 +400,11 @@ static void prv_update_hrm_enable_system_cb(void *unused) {
       for (; state != nullptr; state = (HRMSubscriberState *)state->list_node.next) {
         if (state->expire_utc && (utc_now >= state->expire_utc)) {
           // Ignore expired subscriptions; they are freed from the data path
+          continue;
+        }
+        if (!s_manager_state.enabled_run_level &&
+            state->session_ref != s_manager_state.wear_check_session) {
+          state->is_due = false;
           continue;
         }
         if (state->expire_utc) {
@@ -1118,9 +1128,24 @@ PBL_SYSCALL(bool, sys_hrm_manager_is_hrm_present) {
   return true;
 }
 
+void hrm_manager_set_wear_check(HRMSessionRef session, bool active) {
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  if (active) {
+    s_manager_state.wear_check_session = session;
+  } else if (s_manager_state.wear_check_session == session) {
+    s_manager_state.wear_check_session = HRM_INVALID_SESSION_REF;
+  }
+  pbl_mutex_unlock(&s_manager_state.lock);
+
+  pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+}
+
 void hrm_manager_enable(bool on) {
   pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
   s_manager_state.enabled_run_level = on;
+  if (!on) {
+    s_manager_state.wear_check_session = HRM_INVALID_SESSION_REF;
+  }
   pbl_mutex_unlock(&s_manager_state.lock);
 
   if (on) {

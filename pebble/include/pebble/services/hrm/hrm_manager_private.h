@@ -176,6 +176,8 @@ struct HRMManagerState {
 
   /** The run level allows the sensor. */
   bool enabled_run_level;
+  /** Session allowed to sample while the run level does not, see hrm_manager_set_wear_check(). */
+  HRMSessionRef wear_check_session;
   /** The watch is not charging. */
   bool enabled_charging_state;
 

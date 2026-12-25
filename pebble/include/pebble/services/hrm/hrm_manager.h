@@ -276,6 +276,17 @@ int hrm_manager_get_subscription_info(HRMSessionRef session, AppInstallId *app_i
                                       HRMFeature *features);
 
 /**
+ * @brief Let one subscription sample even while the run level keeps the sensor off.
+ *
+ * For a short check that the watch is worn during Stand-By. Other subscribers stay paused. The
+ * user's settings and the charger still apply, and a later hrm_manager_enable(false) ends it.
+ *
+ * @param session Session reference.
+ * @param active true to allow it, false to withdraw it.
+ */
+void hrm_manager_set_wear_check(HRMSessionRef session, bool active);
+
+/**
  * @brief Enable or disable the HRM manager for the current run level.
  *
  * Subscribers are kept while disabled but get no updates. Disabling returns once the sensor is

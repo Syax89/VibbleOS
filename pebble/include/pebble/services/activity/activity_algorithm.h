@@ -252,6 +252,16 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples,
 void activity_algorithm_minute_handler(time_t utc_sec, AlgMinuteRecord *record_out);
 
 /**
+ * @brief Whether sleep tracking needs to know, now, if the watch is worn.
+ *
+ * True while a sleep period is forming from stillness that a watch left off the wrist would also
+ * show, and nothing recent settles which of the two it is.
+ *
+ * @return true if a heart-rate reading now would help.
+ */
+bool activity_algorithm_wants_worn_check(void);
+
+/**
  * @brief Get the number of steps counted today.
  *
  * @param[out] steps Steps.

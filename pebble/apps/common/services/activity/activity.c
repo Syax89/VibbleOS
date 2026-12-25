@@ -11,6 +11,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
+#include <pbl/kraepelin/kraepelin.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/base64.h>
 #include <pbl/util/math.h>
@@ -91,6 +92,60 @@ static uint32_t prv_get_hrm_period_sec(void) {
 #endif
 
 // ------------------------------------------------------------------------------------------------
+#ifdef CONFIG_SERVICE_HRM
+// Whether the window opened as a worn check has produced its proof
+static bool prv_worn_check_succeeded(void) {
+  const time_t proof_utc = activity_metrics_prv_get_hr_worn_proof();
+  return (proof_utc != 0) && (proof_utc != s_activity_state.hr.worn_check_proof_before);
+}
+
+static void prv_worn_check_finish(bool succeeded) {
+  s_activity_state.hr.worn_check = false;
+  if (succeeded) {
+    s_activity_state.hr.failed_worn_checks = 0;
+  } else {
+    s_activity_state.hr.failed_worn_checks++;
+  }
+  hrm_manager_set_wear_check(s_activity_state.hr.hrm_session, false);
+}
+#endif // CONFIG_SERVICE_HRM
+
+// ------------------------------------------------------------------------------------------------
+// Open a heart rate window on demand when sleep tracking cannot tell a still sleeper from a watch
+// left off the wrist. Unlike the periodic windows, it also runs during Stand-By.
+// @param[in] now_ts number of seconds the system has been running (from time_get_uptime_seconds())
+static void prv_worn_check_update(uint32_t now_ts) {
+#ifdef CONFIG_SERVICE_HRM
+  ActivityHRSupport *hr = &s_activity_state.hr;
+
+  // After strong movement the watch may have been put on or taken off again
+  if (s_activity_state.last_vmc > PBL_KRAEPELIN_STRONG_MOVEMENT_VMC) {
+    hr->failed_worn_checks = 0;
+  }
+
+  if (hr->currently_sampling || s_activity_state.spo2.currently_sampling ||
+      (activity_prefs_get_hrm_measurement_interval() == HRMonitoringInterval_Disabled) ||
+      (hr->failed_worn_checks >= ACTIVITY_MAX_FAILED_WORN_CHECKS) ||
+      ((hr->last_worn_check_ts != 0) &&
+       (now_ts - hr->last_worn_check_ts < ACTIVITY_WORN_CHECK_SPACING_SEC)) ||
+      !hr->worn_check_wanted) {
+    return;
+  }
+
+  PBL_LOG_DBG("Checking that the watch is worn");
+  hr->worn_check = true;
+  hr->worn_check_proof_before = activity_metrics_prv_get_hr_worn_proof();
+  hr->last_worn_check_ts = now_ts;
+  hr->currently_sampling = true;
+  hr->toggled_sampling_at_ts = now_ts;
+  hrm_manager_set_wear_check(hr->hrm_session, true);
+  bool success = sys_hrm_manager_set_update_interval(
+      hr->hrm_session, ACTIVITY_HRM_SUBSCRIPTION_ON_PERIOD_SEC, 0 /*expire_sec*/);
+  PBL_ASSERTN(success);
+#endif // CONFIG_SERVICE_HRM
+}
+
+// ------------------------------------------------------------------------------------------------
 // If necessary, change the sampling period of our heart rate subscription
 // @param[in] now_ts number of seconds the system has been running (from time_get_uptime_seconds())
 static void prv_heart_rate_subscription_update(uint32_t now_ts) {
@@ -104,6 +159,9 @@ static void prv_heart_rate_subscription_update(uint32_t now_ts) {
       PBL_ASSERTN(success);
       s_activity_state.hr.currently_sampling = false;
       s_activity_state.hr.toggled_sampling_at_ts = now_ts;
+    }
+    if (s_activity_state.hr.worn_check) {
+      prv_worn_check_finish(false /*succeeded*/);
     }
     return;
   }
@@ -128,7 +186,9 @@ static void prv_heart_rate_subscription_update(uint32_t now_ts) {
     // short-circuit.
     const bool early_abort = (now_ts >= last_toggled_ts + ACTIVITY_HR_EARLY_ABORT_SEC) &&
                              (s_activity_state.hr.last_sample_ts < last_toggled_ts);
-    if ((turn_off_at <= now_ts) || samples_req_met || early_abort) {
+    // A worn check needs one good reading, no more
+    const bool worn_check_done = s_activity_state.hr.worn_check && prv_worn_check_succeeded();
+    if ((turn_off_at <= now_ts) || samples_req_met || early_abort || worn_check_done) {
       should_toggle = true;
     }
   } else {
@@ -168,6 +228,9 @@ static void prv_heart_rate_subscription_update(uint32_t now_ts) {
     bool success = sys_hrm_manager_set_update_interval(s_activity_state.hr.hrm_session,
                                                        desired_interval_sec, 0 /*expire_sec*/);
     PBL_ASSERTN(success);
+    if (s_activity_state.hr.worn_check && !should_be_sampling) {
+      prv_worn_check_finish(prv_worn_check_succeeded());
+    }
     // Update history
     s_activity_state.hr.currently_sampling = should_be_sampling;
     s_activity_state.hr.toggled_sampling_at_ts = now_ts;
@@ -252,6 +315,9 @@ static void prv_heart_rate_init(void) {
   // Subscribe to HRM data
   s_activity_state.hr.currently_sampling = false;
   s_activity_state.hr.toggled_sampling_at_ts = time_get_uptime_seconds();
+  s_activity_state.hr.worn_check = false;
+  s_activity_state.hr.last_worn_check_ts = 0;
+  s_activity_state.hr.failed_worn_checks = 0;
   s_activity_state.hr.hrm_session = hrm_manager_subscribe_with_callback(
       INSTALL_ID_INVALID, ACTIVITY_HRM_SUBSCRIPTION_OFF_PERIOD_SEC, 0 /*expire_s*/, HRMFeature_BPM,
       false /*low_latency*/, prv_hrm_subscription_cb, nullptr);
@@ -783,6 +849,8 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
 
     // Update the heart rate sampling period if necessary
     const uint32_t now_ts = time_get_uptime_seconds();
+    // First, so a periodic window due in this minute does not open on top of the check
+    prv_worn_check_update(now_ts);
     prv_heart_rate_subscription_update(now_ts);
 
     // Update the SpO2 sampling period if necessary
@@ -829,6 +897,8 @@ static void PBL_NOINLINE prv_process_minute_data(time_t utc_sec) {
   s_activity_state.last_vmc = minute_record.data.base.vmc;
   s_activity_state.last_minute_steps = minute_record.data.base.steps;
   s_activity_state.last_orientation = minute_record.data.base.orientation;
+  // Asked here, without our mutex: the algorithm takes its own lock and then ours
+  s_activity_state.hr.worn_check_wanted = activity_algorithm_wants_worn_check();
 
   // The rest of the minute handling is separated into another method to decrease the stack
   // depth during the call to activity_algorithm_minute_handler() (above)

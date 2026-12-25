@@ -2113,6 +2113,14 @@ void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_
 }
 
 // ---------------------------------------------------------------------------------------
+uint16_t pbl_kraepelin_doubtful_sleep_minutes(const struct pbl_kraepelin *state) {
+  if (state->sleep_state.current_stats.start_time == KALG_START_TIME_NONE) {
+    return 0;
+  }
+  return state->not_worn_state.maybe_not_worn_count;
+}
+
+// ---------------------------------------------------------------------------------------
 time_t pbl_kraepelin_activity_last_processed_time(struct pbl_kraepelin *state,
                                                   enum pbl_kraepelin_activity activity) {
   switch (activity) {

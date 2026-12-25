@@ -1048,6 +1048,43 @@ PBL_TEST(hrm_manager, disable_stops_sensor) {
   sys_hrm_manager_unsubscribe(session_ref);
 }
 
+// During Stand-By the sensor stays off, except for the one session checking the watch is worn
+PBL_TEST(hrm_manager, wear_check) {
+  HRMSessionRef other = sys_hrm_manager_app_subscribe(1, 1, PBL_SEC_PER_MIN, HRMFeature_BPM);
+  HRMSessionRef check = sys_hrm_manager_app_subscribe(2, 1, PBL_SEC_PER_MIN, HRMFeature_BPM);
+  hrm_manager_enable(false);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(!hrm_ppg_is_running());
+
+  hrm_manager_set_wear_check(check, true);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(hrm_ppg_is_running());
+  pbl_test_assert(prv_get_subscriber_state_from_ref(check)->is_due);
+  pbl_test_assert(!prv_get_subscriber_state_from_ref(other)->is_due);
+
+  // Withdrawn
+  hrm_manager_set_wear_check(check, false);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(!hrm_ppg_is_running());
+
+  // A later switch to a run level without the sensor ends the check
+  hrm_manager_set_wear_check(check, true);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(hrm_ppg_is_running());
+  hrm_manager_enable(false);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(!hrm_ppg_is_running());
+
+  // So does dropping the subscription
+  hrm_manager_set_wear_check(check, true);
+  fake_sys_work_callbacks_invoke_pending();
+  sys_hrm_manager_unsubscribe(check);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(!hrm_ppg_is_running());
+
+  sys_hrm_manager_unsubscribe(other);
+}
+
 // Advance time the given number of milliseconds
 static void prv_advance_time_ms(uint32_t ms) {
   uint64_t delta_ticks = pbl_ms_to_ticks(ms);

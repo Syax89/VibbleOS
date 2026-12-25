@@ -142,6 +142,15 @@ typedef uint32_t ActivityScalarStore;
  */
 #define ACTIVITY_HR_WORN_PROOF_STALE_SEC (75 * PBL_SEC_PER_MIN)
 
+/** @brief Minutes of doubtful stillness during sleep before the watch checks that it is worn. */
+#define ACTIVITY_WORN_CHECK_AFTER_M (20)
+
+/** @brief Minimum time between two worn checks, in seconds. */
+#define ACTIVITY_WORN_CHECK_SPACING_SEC (30 * PBL_SEC_PER_MIN)
+
+/** @brief Unsuccessful worn checks after which the watch waits for movement to try again. */
+#define ACTIVITY_MAX_FAILED_WORN_CHECKS (3)
+
 /** @brief Maximum number of heart rate samples kept to compute the median. */
 #define ACTIVITY_MAX_HR_SAMPLES (3 * PBL_SEC_PER_MIN)
 
@@ -531,6 +540,17 @@ typedef struct {
 
   /** UTC time of the last valid on-wrist high-confidence reading, 0 if none. */
   time_t last_valid_hr_utc;
+
+  /** Sleep tracking asked, in the last minute, whether the watch is worn. */
+  bool worn_check_wanted;
+  /** The current sampling window was opened to check that the watch is worn. */
+  bool worn_check;
+  /** Value of last_valid_hr_utc when that window was opened. */
+  time_t worn_check_proof_before;
+  /** Uptime of the last worn check, 0 if none. */
+  uint32_t last_worn_check_ts;
+  /** Worn checks without a reading since the last strong movement. */
+  uint8_t failed_worn_checks;
 } ActivityHRSupport;
 
 /** @brief Background SpO2 support state. */

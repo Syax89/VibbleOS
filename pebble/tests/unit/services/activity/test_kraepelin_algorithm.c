@@ -2421,6 +2421,21 @@ PBL_TEST(kraepelin_algorithm, worn_proof_accepts_still_sleep) {
   prv_sleep_verdict_test_deinit();
 }
 
+// Stillness during a forming sleep period is doubtful until a worn proof settles it
+PBL_TEST(kraepelin_algorithm, doubtful_sleep_minutes) {
+  prv_sleep_verdict_test_init();
+  pbl_test_assert_eq(pbl_kraepelin_doubtful_sleep_minutes(s_kalg_state), 0);
+
+  prv_feed_still_sleep_minutes(60, true /*asleep*/, false /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  pbl_test_assert(pbl_kraepelin_doubtful_sleep_minutes(s_kalg_state) >= 20);
+
+  prv_feed_still_sleep_minutes(1, true /*asleep*/, true /*mark_worn*/,
+                               false /*definitely_not_worn*/);
+  pbl_test_assert_eq(pbl_kraepelin_doubtful_sleep_minutes(s_kalg_state), 0);
+  prv_sleep_verdict_test_deinit();
+}
+
 // An explicit definitely_not_worn minute takes precedence over the worn proof
 PBL_TEST(kraepelin_algorithm, definitely_not_worn_overrides_worn_proof) {
   prv_sleep_verdict_test_init();

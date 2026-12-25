@@ -9,6 +9,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
+#include <pbl/kraepelin/kraepelin.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -157,6 +158,13 @@ static HRMFeature s_hrm_manager_last_features;
 bool sys_hrm_manager_set_features(HRMSessionRef session, HRMFeature features) {
   s_hrm_manager_last_features = features;
   return true;
+}
+
+static bool s_hrm_wear_check;
+static int s_hrm_num_wear_checks;
+void hrm_manager_set_wear_check(HRMSessionRef session, bool active) {
+  s_hrm_wear_check = active;
+  s_hrm_num_wear_checks += active ? 1 : 0;
 }
 
 bool hrm_manager_has_continuous_green_subscriber(void) {
@@ -414,6 +422,8 @@ typedef struct {
   time_t last_sleep_utc;
 
   uint8_t orientation;
+  uint16_t vmc;
+  bool wants_worn_check;
 
 } AlgorithmState;
 static AlgorithmState s_test_alg_state;
@@ -622,6 +632,11 @@ void activity_algorithm_minute_handler(time_t utc_sec, AlgMinuteRecord *record_o
   s_test_alg_state.last_sleep_utc = utc_sec;
 
   record_out->data.base.orientation = s_test_alg_state.orientation;
+  record_out->data.base.vmc = s_test_alg_state.vmc;
+}
+
+bool activity_algorithm_wants_worn_check(void) {
+  return s_test_alg_state.wants_worn_check;
 }
 
 bool activity_algorithm_minute_file_info(bool compact_first, uint32_t *num_records,
@@ -2718,6 +2733,68 @@ PBL_TEST(activity, hrm_sampling_period) {
     }
   }
   pbl_test_assert_eq(s_hrm_manager_update_interval, 1);
+}
+
+// ---------------------------------------------------------------------------------------
+// Advance one second at a time until a worn check opens, at most num_sec seconds
+static bool prv_advance_until_worn_check(uint32_t num_sec) {
+  const int num_before = s_hrm_num_wear_checks;
+  for (uint32_t i = 0; i < num_sec; i++) {
+    prv_advance_time_hr(1, 100 /*bpm*/, CONF_ACCEPTABLE, false /*force_continuous*/);
+    if (s_hrm_num_wear_checks != num_before) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Doubtful stillness during sleep opens a heart rate window on demand
+PBL_TEST(activity, hrm_worn_check) {
+  s_hrm_wear_check = false;
+  s_hrm_num_wear_checks = 0;
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  s_test_alg_state.orientation = 0x11; // Not flat
+
+  // Not asked for: no check
+  pbl_test_assert(!prv_advance_until_worn_check(2 * PBL_SEC_PER_MIN));
+
+  // Asked for: a window opens at the next minute, outside the 10 minute schedule
+  s_test_alg_state.wants_worn_check = true;
+  pbl_test_assert(prv_advance_until_worn_check(PBL_SEC_PER_MIN));
+  pbl_test_assert(s_hrm_wear_check);
+  pbl_test_assert_eq(s_hrm_manager_update_interval, 1);
+
+  // A doubtful reading keeps it open, one good reading closes it
+  prv_advance_time_hr(1, 100 /*bpm*/, CONF_ACCEPTABLE, false /*force_continuous*/);
+  pbl_test_assert(s_hrm_wear_check);
+  prv_advance_time_hr(1, 100 /*bpm*/, CONF_GOOD, false /*force_continuous*/);
+  pbl_test_assert(!s_hrm_wear_check);
+  pbl_test_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
+
+  // Not repeated before the spacing
+  pbl_test_assert(
+      !prv_advance_until_worn_check(ACTIVITY_WORN_CHECK_SPACING_SEC - 2 * PBL_SEC_PER_MIN));
+  pbl_test_assert(prv_advance_until_worn_check(4 * PBL_SEC_PER_MIN));
+}
+
+// Checks that find no wearer stop until the watch moves strongly
+PBL_TEST(activity, hrm_worn_check_gives_up_until_movement) {
+  s_hrm_wear_check = false;
+  s_hrm_num_wear_checks = 0;
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  s_test_alg_state.orientation = 0x11; // Not flat
+  s_test_alg_state.wants_worn_check = true;
+
+  for (uint32_t i = 0; i < 4 * PBL_SEC_PER_HOUR; i++) {
+    prv_advance_time_hr(1, 0 /*bpm*/, OFF_WRIST, false /*force_continuous*/);
+  }
+  pbl_test_assert_eq(s_hrm_num_wear_checks, ACTIVITY_MAX_FAILED_WORN_CHECKS);
+  pbl_test_assert(!s_hrm_wear_check);
+
+  s_test_alg_state.vmc = PBL_KRAEPELIN_STRONG_MOVEMENT_VMC + 1;
+  pbl_test_assert(prv_advance_until_worn_check(2 * PBL_SEC_PER_MIN));
 }
 
 // ---------------------------------------------------------------------------------------

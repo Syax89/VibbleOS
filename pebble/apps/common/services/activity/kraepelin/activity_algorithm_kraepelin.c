@@ -1039,6 +1039,19 @@ static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_o
 }
 
 // ------------------------------------------------------------------------------------
+bool activity_algorithm_wants_worn_check(void) {
+  if (!prv_lock()) {
+    return false;
+  }
+  // Nothing to check once the heart sensor has just said the watch is off the wrist
+  const bool wanted =
+      !activity_metrics_prv_is_hrm_offwrist(pbl_realtime()) &&
+      (pbl_kraepelin_doubtful_sleep_minutes(s_alg_state->k_state) >= ACTIVITY_WORN_CHECK_AFTER_M);
+  prv_unlock();
+  return wanted;
+}
+
+// ------------------------------------------------------------------------------------
 void activity_algorithm_minute_handler(time_t utc_sec, AlgMinuteRecord *record_out) {
   if (!prv_lock()) {
     return;

@@ -290,6 +290,18 @@ void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep);
 void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn);
 
 /**
+ * @brief Minutes for which a forming sleep period may instead be a watch that is not worn.
+ *
+ * A caller that can check whether the watch is worn, such as by reading the heart rate, uses this
+ * to decide when the check is worth its cost.
+ *
+ * @param state State passed to pbl_kraepelin_init().
+ * @return Length in minutes of the current possibly-not-worn run, 0 when no sleep period is
+ *         forming.
+ */
+uint16_t pbl_kraepelin_doubtful_sleep_minutes(const struct pbl_kraepelin *state);
+
+/**
  * @brief Get the last minute processed for an activity type.
  *
  * @param state State passed to pbl_kraepelin_init().

@@ -354,6 +354,11 @@ void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep) {
   s_kalg_last_verdict = asleep;
 }
 
+static uint16_t s_kalg_doubtful_m;
+uint16_t pbl_kraepelin_doubtful_sleep_minutes(const struct pbl_kraepelin *state) {
+  return s_kalg_doubtful_m;
+}
+
 void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn) {
   s_kalg_num_pending_worn_marks++;
   s_kalg_pending_worn = definitely_worn;
@@ -536,6 +541,7 @@ PBL_TEST_SETUP(activity_algorithm_kraepelin) {
   s_kalg_pending_worn = false;
   s_kalg_last_worn_verdict = false;
   s_kalg_num_worn_updates = 0;
+  s_kalg_doubtful_m = 0;
   activity_algorithm_init(&s_sample_rate);
 }
 
@@ -1338,5 +1344,19 @@ PBL_TEST(activity_algorithm_kraepelin, worn_proof_sets_kraepelin_worn_minute) {
   pbl_test_assert_eq(s_kalg_num_worn_updates, 7);
   pbl_test_assert(s_kalg_last_worn_verdict);
 
+  s_activity_next_hrm_offwrist = false;
+}
+
+// ---------------------------------------------------------------------------------------
+// A worn check is asked for only after enough doubtful stillness, and not once off the wrist
+PBL_TEST(activity_algorithm_kraepelin, wants_worn_check) {
+  s_kalg_doubtful_m = ACTIVITY_WORN_CHECK_AFTER_M - 1;
+  pbl_test_assert(!activity_algorithm_wants_worn_check());
+
+  s_kalg_doubtful_m = ACTIVITY_WORN_CHECK_AFTER_M;
+  pbl_test_assert(activity_algorithm_wants_worn_check());
+
+  s_activity_next_hrm_offwrist = true;
+  pbl_test_assert(!activity_algorithm_wants_worn_check());
   s_activity_next_hrm_offwrist = false;
 }
