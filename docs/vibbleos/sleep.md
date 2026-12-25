@@ -81,8 +81,10 @@ The not-worn rules in full are under *Not worn* on the
 With heart rate monitoring on (the default), the watch measures every 10
 minutes for at most 60 seconds, so these timed readings keep the green light
 on for 10% of the time at most. The readings are stored. A valid on-wrist
-reading with high confidence also proves the watch is worn, so a very still
-sleeper is not discarded as if the watch were on a table. The proof lasts up
+reading with high confidence, from these timed measurements or from the check
+below, also proves the watch is worn, so a very still sleeper is not discarded
+as if the watch were on a table. Readings started by hand, for a workout or by
+another app do not. The proof lasts up
 to 75 minutes, the longest heart-rate interval plus the off-wrist margin, and
 strong movement or an off-wrist reading clears it. Sleep start and end are
 still decided by movement alone.
@@ -151,6 +153,9 @@ From reading the code; never tried on a wrist.
 The watch writes to its own log when the automatic check starts and ends, and
 when a sleep period of about an hour or more is thrown away, with the reason. See
 [Diary in the watch log](guide.md#diary-in-the-watch-log).
+`tools/night_report.py` sums those lines up. What was recorded for the latest
+night, with the battery at both ends, is on the
+[Last night](guide.md#last-night) page of the watch.
 
 ## Limits we can read in the code
 

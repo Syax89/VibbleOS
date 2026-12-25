@@ -62,8 +62,9 @@ says how to use it.
 | [Stray touch protection](guide.md#stray-touch-protection): no accidental shut down, clear or call action | Shut Down, Clear All, app download and call screens | On (with touch navigation, on by default) | Emulator | Nothing says a touch was ignored |
 | [Swipe right in Weather](guide.md#design-corrections) goes back | Weather app | On | Emulator | None recorded |
 | [Workout screens](guide.md#design-corrections): clearer detected workout and countdown | Workout app | On | Tests, emulator | None recorded |
+| [Notices that stay](guide.md#notices-that-stay) until closed, and close with a tap (1.0.1) | *Stand-By Mode*, *Sunset to Sunrise*, heart rate results | On | Tests, emulator | A tap on the text now counts as the check on every notice of this kind |
 
-| [Clearer labels](guide.md#stand-by-mode) (1.0.1): what [Stand-By](guide.md#stand-by-mode) stops, [charging paused](guide.md#charge-limit), [hidden heart rate](guide.md#heart-rate-in-manual-workouts), [sunset default](guide.md#sunset-to-sunrise-dark-mode), [no compatible watchface](guide.md#watchface-saver), *Quick Actions* | Settings, Workout, charging | On | Tests, emulator | Not tried on a watch; one Italian line is cut at the large text size |
+| [Clearer labels](guide.md#stand-by-mode) (1.0.1): what [Stand-By](guide.md#stand-by-mode) stops, [charging paused](guide.md#charge-limit), [hidden heart rate](guide.md#heart-rate-in-manual-workouts), [sunset default](guide.md#sunset-to-sunrise-dark-mode), [no compatible watchface](guide.md#watchface-saver), *Quick Actions* | Settings, Workout, charging | On | Tests, emulator | Not tried on a watch |
 
 ### Screen and light
 
@@ -81,15 +82,15 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator: newest screens; the rest with earlier wording | The 1.0.0 release has a pack; 1.0.1 labels are not in a released one. Listed as `it_CH`; some long texts may be cut at the large text size |
+| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator: Settings menus, notices and built-in apps at the largest text | The 1.0.0 release has a pack; 1.0.1 labels are not in a released one. Listed as `it_CH`; screens outside that walk not checked |
 
 ### Battery and charging
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > Battery > Charge Limit* | Off | Tests; menu seen in the emulator | **Never tried on a real charger**; only a 3 second notice (1.0.1) says the limit is holding the charge |
+| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > Battery > Charge Limit* | Off | Tests; menu and paused screen seen in the emulator | **Never tried on a real charger**; only a 3 second *Charging paused* screen (1.0.1) says the limit is holding the charge |
 | [No screen wake at the end of a charge](guide.md#more-fixes) when the cable state has not changed (1.0.1) | Charging | On | Tests | Not tried on a watch |
-| [Watchface Saver](guide.md#watchface-saver): groundwork for watchfaces to stop animating | *Settings > Display > Watchface Saver* | Off | Tests; menu seen in the emulator | **No watchface known to support it**, so the row is disabled in 1.0.1; no effect or saving seen |
+| [Watchface Saver](guide.md#watchface-saver): groundwork for watchfaces to stop animating | *Settings > Display > Watchface Saver* | Off | Tests; menu seen in the emulator | **No watchface known to support it**, so the row is disabled in 1.0.1 and a choice left on from 1.0.0 is switched off; no effect or saving seen |
 | [Steadier battery percentage timing](guide.md#compass-and-battery-percentage): fractions of a second are counted | Battery percentage | On | Tests | The value may read slightly differently than before |
 
 ### Health
@@ -99,6 +100,8 @@ says how to use it.
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
 | [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Stand-By Mode* stops the timed readings; not tried on a wrist |
 | [Automatic worn check](guide.md#sleep-and-heart-rate): one heart rate reading when sleep is in doubt, also during *Stand-By Mode* (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On | Tests | Green light also on a bedside table; sleep accuracy and battery use not measured; not tried on a wrist |
+| [Measure heart rate now](guide.md#measure-heart-rate-now) (1.0.1) | *Health >* heart rate detail | On; measures only when asked | Tests, emulator | A successful reading never seen; not added to the day's chart; not tried on a watch |
+| [Last night](guide.md#last-night): sleep time and battery at both ends (1.0.1) | *Health >* sleep detail, first page | On | Tests (images with sample values) | Not seen in the emulator or on a watch |
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate**; 1.0.1 says so in the row and once in *Workout* | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
 | [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; today only; *Stand-By Mode* leaves gaps; not a medical reading |
@@ -131,7 +134,11 @@ says how to use it.
 | [Driver fixes](guide.md#more-fixes): screen, speaker, motor, sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests for some parts; the others have no test of their own | Never tried on a watch; no saving measured |
 | [Small power savings](guide.md#more-fixes): shorter fast Bluetooth mode after connecting, fewer writes | Internal | On | Tests in part | Saving not measured |
 | [Microphone released after a recording error](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On | Tests | Not tried on a watch |
-| [Experimental sensor options](battery.md#experimental-sensor-options): longer motion sensor watchdog, wrist tilt inside the sensor (1.0.1) | `CONFIG_VIBBLE_POWER_EXPERIMENTS` | **Off; in no package** | Tests, build | Never tried on a watch; no power measured |
+| [Experimental power options](battery.md#experimental-power-options): fewer wake-ups and sensor changes (1.0.1) | `CONFIG_VIBBLE_POWER_EXPERIMENTS` | **Off; in no published package** | Tests, build | Never tried on a watch; no power measured |
+| [Heart sensor off while Health is open](guide.md#measure-heart-rate-now) (1.0.1) | Health app | On | Tests | Saving not measured |
+| [Night report](guide.md#diary-in-the-watch-log) from the watch diary | `tools/night_report.py`, on a computer | Run by hand | Tests with made-up lines | Never run on a real diary |
+| Italian text fit check | `CONFIG_GRAPHICS_TEXT_CLIP_LOG` and an emulator test | Off; developers only | Emulator | Covers only the screens it walks |
+| [Time 2 `pvt2` revision](../boards/obelix/index.md), with a different display | `obelix@pvt2` | Not in VibbleOS releases | Build | No such unit to try; never install it on a `pvt` watch |
 | Compass heading in the emulator | `qemu_pebble` apps | Emulator only | Tests | Not tried in the emulator here |
 | Test resource snapshots: script and check | Test workflow | On | Tests | None recorded |
 | Music position log | Diagnostic log | On | Build | None recorded |
@@ -195,6 +202,9 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Sleep with heart rate and automatic worn check | VibbleOS | VibbleOS |
 | Clearer labels | VibbleOS | VibbleOS |
 | Sleep and sensor diary | VibbleOS | VibbleOS |
+| Notices that stay, Charging paused screen, Last night, Measure heart rate now | VibbleOS | VibbleOS |
+| Night report and text fit check | VibbleOS | VibbleOS |
+| Time 2 `pvt2` revision and its display | upstream commits ede5aa5f2, f1236437c, 0a1b1bc4b | Gerard Marull-Paretas |
 | Microphone release after an error | VibbleOS | VibbleOS |
 | Experimental sensor options | VibbleOS; wrist tilt program from an STMicroelectronics example (BSD-3-Clause) | STMicroelectronics (wrist tilt program) |
 | Shake to close | VibbleOS | VibbleOS |
@@ -226,7 +236,9 @@ the developer shell fix, and the new blood oxygen page, up to `53d47f625`,
 passed too, and so did the blood oxygen card that replaced that page, at
 `075bb6af3`, and the driver fixes, at `21e0e52dc`, and the second round of driver
 fixes with the three part version number, at `53195dd10`. The clearer labels,
-microphone fix, sensor options and diary passed at `657b0a8ce`.
+microphone fix, sensor options and diary passed at `657b0a8ce`, and the new
+Health and charging screens, shorter Italian texts, `pvt2` port and further
+power options at `9b36e30e6`.
 
 ## Test log
 
@@ -314,6 +326,15 @@ PebbleOS.
   builds, before a last build guard and format change; firmware for Time 2 and
   two other boards rebuilt at that commit; Time 2 firmware also built with the
   experimental option on; screens seen in the emulator. Nothing tried on a watch.
+- Notices that stay, Charging paused screen, Last night, Measure heart rate
+  now, shorter Italian texts, `pvt2` port, night report and further power
+  options (`9b36e30e6`): tests, 713 of 713, passed at `36dc6a96a`; the one
+  later commit adds the night report, whose 9 tests passed. Firmware, recovery
+  and developer shell builds passed, also with the experimental options on. An
+  emulator walk in Italian at the largest text found no cut text. On GitHub,
+  the checks passed except the recovery and factory firmware builds: one
+  factory build failed at a source update step and another was cancelled.
+  Nothing tried on a watch.
 
 ## Adding an entry
 

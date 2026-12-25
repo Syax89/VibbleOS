@@ -47,6 +47,19 @@ Actions*, like the menu.
 The menus were checked with automated tests and emulator captures, not on a
 watch.
 
+## Notices that stay
+
+- Where: the notices you get when you switch *Stand-By Mode* on or pick *Sunset
+  to Sunrise*, and the results of [Measure heart rate now](#measure-heart-rate-now).
+- What the wearer sees: the notice stays until you close it, instead of leaving
+  after a few seconds. Center (the check) or Back closes it; Up and Down scroll
+  a text longer than the screen.
+- By touch, a tap on the text now does what the check does, on every notice of
+  this kind, including older first-time hints. On the Timeline Quick View hint
+  the check opens its settings. *Shut Down* and *Clear All* still need a tap on
+  the check icon.
+- Open points: seen in the emulator and in tests; not tried on a watch.
+
 ## Hold on the watchface
 
 - Where: the watchface, on touch watches such as Time 2. **On by default**, and
@@ -72,8 +85,9 @@ watch.
 - What the wearer sees: dark theme after sunset, light after sunrise, using the
   times the phone sends. Choose *Off* in the same menu to stop.
 - Picking it from another mode shows "Uses phone sunset times. / Default:
-  6:00–18:00. / Update via Pebble app." for 3 seconds. Until the phone has sent
-  its times, the watch uses 6:00 to 18:00.
+  6:00–18:00. / Update via Pebble app.", which [stays until you close
+  it](#notices-that-stay). Until the phone has sent its times, the watch uses
+  6:00 to 18:00.
 - Open points: nothing on screen says which of the two is in use. The message
   was seen in the emulator.
 
@@ -210,6 +224,9 @@ is a change: before, the sensor ran for every manual workout.
   ones of *HR Monitoring*. Those go on as usual outside the workout.
 - With it on: the workout screen shows the heart icon and BPM as before. The
   sensor runs more, so it uses more battery; the difference was not measured.
+- On `main`, from reading the code: during a workout only the readings that
+  fall inside the watch's own timed measurements enter the day's heart rate
+  chart and time in zones in *Health*. This was not checked on a watch.
 - Automatically detected activities already followed this setting.
 - Usability check: passed on the code and emulator captures; not tried on a
   watch.
@@ -248,7 +265,9 @@ is a change: before, the sensor ran for every manual workout.
 - What changes: a good heart rate reading proves the watch is worn, so a very
   still night or long nap is less likely to be thrown away as if the watch were
   on a table. Start and end of sleep are still decided by movement alone, and
-  blood oxygen is not used.
+  blood oxygen is not used. Only the watch's own timed readings and the check
+  below count: a reading you start by hand, or one taken for a workout or
+  another app, does not.
 - **Automatic check:** when a forming sleep period has looked still and possibly
   off the wrist for 20 minutes, the watch takes one heart rate reading to see
   whether it is on the wrist. This also works during *Stand-By Mode*. There is
@@ -266,19 +285,55 @@ is a change: before, the sensor ran for every manual workout.
   not been measured, and it has not been tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
 
+## Measure heart rate now
+
+- Where: *Health >* the heart rate card *>* Select or tap. The button *Measure
+  HR now* is under today's chart.
+- Steps: wear the watch snugly, unplug the charger, then press Select or tap the
+  button. Keep your arm still.
+- What the wearer sees: "Measuring…" with a beating heart, for at most 45
+  seconds. Select (the X) or Back cancels, and the button then reads
+  *Measurement cancelled* for 2 seconds. The first good reading shows as
+  "Reading complete" with the BPM; otherwise "Could not measure". Both
+  [stay until you close them](#notices-that-stay).
+- With the charger plugged in, or *HR Monitoring* disabled, nothing is measured
+  and a notice says why.
+- The Health app no longer keeps the heart sensor on while it is open: it
+  measures when you ask, and at the usual timed readings.
+- From reading the code: a reading taken by hand shows as the latest heart rate,
+  but does not enter the day's chart and does not count for sleep.
+- Usability check: passed on the code and emulator captures. **A successful
+  measurement has never been seen**, because the emulator has no sensor; not
+  tried on a watch.
+
+## Last night
+
+- Where: *Health >* the sleep card *>* Select or tap. It is the first page of
+  the sleep detail; Down shows the pages there were before.
+- What the wearer sees: how long you slept, from when to when, and the battery
+  level at the *Start* and *End* of the night. It covers the sleep that ended
+  today, without naps.
+- *No data* replaces whatever is missing, and an older night is never shown in
+  its place. The battery levels are read when the watch recognises that sleep
+  started and ended, so they can be a little off. *End* is missing if the
+  charger was connected during the night.
+- Nothing to turn on, and no extra sensor use. With no sleep data at all, the
+  detail does not open.
+- Usability check: passed on automated test images with sample values. The page
+  was not seen in the emulator or on a watch.
+
 ## Stand-By Mode
 
 - Where: *Settings > Battery > Stand-By Mode*, **on by default**. On `main` the
-  row reads *On · stops HR and SpO2*.
+  row reads *On · stops HR/SpO2*.
 - What it does: after about 30 minutes without movement, the automatic heart
   rate and blood oxygen readings stop, so their charts can have gaps. The one
   exception is the [sleep check](#sleep-and-heart-rate), which can still take a
   heart rate reading.
 - Moving the watch resumes the readings.
 - Switching it on shows "Stops HR and SpO2, except sleep heart-rate checks. Move
-  to resume." for 4 seconds.
-- Open points: in Italian at the large text size the line under the row is cut
-  short; the notice is complete. Seen in the emulator, not on a wrist.
+  to resume.", which [stays until you close it](#notices-that-stay).
+- Open points: seen in the emulator, not on a wrist.
 
 ## Diary in the watch log
 
@@ -302,6 +357,18 @@ the top: it makes a `.zip` file without sending a report. This comes from readin
 the app's code and was not tried on a phone. The file also holds data about your
 phone and watch, so check it before you pass it on, and do not attach it to a
 public report without looking.
+
+On a computer, `tools/night_report.py` turns that file into a short report, in
+Italian: sleep thrown away and why, sleep checks, heart sensor time and battery
+used. It needs the `loghash_dict.json` built with the same firmware:
+
+```
+python3 tools/night_report.py report.zip --dict loghash_dict.json
+```
+
+It reads only the `Diary:` lines. The diary does not record the sleep that was
+kept, nor discarded periods shorter than about an hour. Tried with made-up log
+lines only.
 
 ## Shake to close
 
@@ -380,8 +447,8 @@ watchface and no battery saving has been seen or measured.
 - Where: *Settings > Display > Watchface Saver*. **On `main` the row is
   disabled** and reads *No compatible watchface*: selecting it opens nothing.
 - In 1.0.0 it opens *Pause Animations* and *At Low Battery*, both **off by
-  default**. A choice made there stays after the update, but cannot be changed
-  from the watch while the row is disabled.
+  default**. On `main`, a choice left on is switched off when the watch starts,
+  as long as no watchface supports the saver.
 - When it is active: whenever *Pause Animations* is on; or, with *At Low
   Battery* on, at 20% or less while not charging.
 - What a compatible watchface should do: stop its animations and update at most
@@ -453,9 +520,11 @@ Never tried on a real charger.
   level from 50 to 95%, but no released app does yet.
 - What the wearer should see: on the charger, charging stops at the chosen
   level and the watch runs from USB power. The charging screen goes away. On
-  `main`, a notice then reads *Charging paused: 80% limit* (with your level) for
-  3 seconds; after it, nothing on screen says that the limit is holding the
-  charge. Charging resumes when the level drops below the limit.
+  `main`, a screen then shows *Charging paused*, your limit in large digits, a
+  battery bar filled to that level and *Limit reached*, for 3 seconds; a button
+  closes it sooner. Small screens show *Charging paused: 80% limit* instead.
+  After it, nothing on screen says that the limit is holding the charge.
+  Charging resumes when the level drops below the limit.
 - Turning the limit on while the battery is already above it stops the charge
   at once.
 - If charging seems to stop early, check this setting first.
@@ -602,7 +671,8 @@ never installed from a phone.
   `tools/language_pack.py pebble/lang/it_IT/it_IT.po it_IT-VibbleOS.pbl`
 - **Install it:** copy the `.pbl` file to the phone and open it with the Pebble
   app.
-- **Choose it:** on the watch, *Settings > Display > Language*.
+- **Choose it:** on the watch, *Settings > Display > Language*. After updating
+  the firmware, load the matching pack again, or new texts stay in English.
 - **Go back:** choose *English* in the same menu, or remove the pack. English is
   built in.
 - What the wearer sees: the menus change language. Anything the pack does not
@@ -612,10 +682,14 @@ never installed from a phone.
   phone app can replace a pack labelled `it_IT` with the published one, which
   lacks the VibbleOS texts. A watchface that looks only for `it_IT` may not
   recognize the watch as Italian.
-- Open points: the screens of Privacy Lock, Watchface Saver, blood oxygen and
-  shake to close were seen in Italian in the emulator. Some longer texts may
-  wrap or be cut short at the large text size. Long entries such as *Premuto sul
-  quadrante* scroll when selected.
+- New screens on `main` are translated too: *Stanotte* (Last night), *Misura
+  ora il battito* (Measure HR now) and *Carica in pausa* (Charging paused).
+  Several Settings and Health texts are shorter than before.
+- Open points: at `9b36e30e6` an emulator walk of the Settings menus, their
+  notices and the built-in apps at the largest text size found no cut text;
+  longer notices scroll. Screens it does not reach were not checked. Long
+  entries such as *Premuto sul quadrante* scroll when selected. None of this was
+  checked on a watch.
 
 The pack starts from the community translation in
 [pebbleos-translations](https://github.com/coredevices/pebbleos-translations)

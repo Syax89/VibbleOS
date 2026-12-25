@@ -24,6 +24,8 @@ The review proposed Italian texts for the health detail and the app download
 errors. They are now in the [Italian language pack](../guide.md#italian-language-pack),
 whose wording is the reference (`pebble/lang/it_IT/it_IT.po`).
 
-For *Sunset to Sunrise* the pack reads *Dal tramonto all'alba*. The other labels
-the review proposed, "Per mittente", "Opzioni luce" and the shorter "Luce" for
-Flint (the small black and white screen), are not in the pack as such.
+For *Sunset to Sunrise* the pack reads *Tramonto–alba*, shortened so that it
+fits at the largest text size, and *Group by Sender* is now "Per mittente", as
+the review proposed. The other labels it proposed, "Opzioni luce" and the
+shorter "Luce" for Flint (the small black and white screen), are not in the pack
+as such.

@@ -59,6 +59,10 @@ while sleep is in doubt, a
 [short heart rate check](guide.md#sleep-and-heart-rate) can still run. The row
 says what stops; see [Stand-By Mode](guide.md#stand-by-mode).
 
+On `main` the Health app no longer keeps the heart sensor on while it is open.
+[Measure heart rate now](guide.md#measure-heart-rate-now) runs it for at most 45
+seconds.
+
 ## Low battery and charging
 
 - At 4% or less, and not charging, the watch enters its low power mode and stops
@@ -68,22 +72,26 @@ says what stops; see [Stand-By Mode](guide.md#stand-by-mode).
   It is off by default and has never been tried on a real charger. Read
   [Charge limit](guide.md#charge-limit) before turning it on.
 
-## Experimental sensor options
+## Experimental power options
 
-For developers, not in any package. `CONFIG_VIBBLE_POWER_EXPERIMENTS` (**off by
-default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes two things about the
-motion sensor of Time 2:
+For developers, not in any published package. `CONFIG_VIBBLE_POWER_EXPERIMENTS`
+(**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes these things
+on Time 2. With the option off the watch behaves as before.
 
-- the check that recovers a stuck interrupt, when only shakes are watched, runs
-  every 15 seconds instead of 5;
-- *Wake on motion* uses a wrist tilt detector that runs inside the sensor, with
-  the accelerometer at 26 Hz, instead of any shake.
+| Change | What could go wrong |
+| --- | --- |
+| Battery and stillness checks every 5 minutes instead of 1 (still 1 while charging or at 20% or less) | The percentage updates later; *Stand-By Mode* starts after 30 to 35 minutes |
+| Motion sensor read in 10 second batches instead of 5 | Steps and sleep update later; more memory used |
+| A power output that the board description does not use is switched off | Whatever it did feed would stop working |
+| Internal clock calibrated every 5 minutes instead of 1 | It follows temperature changes more slowly |
+| Anti-freeze check every 14 seconds instead of 10 | A freeze is caught a little later |
+| Stuck motion interrupt recovered every 15 seconds instead of 5, when only shakes are watched | Slower recovery |
+| *Wake on motion* uses a wrist tilt detector inside the sensor, at 26 Hz | The light may come on at the wrong time or not at all, and **power use may go up** |
 
-Automated tests and a build with the option on passed. **Neither was tried on a
-watch and no power was measured.** The ST example was written for a range of
-±8 g and Time 2 uses ±4 g, so its thresholds may need tuning, and the way the
-interrupt is cleared is not verified. With the option off the sensor behaves as
-before.
+Automated tests and a build with the option on passed. **None of this was tried
+on a watch and no power was measured.** The ST example behind the wrist tilt
+detector was written for a range of ±8 g and Time 2 uses ±4 g, so its thresholds
+may need tuning, and the way the interrupt is cleared is not verified.
 
 The wrist tilt program comes from an STMicroelectronics example, copyright 2025
 STMicroelectronics, under the BSD-3-Clause license: see

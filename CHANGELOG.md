@@ -15,8 +15,20 @@ watch.
   Gestures > Quick Actions*.
 - Blood oxygen detail screen in the Health app: today's readings as a chart, with
   their range and number. Tap the card or press Select.
-- Sleep: with heart rate monitoring on, a good reading also proves that the watch
-  is worn, so a very still night is less likely to be discarded. Tried only in a
+- *Measure HR now* in the heart rate detail of the Health app: one reading on
+  request, at most 45 seconds.
+- *Last night*, the first page of the sleep detail: time slept, from when to
+  when, and the battery level at the start and end. *No data* where missing.
+- `tools/night_report.py`: a short report in Italian from the diary in the watch
+  log, run on a computer.
+- For developers: the Time 2 `pvt2` revision from PebbleOS (builds only, not in
+  VibbleOS releases; do not install it on a `pvt` watch), and a build option with
+  an emulator test that finds texts that do not fit.
+- More [experimental power options](docs/vibbleos/battery.md#experimental-power-options):
+  fewer periodic checks and larger motion batches, among others. **Off by
+  default**, in no published package, no saving measured.
+- Sleep: with heart rate monitoring on, a good timed reading also proves that the
+  watch is worn, so a very still night is less likely to be discarded. Tried only in a
   computer simulation ([sleep tracking](docs/vibbleos/sleep.md#heart-sensor-at-night)).
 - Sleep: when a still night could also be a watch left on a table, the watch
   takes one heart rate reading to check that it is worn, also during Stand-By
@@ -42,6 +54,15 @@ watch.
   says that heart rate is hidden, also once in *Workout*; the sunset notice gives
   the 6:00–18:00 default; the last *Quick Launch* texts say *Quick Actions*.
 - *Watchface Saver* is disabled, with the reason, until a watchface supports it.
+  A choice left on from 1.0.0 is switched off at start-up.
+- The *Stand-By Mode* and sunset notices stay until you close them, and a tap on
+  the text of a notice with a check now does what the check does.
+- A new *Charging paused* screen shows your charge limit for 3 seconds. Charging
+  itself is unchanged.
+- The Health app no longer keeps the heart sensor on while it is open. Readings
+  taken by hand, for a workout or by another app no longer count for sleep, and
+  outside the timed measurements they do not enter the day's heart rate figures.
+- Shorter Italian texts, so that they fit at the largest text size.
 
 ### Fixed
 
@@ -53,6 +74,7 @@ watch.
   connection has not changed.
 - After a microphone recording error the watch releases it and can sleep deeply
   again.
+- The Health notice about Insights is now translated.
 
 ### Documentation
 
