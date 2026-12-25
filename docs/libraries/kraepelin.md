@@ -255,7 +255,7 @@ With some exceptions:
   immediately.
 - In the first 60 minutes of a session, 14 non-sleep minutes in a row are
   needed to end it instead of 11.
-- If at least 80% of the minutes show slight movement, even below the
+- If more than 89% of the minutes show slight movement, even below the
   non-sleep threshold, the user is considered awake.
 - If the watch was not worn, the session is discarded; see below.
 
@@ -279,29 +279,44 @@ A watch that is not worn looks asleep: it barely moves, and its VMC stays
 near 0. Every possible sleep session therefore goes through not-worn
 detection.
 
-A _not worn minute_ is one where either:
+A minute is _possibly not worn_ when any of these holds:
 
-- the raw VMC is below the not-worn threshold and the orientation is the
-  same as in the previous minute; or
-- the watch is charging.
+- the orientation is the same as in the previous minute;
+- the VMC is below the not-worn threshold in this minute and in the previous
+  one;
+- the watch lies flat, face up or face down.
 
-The watch is considered not worn when both:
+A minute with a VMC above 2500 (`PBL_KRAEPELIN_STRONG_MOVEMENT_VMC`) is not
+counted by these three tests. A minute that the caller marks
+`definitely_not_worn` always counts: the activity service does so while the
+watch is charging, or when the heart rate sensor reported it off the wrist in
+the last 15 minutes.
 
-1. there are at least 100 not worn minutes in a row in the session; and
-2. that run starts within 20 minutes of the start of the session, and ends
-   within 10 minutes of its end.
+The not-worn threshold is 4, and the _long run_ used below is 180 minutes in a
+row. Pebble 2 Duo uses 15 and 120 minutes.
 
-Restful sleep can approach 100 minutes, so the run has to be that long.
-The orientation check handles a watch on a table that picks up the
-occasional vibration: the VMC is then not zero, like the small movements
-of sleep, but a sleeping user is likely to change position, and so the
-watch's orientation.
+A minute is taken as not worn, and so never as sleep, when it is marked
+`definitely_not_worn` or closes a long run of possibly not-worn minutes. A
+sleep session is discarded when:
 
-A caller with another way to prove the watch is worn, such as a valid
-heart-rate reading, can mark the next minute with
-`pbl_kraepelin_set_worn_minute()`. That minute does not count as not worn,
-and any not-worn run in progress is cancelled. An explicit
-`definitely_not_worn` minute still takes precedence. The mark is consumed
-by the next minute update. Activity above
-`PBL_KRAEPELIN_STRONG_MOVEMENT_VMC` is never treated as stillness; the
-activity service uses the same value to clear its worn proof.
+1. at least 150 minutes of it overlap a run of possibly not-worn minutes; or
+2. once it has ended, a run starts within the first tenth of the session and
+   reaches its last eighth.
+
+The orientation test stands on its own, so a watch on a table that picks up
+the occasional vibration still counts.
+
+#### Proof that the watch is worn
+
+A still sleeper can look like a watch on a table. A caller with another way
+to prove the watch is worn can mark the next minute with
+`pbl_kraepelin_set_worn_minute()`. That minute does not count as possibly not
+worn, and the run in progress is cancelled. `definitely_not_worn` still takes
+precedence. The mark is consumed by the next minute update.
+
+The activity service marks minutes from the heart rate sensor. A valid
+on-wrist reading with high confidence proves the watch is worn for up to 75
+minutes. A minute with a VMC above 2500, or an off-wrist reading, clears the
+proof. It does not turn the sensor on: it only uses readings that *HR
+Monitoring* or another user of the sensor already produced. See
+[sleep tracking in VibbleOS](../vibbleos/sleep.md) for what was measured.

@@ -72,9 +72,8 @@ look at what comes after it.
 | Not worn: heart sensor | off-wrist reading in the last 15 minutes |
 | Worn proof from heart sensor | On-wrist reading with high confidence (80 or more) for 75 minutes, unless strong movement or an off-wrist reading clears it |
 
-The Kraepelin page in the upstream documentation
-([Kraepelin](../libraries/kraepelin.md)) gives older values for the not-worn
-rule. This table follows the code.
+The not-worn rules in full are under *Not worn* on the
+[Kraepelin](../libraries/kraepelin.md) page.
 
 ### Heart sensor at night
 
