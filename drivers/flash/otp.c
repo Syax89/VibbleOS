@@ -83,7 +83,6 @@ int pbl_flash_otp_read(const struct pbl_flash *flash, uint32_t offs, void *buf, 
 int pbl_flash_otp_write(const struct pbl_flash *flash, uint32_t offs, const void *buf, size_t len) {
   const uint8_t *src = buf;
   uint32_t region_len;
-  bool locked;
   int ret;
 
   if (!prv_has_otp(flash)) {
@@ -102,18 +101,33 @@ int pbl_flash_otp_write(const struct pbl_flash *flash, uint32_t offs, const void
     return ret;
   }
 
-  while (len > 0U) {
-    uint8_t region = (uint8_t)(offs / region_len);
-    uint32_t roffs = offs % region_len;
-    size_t chunk = PBL_MIN(len, region_len - roffs);
+  // Check every region first so a locked one cannot leave a partial write behind
+  uint32_t check_offs = offs;
+  size_t check_len = len;
+
+  while (check_len > 0U) {
+    uint8_t region = (uint8_t)(check_offs / region_len);
+    uint32_t roffs = check_offs % region_len;
+    size_t chunk = PBL_MIN(check_len, region_len - roffs);
+    bool locked;
 
     ret = flash->ops->otp_is_locked(flash, region, &locked);
     if (ret == 0 && locked) {
       ret = -EROFS;
     }
     if (ret != 0) {
-      break;
+      pbl_flash__access_end(flash);
+      return ret;
     }
+
+    check_offs += chunk;
+    check_len -= chunk;
+  }
+
+  while (len > 0U) {
+    uint8_t region = (uint8_t)(offs / region_len);
+    uint32_t roffs = offs % region_len;
+    size_t chunk = PBL_MIN(len, region_len - roffs);
 
     ret = flash->ops->otp_write(flash, region, roffs, src, chunk);
     if (ret != 0) {

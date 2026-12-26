@@ -324,6 +324,12 @@ static int prv_erase_check(const struct pbl_flash *flash, uint32_t addr, size_t 
     return -EINVAL;
   }
 
+  // Reject an out-of-range length before rounding can overflow
+  if (!prv_in_range(flash, addr, *len) ||
+      *len > SIZE_MAX - (subsector_size - 1U)) {
+    return -EINVAL;
+  }
+
   *len = PBL_DIV_ROUND_UP(*len, subsector_size) * subsector_size;
   if (!prv_in_range(flash, addr, *len)) {
     return -EINVAL;
