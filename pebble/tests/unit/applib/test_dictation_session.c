@@ -31,9 +31,15 @@ static DictationSessionStatus s_expected_status;
 static DictationSession *s_session;
 static int s_starts;
 static int s_cancels;
+static int s_stops;
 static int s_results;
 static int s_light_resets;
+static int s_vibes;
 static bool s_stop_in_callback;
+
+void vibes_short_pulse(void) {
+  s_vibes++;
+}
 
 void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
   pbl_test_assert(subscriber->chan == &voice_chan || subscriber->chan == &app_did_focus_chan);
@@ -82,6 +88,7 @@ void sys_voice_cancel_dictation(VoiceSessionId id) {
 
 void sys_voice_stop_dictation(VoiceSessionId id) {
   pbl_test_assert_eq(id, s_starts);
+  s_stops++;
 }
 
 size_t sys_voice_get_transcription(char *buffer, size_t size) {
@@ -284,7 +291,7 @@ PBL_TEST_SETUP(dictation_session) {
   s_timeout = s_delivery = (AppTimer){0};
   s_connected = true;
   s_expected_status = DictationSessionStatusSuccess;
-  s_starts = s_cancels = s_results = s_light_resets = 0;
+  s_starts = s_cancels = s_stops = s_results = s_light_resets = s_vibes = 0;
   s_stop_in_callback = false;
   s_session = dictation_session_create(0, prv_result, nullptr);
   pbl_test_assert(s_session);
@@ -486,4 +493,62 @@ PBL_TEST(dictation_session, repeated_overlays_before_delivery) {
   prv_focus(true);
   pbl_test_assert_eq(s_starts, 1);
   pbl_test_assert_eq(s_cancels, 0);
+}
+
+PBL_TEST(dictation_session, lock_keeps_recording_through_silence) {
+  dictation_session_enable_confirmation(s_session, false);
+  pbl_test_assert_eq(dictation_session_start(s_session), DictationSessionStatusSuccess);
+  prv_event(VoiceEventTypeSessionSetup);
+  VoiceUiData *data = window_get_user_data(s_mic);
+  pbl_test_assert_eq(data->state, StateRecording);
+
+  prv_lock_dictation(data);
+  pbl_test_assert(data->locked);
+  pbl_test_assert_eq(s_vibes, 1);
+
+  // A second Up does not vibrate or change anything.
+  prv_lock_dictation(data);
+  pbl_test_assert(data->locked);
+  pbl_test_assert_eq(s_vibes, 1);
+
+  prv_event(VoiceEventTypeSilenceDetected);
+  pbl_test_assert_eq(data->state, StateRecording);
+  pbl_test_assert_eq(s_stops, 0);
+
+  // Select still ends the recording.
+  prv_stop_dictation(data);
+  pbl_test_assert_eq(s_stops, 1);
+  prv_finish_animation(StateStopRecording);
+  prv_receive();
+  prv_deliver();
+  pbl_test_assert_eq(s_starts, 1);
+}
+
+PBL_TEST(dictation_session, next_dictation_starts_unlocked) {
+  dictation_session_enable_confirmation(s_session, false);
+  pbl_test_assert_eq(dictation_session_start(s_session), DictationSessionStatusSuccess);
+  prv_event(VoiceEventTypeSessionSetup);
+  VoiceUiData *data = window_get_user_data(s_mic);
+  prv_lock_dictation(data);
+  pbl_test_assert(data->locked);
+  pbl_test_assert_eq(s_vibes, 1);
+
+  pbl_test_assert_eq(dictation_session_stop(s_session), DictationSessionStatusSuccess);
+  pbl_test_assert(!s_mic && !s_voice && !s_focus);
+
+  pbl_test_assert_eq(dictation_session_start(s_session), DictationSessionStatusSuccess);
+  prv_event(VoiceEventTypeSessionSetup);
+  data = window_get_user_data(s_mic);
+  pbl_test_assert(!data->locked);
+  pbl_test_assert_eq(data->state, StateRecording);
+  pbl_test_assert_eq(s_vibes, 1);
+
+  // With the next dictation unlocked, silence ends it again.
+  prv_event(VoiceEventTypeSilenceDetected);
+  pbl_test_assert_eq(data->state, StateStopRecording);
+  pbl_test_assert_eq(s_stops, 1);
+  prv_finish_animation(StateStopRecording);
+  prv_receive();
+  prv_deliver();
+  pbl_test_assert_eq(s_starts, 2);
 }

@@ -581,6 +581,26 @@ static void prv_cancel_dictation(VoiceUiData *data) {
 // Microphone Window
 ///////////////////////////////////////////////////////////////////////////
 
+static void prv_lock_dictation(VoiceUiData *data) {
+  if (data->locked) {
+    return;
+  }
+  data->locked = true;
+#ifndef VOICE_WINDOW_STUB_RENDERING
+  action_bar_layer_clear_icon(&data->mic_window.action_bar, BUTTON_ID_UP);
+
+  char *text = data->mic_window.text_buffer;
+  const size_t len = strlen(text);
+  static const char LOCK[] = " \U0001F512";
+  if (len + sizeof(LOCK) <= sizeof(data->mic_window.text_buffer)) {
+    memcpy(text + len, LOCK, sizeof(LOCK));
+  }
+  text_layer_set_text(&data->mic_window.text_layer, text);
+#endif
+  // A short pulse tells the wearer the lock took, without stopping the recording.
+  vibes_short_pulse();
+}
+
 #ifndef VOICE_WINDOW_STUB_RENDERING
 static const uint32_t UNFOLD_DURATION = 500;
 
@@ -935,20 +955,8 @@ static void prv_mic_click_handler(ClickRecognizerRef recognizer, void *context) 
 }
 
 static void prv_lock_click_handler(ClickRecognizerRef recognizer, void *context) {
-  VoiceUiData *data = context;
-  if (data->locked) {
-    return;
-  }
-  data->locked = true;
-  action_bar_layer_clear_icon(&data->mic_window.action_bar, BUTTON_ID_UP);
-
-  char *text = data->mic_window.text_buffer;
-  const size_t len = strlen(text);
-  static const char LOCK[] = " \U0001F512";
-  if (len + sizeof(LOCK) <= sizeof(data->mic_window.text_buffer)) {
-    memcpy(text + len, LOCK, sizeof(LOCK));
-  }
-  text_layer_set_text(&data->mic_window.text_layer, text);
+  (void)recognizer;
+  prv_lock_dictation((VoiceUiData *)context);
 }
 
 static void prv_recording_click_config_provider(void *context) {

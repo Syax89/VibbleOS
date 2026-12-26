@@ -626,6 +626,33 @@ From emulator captures (`d81cb936f`).
   - the national flags tried show as a plain white flag;
   - a keycap such as 1️⃣ shows as the digit 1.
 
+## Dictation lock
+
+From reading the upstream change (PebbleOS PR 3529) and the usability review.
+
+- Where: any dictation, for example a voice reply or *Reply with Voice*. No
+  setting.
+- Normal dictation: speaking ends it 2.5 seconds after the last word, instead
+  of 2, or with Center (or tapping ✓).
+- Pausing: while it says "Listening" ("In ascolto"), press Up or tap the
+  padlock on the right side of the screen. A short vibration confirms the lock.
+  The padlock leaves the action bar and the text reads "Listening 🔒" ("In
+  ascolto 🔒"); silence no longer stops the recording.
+- End: Center (or tapping ✓) ends it, Back cancels it, and without either it
+  stops by itself after 15 seconds at most. The next dictation starts without
+  the lock.
+- Touch: while recording, only the two action bar icons react to touch. A tap
+  that misses the padlock, or a tap anywhere else as before, does nothing.
+- Limits: pressing Up again during the same dictation does nothing; there is no
+  unlock before it ends. Nothing on screen counts down the 15 seconds.
+- Open points: read from the upstream change and its tests. Our targeted unit
+  tests were added but not run here; the Time 2 screens in Italian at normal and
+  large text were not captured, and it was not tried on a wrist. On round
+  watches the action bar touch zones now match the icons on every action bar,
+  not only dictation; this was not tried on round hardware. Power impact was
+  not measured: locking only extends a recording within the existing 15 second
+  limit.
+
 ## Flags at a line end
 
 - Where: any message text with a flag emoji.

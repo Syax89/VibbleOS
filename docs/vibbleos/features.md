@@ -30,6 +30,7 @@ says how to use it.
 | [Larger emoji](guide.md#larger-emoji): emoji as big as the text | *Settings > Display > Text Size > Larger* | Only with that text size | Emulator | Some flags and combined emoji draw wrongly |
 | [Flags at a line end](guide.md#flags-at-a-line-end): no more repeated word piece or extra flag | Message text | On | Tests, emulator | Other flag limits remain |
 | [Dictation keeps the last word](guide.md#more-fixes): records 0.3 s after you stop | Dictation | On | Tests | Never tried with a real microphone |
+| [Dictation lock](guide.md#dictation-lock) (1.0.1): waits 2.5 s before stopping, or records through a pause (upstream PR 3529) | Dictation, Up or padlock while it says *Listening* | On | Upstream tests; our targeted tests not run | Short vibration on lock added by VibbleOS; no unlock in the same dictation; 15 s limit not shown; Italian Time 2 screens not captured |
 | [Missing emoji](guide.md#missing-emoji): 42 emoji no longer show as boxes | Message text | On | Tests | Rendering not checked on a screen |
 | [No lone timestamp](guide.md#no-lone-timestamp-on-round-cards) on a last page | Round watches only, not Time 2 | On | Tests | Not checked on round hardware |
 | [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator, watch (Time 2) | In 1.0.0 the wrist movement that lights the screen can also close it (changed on `main`, not released or tried on a wrist); walking or gestures may too |
@@ -185,6 +186,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Call light separate | upstream PR 3511 | Vladislav Lapin |
 | Backlight colour on the watch | upstream PR 3519 | Joseph Mearman |
 | Night colour fade | upstream PR 3520 | Joseph Mearman |
+| Dictation lock and action bar touch fixes | upstream PR 3529 | Eric Migicovsky |
 | Texts no longer cut off | VibbleOS | VibbleOS |
 | Swipe right in Weather | VibbleOS | VibbleOS |
 | Workout screens | VibbleOS | VibbleOS |

@@ -43,6 +43,14 @@ watch.
 - A one-page [watch check](docs/vibbleos/watch-check.md) for trying a build on a
   wrist, and a [recipe](.agents/skills/add-feature/SKILL.md) that AI agents
   follow when asked for a new feature.
+- Dictation lock (PebbleOS #3529): dictation waits 2.5 seconds of silence
+  instead of 2, and can record through a longer pause. While it says
+  *Listening* (*In ascolto*), press Up or tap the padlock to lock it: the text
+  reads *Listening 🔒* (*In ascolto 🔒*) and a short vibration confirms it.
+  Center or ✓ ends the recording, Back cancels it, and it stops by itself after
+  15 seconds at most; the next dictation starts unlocked. Only the two action
+  bar icons react to touch while recording. Not tried on a watch; the Italian
+  Time 2 screens were not captured.
 
 ### Changed
 
@@ -68,6 +76,11 @@ watch.
 
 ### Fixed
 
+- On round watches, an action bar tap now matches the icon above it on every
+  action bar, instead of using three equal zones that could press the wrong
+  icon (PebbleOS #3529). Not tried on round hardware.
+- An action bar icon no longer looks stuck as pressed when the bar is removed
+  and added again while a button is held (PebbleOS #3529).
 - An experimental power option switched off the 3.3 V supply of the Time 2 and
   left the screen black. It is removed; normal packages never had it on. What to
   do, and which file to install, is in
