@@ -150,8 +150,20 @@ bool pbl_display_takes_areas(const struct pbl_display *disp) {
 
 uint16_t pbl_display_round_inset(const struct pbl_display *disp, uint16_t y) {
   const struct pbl_display_props *props = &disp->props;
+  const uint16_t rows = props->height / 2U;
+  uint16_t row;
 
-  return props->round_mask[(y < props->height / 2) ? y : (props->height - 1 - y)];
+  if (rows == 0U) {
+    return 0U;
+  }
+
+  row = (y < rows) ? y : (uint16_t)(props->height - 1U - y);
+  // The mask holds the rows of the top half: an odd height's middle row folds onto the last one
+  if (row >= rows) {
+    row = rows - 1U;
+  }
+
+  return props->round_mask[row];
 }
 
 int pbl_display_enable(const struct pbl_display *disp) {
@@ -275,6 +287,9 @@ int pbl_display_get_framebuffer(const struct pbl_display *disp, struct pbl_displ
 }
 
 int pbl_display_clear(const struct pbl_display *disp) {
+  struct pbl_display_state *state;
+  int ret;
+
   if (!pbl_device_is_ready(&disp->dev)) {
     return -ENODEV;
   }
@@ -283,11 +298,24 @@ int pbl_display_clear(const struct pbl_display *disp) {
     return -ENOTSUP;
   }
 
-  if (disp->state->busy) {
+  state = disp->state;
+
+  pbl_irq_lock();
+  if (state->busy) {
+    pbl_irq_unlock();
     return -EBUSY;
   }
+  state->busy = true;
+  pbl_irq_unlock();
 
-  return disp->ops->clear(disp);
+  ret = disp->ops->clear(disp);
+
+  // The clear is synchronous and does not call back; always release the state
+  pbl_irq_lock();
+  state->busy = false;
+  pbl_irq_unlock();
+
+  return ret;
 }
 
 int pbl_display_update(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
