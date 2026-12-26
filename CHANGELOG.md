@@ -17,8 +17,8 @@ section was checked on a watch.
   their range and number. Tap the card or press Select.
 - *Measure oxygen* in the blood oxygen detail of the Health app: one reading
   on request, at most two minutes (a trial: on the one Time 2 tried, a
-  successful reading came at 48 s). A filling bar shows how far the two
-  minutes have got. It needs oxygen on; the oxygen card is now listed also while
+  successful reading came at 48 s). A filling bar shows how far the measurement
+  has got and reaches full at its time limit (125 s). It needs oxygen on; the oxygen card is now listed also while
   it is off, and its button *Turn on oxygen* (*Attiva ossigeno*) turns the
   setting on. On the one Time 2 tried, a reading came out only on the fourth
   attempt; why the first three failed is not known.

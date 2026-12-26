@@ -11,11 +11,11 @@
 
 #define HR_MEASURE_TIMEOUT_MS       45000
 #define HR_MEASURE_CANCEL_NOTICE_MS 2000
-//! The wearer's limit for an on-demand blood oxygen measurement, shown as a filling bar.
-#define SPO2_MEASURE_DURATION_MS 120000
 //! The activity service ends a blood oxygen measurement on its own; this is only the backstop,
 //! past the two-minute wearer limit.
 #define SPO2_MEASURE_TIMEOUT_MS 125000
+//! The filling bar spans the same time as the backstop, so it never sits full before the end.
+#define SPO2_MEASURE_DURATION_MS SPO2_MEASURE_TIMEOUT_MS
 
 typedef enum HrMeasureBlock {
   HrMeasureBlock_None,
@@ -45,7 +45,7 @@ static inline bool hr_measure_spo2_reading_is_uncertain(uint8_t percent, uint8_t
   return (percent > 0) && (confidence < HRM_CONFIDENCE_HIGH);
 }
 
-//! How far the on-demand oxygen measurement has got, from 0 to 1000 (full at two minutes).
+//! How far the on-demand oxygen measurement has got, from 0 to 1000 (full at the timeout).
 static inline int16_t hr_measure_spo2_progress_permille(uint32_t elapsed_ms) {
   if (elapsed_ms >= SPO2_MEASURE_DURATION_MS) {
     return 1000;
