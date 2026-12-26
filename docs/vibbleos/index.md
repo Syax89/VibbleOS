@@ -68,6 +68,8 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
   current code already does all of it.
 - [Visual review notes](design/Review-notes.md): verdict and remaining limits
   from the visual review.
+- [Menu texts](design/Menu-texts.md): which menu entries a wearer cannot work
+  out, with proposed wording.
 - [Getting started](../getting_started/index.md): installing the tools. Where it says to clone
   the PebbleOS repository, clone VibbleOS instead.
 
@@ -85,4 +87,5 @@ performance.md
 features.md
 design/Standard.md
 design/Review-notes.md
+design/Menu-texts.md
 ```

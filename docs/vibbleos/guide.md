@@ -373,6 +373,11 @@ is a change: before, the sensor ran for every manual workout.
   out only on the fourth attempt, and the cause is not known.
 - The history covers today only and starts again at midnight. **It is not a
   medical device.**
+- **Not in the phone's health apps:** the watch puts blood oxygen in the
+  per-minute activity records it sends to the phone, but the Pebble phone app
+  does not read that value. It writes steps, heart rate, sleep and workouts to
+  Apple Health and Health Connect, not blood oxygen. Checked in the app's
+  public code of 22 December 2026, not on a phone.
 - *Stand-By Mode* (*Settings > Battery*, on by default) stops the automatic
   readings after about 30 minutes without movement, so gaps are expected. From
   reading the code, not checked on a wrist.

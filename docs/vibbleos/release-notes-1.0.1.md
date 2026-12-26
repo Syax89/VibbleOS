@@ -79,6 +79,8 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 - Most of what is new has not been checked on a watch
   ([feature list](features.md)). The [watch check](watch-check.md) is the page to
   try it with.
+- Blood oxygen does not reach Apple Health or Health Connect: the Pebble phone
+  app, in its public code of 22 December 2026, does not copy it there.
 - Battery life: no saving has been measured.
 - Start and response times are in [firmware timing](performance.md).
 
@@ -106,5 +108,7 @@ prova.
 - **Corretti:** sicurezza Bluetooth; sonno e passi non contati con certi
   quadranti; dettatura persa quando arriva una notifica; ora dopo il cambio di
   fuso.
+- **Ossigeno e telefono:** oggi l'app del telefono non lo scrive in Salute di
+  iPhone né in Health Connect.
 - **Limiti:** sull'unico Time 2 provato l'ossigeno è riuscito solo al quarto
   tentativo; quasi tutte le novità non sono ancora provate sull'orologio.

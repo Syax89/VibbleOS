@@ -30,6 +30,10 @@ the review proposed. The other labels it proposed, "Opzioni luce" and the
 shorter "Luce" for Flint (the small black and white screen), are not in the pack
 as such.
 
+## Menu by menu
+
+The wording of every menu, with proposals, is in [menu texts](Menu-texts.md).
+
 ## Open usability points (1.0.1, `0fb3ff23d`)
 
 A second review, on 26 December 2026, of screenshots, one watch log and the code.
