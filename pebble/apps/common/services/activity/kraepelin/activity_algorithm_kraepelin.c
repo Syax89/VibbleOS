@@ -87,6 +87,11 @@ typedef struct {
   AlgMinuteDLSRecord dls_record;
   AlgMinuteFileRecord file_record;
 
+  // Open handle to the minute data settings file, kept across writes so each 15-minute record
+  // does not reopen and rescan the whole file. Only this module uses the file; all access is
+  // under the algorithm mutex.
+  struct pbl_settings_file *minute_file;
+
   // How many records we have in our minute data settings file
   uint16_t num_minute_records;
 
@@ -130,20 +135,32 @@ static void prv_unlock(void) {
 }
 
 // ----------------------------------------------------------------------------------------------
-// Open the minute data settings file and malloc space for the file struct
+// Get the minute data settings file, opening it once and keeping the handle open until deinit.
+// Opening scans the whole file, so keeping it open avoids that scan on every 15-minute record
+// and on history reads.
 // We use PBL_NOINLINE to reduce the stack requirements during the minute handler
 static PBL_NOINLINE struct pbl_settings_file *prv_minute_data_file_open(void) {
+  if (s_alg_state->minute_file) {
+    return s_alg_state->minute_file;
+  }
   struct pbl_settings_file *file = pbl_malloc_check(sizeof(struct pbl_settings_file));
   if (pbl_settings_open(file, ALG_MINUTE_DATA_FILE_NAME, ALG_MINUTE_DATA_FILE_LEN) != 0) {
     PBL_LOG_ERR("No minute data file");
+    pbl_free(file);
     return nullptr;
   }
+  s_alg_state->minute_file = file;
   return file;
 }
 
 // ------------------------------------------------------------------------------------------------
 // Close the settings file and free the file struct
-static void prv_minute_data_file_close(struct pbl_settings_file *file) {
+static void prv_minute_data_file_close(void) {
+  struct pbl_settings_file *file = s_alg_state->minute_file;
+  if (!file) {
+    return;
+  }
+  s_alg_state->minute_file = nullptr;
   pbl_settings_close(file);
   pbl_free(file);
 }
@@ -339,19 +356,17 @@ static bool prv_minute_file_rewrite_cb(void *key_arg, size_t key_len, void *val_
 
 // ----------------------------------------------------------------------------------------------
 // Scan the existing minute file, validate it, keep only the most recent 'max_records' records
-// If the file handle is not NULL, it will be used. Otherwise, the file will be opened and then
-// closed again before we exit.
+// If the file handle is not NULL, it will be used. Otherwise, the kept-open minute file is used.
+// The handle stays open across calls unless a corrupt file has to be deleted.
 static struct pbl_settings_file *prv_validate_and_trim_minute_file(struct pbl_settings_file *file,
                                                                    uint16_t max_records) {
-  bool need_close = false;
   bool nuke_file = false;
 
   // Reset total # of records we have. We will update this after we scan the file
   s_alg_state->num_minute_records = 0;
 
-  // Open settings file containing our minute data
+  // Use the open settings file containing our minute data, opening it if needed
   if (file == nullptr) {
-    need_close = true;
     file = prv_minute_data_file_open();
     if (file == nullptr) {
       goto exit;
@@ -385,12 +400,9 @@ static struct pbl_settings_file *prv_validate_and_trim_minute_file(struct pbl_se
               s_alg_state->num_minute_records);
 
 exit:
-  if (file && (need_close || nuke_file)) {
-    prv_minute_data_file_close(file);
-    file = nullptr;
-  }
-
   if (nuke_file) {
+    prv_minute_data_file_close();
+    file = nullptr;
     PBL_LOG_WRN("Detected invalid minute data file, deleting it");
     pbl_fs_unlink(ALG_MINUTE_DATA_FILE_NAME);
   }
@@ -467,9 +479,6 @@ static bool prv_write_minute_file_record(AlgMinuteFileRecord *file_record) {
   }
 
 exit:
-  if (minute_file) {
-    prv_minute_data_file_close(minute_file);
-  }
   return success;
 }
 
@@ -874,6 +883,7 @@ bool activity_algorithm_deinit(void) {
   PBL_ASSERTN(s_alg_state);
   PBL_ASSERTN(s_alg_state->k_state);
 
+  prv_minute_data_file_close();
   pbl_mutex_deinit(&s_alg_state->mutex);
 #ifdef CONFIG_SERVICE_HRM
   // Anything left subscribed would pin the sensor on
@@ -1326,9 +1336,6 @@ static bool prv_read_minutes(AlgReadMinutesContext *context, time_t oldest_reque
   success = true;
 
 exit:
-  if (file) {
-    prv_minute_data_file_close(file);
-  }
   prv_unlock();
   return success;
 }
@@ -1407,9 +1414,6 @@ bool activity_algorithm_minute_file_info(bool compact_first, uint32_t *num_recor
   success = true;
 
 exit:
-  if (file) {
-    prv_minute_data_file_close(file);
-  }
   prv_unlock();
 
   if (success) {
@@ -1433,6 +1437,7 @@ bool activity_algorithm_test_fill_minute_file(void) {
   prv_init_minute_record(&record.hdr, utc_sec, true /*for_file*/);
 
   // Delete old file so this doesn't take forever, in case it's already got a lot of data in it
+  prv_minute_data_file_close();
   pbl_fs_unlink(ALG_MINUTE_DATA_FILE_NAME);
   s_alg_state->num_minute_records = 0;
 
