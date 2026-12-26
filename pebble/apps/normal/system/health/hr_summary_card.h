@@ -29,3 +29,6 @@ GColor health_hr_summary_card_get_bg_color(Layer *layer);
 
 //! Health hr summary layer should show select click indicator
 bool health_hr_summary_show_select_indicator(Layer *layer);
+
+//! Start or stop the pulsing heart while the card is on screen (or hidden behind another card)
+void health_hr_summary_card_set_active(Layer *layer, bool active);

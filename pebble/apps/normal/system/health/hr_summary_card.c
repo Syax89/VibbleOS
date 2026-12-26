@@ -31,6 +31,7 @@ typedef struct HealthHrSummaryCardData {
   GDrawCommandSequence *pulsing_heart;
   uint32_t pulsing_heart_frame_index;
   AppTimer *pulsing_heart_timer;
+  bool active; //!< Card is the visible one and its window is on screen
   uint32_t num_heart_beats;
   uint32_t now_bpm;
   uint32_t resting_bpm;
@@ -50,12 +51,40 @@ typedef struct HealthHrSummaryCardData {
                      system_theme_get_fg_color()))
 #define CARD_BACKGROUND_COLOR (system_theme_get_bg_color())
 
+static void prv_pulsing_heart_timer_cb(void *context);
+
+static void prv_pulsing_heart_timer_start(Layer *base_layer) {
+  HealthHrSummaryCardData *data = layer_get_data(base_layer);
+  if (data->pulsing_heart_timer || !data->active || !data->pulsing_heart) {
+    return;
+  }
+  data->pulsing_heart_frame_index = 0;
+  data->num_heart_beats = 0;
+  data->pulsing_heart_timer = app_timer_register(0, prv_pulsing_heart_timer_cb, base_layer);
+}
+
+static void prv_pulsing_heart_timer_stop(Layer *base_layer) {
+  HealthHrSummaryCardData *data = layer_get_data(base_layer);
+  if (data->pulsing_heart_timer) {
+    app_timer_cancel(data->pulsing_heart_timer);
+    data->pulsing_heart_timer = nullptr;
+  }
+}
+
 static void prv_pulsing_heart_timer_cb(void *context) {
   Layer *base_layer = context;
   HealthHrSummaryCardData *data = layer_get_data(base_layer);
 
+  data->pulsing_heart_timer = nullptr;
+  if (!data->active) {
+    return;
+  }
+
   const uint32_t duration = gdraw_command_sequence_get_total_duration(data->pulsing_heart);
   const uint32_t num_frames = gdraw_command_sequence_get_num_frames(data->pulsing_heart);
+  if ((duration == 0) || (num_frames == 0)) {
+    return;
+  }
   const uint32_t timer_duration = duration / num_frames;
   const uint32_t max_heart_beats = PULSING_HEART_TIMEOUT / duration;
 
@@ -245,8 +274,6 @@ Layer *health_hr_summary_card_create(HealthData *health_data) {
     .timestamp_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
   };
 
-  data->pulsing_heart_timer = app_timer_register(0, prv_pulsing_heart_timer_cb, base_layer);
-
   return base_layer;
 }
 
@@ -268,9 +295,23 @@ void health_hr_summary_card_select_click_handler(Layer *layer) {
   app_window_stack_push(window, true);
 }
 
+void health_hr_summary_card_set_active(Layer *base_layer, bool active) {
+  HealthHrSummaryCardData *data = layer_get_data(base_layer);
+  if (data->active == active) {
+    return;
+  }
+  data->active = active;
+  if (active) {
+    prv_pulsing_heart_timer_start(base_layer);
+  } else {
+    prv_pulsing_heart_timer_stop(base_layer);
+  }
+}
+
 void health_hr_summary_card_destroy(Layer *base_layer) {
   HealthHrSummaryCardData *data = layer_get_data(base_layer);
-  app_timer_cancel(data->pulsing_heart_timer);
+  data->active = false;
+  prv_pulsing_heart_timer_stop(base_layer);
   gdraw_command_sequence_destroy(data->pulsing_heart);
   pbl_i18n_free_all(base_layer);
   layer_destroy(base_layer);

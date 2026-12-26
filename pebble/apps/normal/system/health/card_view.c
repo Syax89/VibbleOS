@@ -329,7 +329,17 @@ static void prv_schedule_slide_animation(HealthCardView *health_card_view, Card 
   health_card_view->slide_animation = animation_spawn_create(curr_out, next_in, bg_anim, nullptr);
   animation_schedule(health_card_view->slide_animation);
 
+#ifdef CONFIG_SERVICE_HRM
+  if (health_card_view->current_card_index == Card_HrSummary) {
+    health_hr_summary_card_set_active(health_card_view->card_layers[Card_HrSummary], false);
+  }
+#endif
   health_card_view->current_card_index = next_card_index;
+#ifdef CONFIG_SERVICE_HRM
+  if (health_card_view->current_card_index == Card_HrSummary) {
+    health_hr_summary_card_set_active(health_card_view->card_layers[Card_HrSummary], true);
+  }
+#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -445,19 +455,36 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   }
 }
 
+#endif
+
 static void prv_window_appear_handler(Window *window) {
   HealthCardView *health_card_view = window_get_user_data(window);
+  (void)health_card_view;
+#ifdef CONFIG_TOUCH
   health_card_view->touch_active = false;
   health_card_view->touch_moved = false;
   touch_service_subscribe(prv_touch_handler, health_card_view);
+#endif
+#ifdef CONFIG_SERVICE_HRM
+  if (health_card_view->current_card_index == Card_HrSummary) {
+    health_hr_summary_card_set_active(health_card_view->card_layers[Card_HrSummary], true);
+  }
+#endif
 }
 
 static void prv_window_disappear_handler(Window *window) {
   HealthCardView *health_card_view = window_get_user_data(window);
+  (void)health_card_view;
+#ifdef CONFIG_TOUCH
   health_card_view->touch_active = false;
   touch_service_unsubscribe();
-}
 #endif
+#ifdef CONFIG_SERVICE_HRM
+  if (health_card_view->current_card_index == Card_HrSummary) {
+    health_hr_summary_card_set_active(health_card_view->card_layers[Card_HrSummary], false);
+  }
+#endif
+}
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // API Functions
@@ -483,12 +510,10 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
   };
   window_init(&health_card_view->window, "Health Card View");
   window_set_user_data(&health_card_view->window, health_card_view);
-#ifdef CONFIG_TOUCH
   window_set_window_handlers(&health_card_view->window, &(WindowHandlers){
                                                           .appear = prv_window_appear_handler,
                                                           .disappear = prv_window_disappear_handler,
                                                         });
-#endif
   window_set_click_config_provider_with_context(&health_card_view->window,
                                                 prv_click_config_provider, health_card_view);
   Layer *window_root = window_get_root_layer(&health_card_view->window);
