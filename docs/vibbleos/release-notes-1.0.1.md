@@ -18,7 +18,8 @@ while.
 
 - **Hold on the watchface** to open the app menu, on by default.
 - **Blood oxygen:** a detail screen with today's chart, and *Measure now* for one
-  reading on request.
+  reading on request, up to two minutes, with a warning when the reading is
+  uncertain.
 - **Heart rate:** *Measure HR now* for one reading on request.
 - **Sleep:** a *Last night* page. With heart rate monitoring on, the watch can
   also use it to check that it is on your wrist.
@@ -62,6 +63,8 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 - Words are no longer lost when a notification covers a dictation.
 - The watchface shows the new time at once after a time zone change.
 - The last blood oxygen reading survives a restart.
+- Timed blood oxygen readings are no longer skipped with the wrist flat on a
+  desk when the heart rate says the watch is worn. Not tried on a watch.
 - Some cases where the watch stayed awake or woke up for nothing, after a
   microphone or Bluetooth error, on the charger or with a heart sensor that could
   not turn on. No saving has been measured.
@@ -89,7 +92,8 @@ The 1.0.1 files are not published. Once they are, follow
 prova.
 
 - **Novità:** tieni il dito sul quadrante per aprire il menu (acceso di serie);
-  dettaglio dell'ossigeno con grafico di oggi e *Misura ora*; *Misura ora il
+  dettaglio dell'ossigeno con grafico di oggi e *Misura ora* (fino a due
+  minuti, con avviso *Lettura incerta*); *Misura ora il
   battito*; pagina *Stanotte*; colore della luce scelto dall'orologio; luce
   delle chiamate separata; lucchetto della dettatura (**Su** mentre è
   *In ascolto*, al massimo 15 secondi).

@@ -354,15 +354,19 @@ is a change: before, the sensor ran for every manual workout.
   and how many there are. With one reading or none it says why there is no chart.
 - **Measure now:** on the detail screen press Select or tap the button *Measure
   now*, with the watch worn snugly and the charger unplugged, and keep your arm
-  still. "Measuring…" shows with the lungs icon for at most about a minute.
+  still. "Measuring…" shows with the lungs icon for at most two minutes (a
+  trial length).
   Select (the X) or Back cancels, and the button then reads *Measurement
   cancelled* for 2 seconds. The measurement ends at the first reading the sensor
-  is confident about; if none comes, the last usable one is shown when the time
-  runs out. It shows as "Reading complete" with the percentage, and goes into
-  the card and today's chart. With no usable reading: "Could not measure". Both
-  [stay until you close them](#notices-that-stay). With the charger plugged in
-  nothing is measured and a notice says why. With *SpO2* off the button is not
-  shown.
+  is confident about and shows it as "Reading complete" with the percentage.
+  [It stays until you close it](#notices-that-stay). With no usable reading:
+  "Could not measure". With the charger plugged in nothing is measured and a
+  notice says why. With *SpO2* off the button is not shown.
+- **Uncertain reading:** a value the sensor is less sure about shows as
+  "Uncertain reading" ("Lettura incerta") with the percentage, "Keep still and
+  try again." and a warning icon, while the measurement goes on. A confident
+  reading replaces it; otherwise it stays when the time runs out. The value
+  still goes into the card and today's chart. Not tried on a watch.
 - If it fails, keep still and try again. On the one Time 2 tried, a reading came
   out only on the fourth attempt, and the cause is not known.
 - The history covers today only and starts again at midnight. **It is not a
@@ -370,10 +374,10 @@ is a change: before, the sensor ran for every manual workout.
 - *Stand-By Mode* (*Settings > Battery*, on by default) stops the automatic
   readings after about 30 minutes without movement, so gaps are expected. From
   reading the code, not checked on a wrist.
-- A timed reading is also put off while you walk, while the watch is nearly flat
-  (screen up or down, even on the wrist) or while it seems off the wrist, so the
-  card can stay on *Yesterday*. *Measure now* does not wait for these. From
-  reading the code.
+- A timed reading is also put off while you walk or while the watch seems off
+  the wrist, and while it is nearly flat (screen up or down) with no recent heart
+  rate reading saying that it is worn, so the card can stay on *Yesterday*.
+  *Measure now* does not wait for these. From reading the code.
 - Usability check: the card without a reading and the order of the cards were
   seen in Italian in the emulator; the chart only in automated screen tests with
   sample values. On a Time 2, the card once stayed on *Yesterday* (cause not

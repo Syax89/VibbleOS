@@ -49,10 +49,12 @@ For example, a voice reply to a message.
 | H1 | Keeping still, a blood oxygen reading appears on its card, and a tap opens its detail. | |
 | H2 | Heart rate card, Select, *Measure HR now*, charger unplugged: a number in BPM comes out within 45 seconds. | |
 | H3 | Start it again and press Back: it stops and says *Measurement cancelled*. | |
-| H4 | Blood oxygen detail, *Measure now*, charger unplugged, arm still: a percentage comes out within about a minute. Write down how many tries it took. | |
+| H4 | Blood oxygen detail, *Measure now*, charger unplugged, arm still: a percentage comes out within two minutes. Write down the seconds and how many tries it took. | |
 | H5 | While measuring and at the result, icon and text are centred and nothing touches an edge. | |
 | H6 | *Battery > Stand-By Mode*, off and on again: the notice stays until you close it. | |
 | H7 | With *HR During Activity* off: *Workout* says once that heart rate is hidden. | |
+| H8 | If *Lettura incerta* (*Uncertain reading*) shows: it has a value and a warning, and stays until you close it or a good reading replaces it. | |
+| H9 | With *HR Monitoring* on, after an hour with the wrist flat on a desk: the card has a reading from that hour. | |
 
 ## Charging and large text
 
