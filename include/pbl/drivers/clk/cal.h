@@ -67,6 +67,7 @@ struct pbl_clk_cal_state {
   struct pbl_freq_track ft;
   struct pbl_timer timer;
   uint64_t rate_mhz;
+  uint64_t nominal_mhz;
   uint64_t held_mhz;
   uint32_t accepted;
   uint32_t rejected;

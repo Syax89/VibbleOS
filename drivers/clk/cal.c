@@ -112,6 +112,7 @@ void pbl_clk_cal_start(const struct pbl_clk_cal *cal, float nominal_hz) {
   st->cal = cal;
   pbl_freq_track_init(&st->ft, cal->params);
   st->rate_mhz = (uint64_t)llroundf(nominal_hz * 1000.0f);
+  st->nominal_mhz = st->rate_mhz;
   pbl_timer_init(&st->timer, prv_timer_cb);
 
   pbl_irq_lock();
@@ -180,6 +181,8 @@ void pbl_clk_cal_hold(const struct pbl_clk_cal *cal, uint64_t rate_mhz) {
     prv_set_rate(cal, rate_mhz);
   } else if (cal->state->accepted > 0U) {
     prv_publish(cal);
+  } else {
+    prv_set_rate(cal, cal->state->nominal_mhz);
   }
 }
 
