@@ -85,6 +85,9 @@ watch.
 - A nearby device that floods Bluetooth no longer blocks it until a restart
   (upstream fix).
 - The *Measure HR now* error fits on the screen at the largest text size.
+- With an app that reads motion quickly, a short delay no longer restarts the
+  motion sensor stream (112 restarts in one night on one watch). The fix itself
+  was not tried on a watch.
 
 ### Documentation
 
