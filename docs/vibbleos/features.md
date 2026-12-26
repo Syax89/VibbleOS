@@ -17,9 +17,9 @@ says how to use it.
 - **Tried:** *Tests* are automated tests on a computer, *Emulator* is the
   simulated watch. Code review is noted below the lists.
 - **On a real watch,** no feature has been checked one by one. A build of the
-  1.0.0 code was reported to work on a Pebble Time 2; only *Shake to close* has a
-  recorded finding there. The *Tried* column lists *watch* only where a feature
-  was singled out.
+  1.0.0 code was reported to work on a Pebble Time 2, with a finding on *Shake to
+  close*; a later trial build added one on blood oxygen. The *Tried* column
+  lists *watch* only where a feature was singled out.
 
 ### Notifications and messages
 
@@ -109,8 +109,8 @@ says how to use it.
 | [Last night](guide.md#last-night): sleep time and battery at both ends (1.0.1) | *Health >* sleep detail, first page | On | Tests (images with sample values) | Not seen in the emulator or on a watch |
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate**; 1.0.1 says so in the row and once in *Workout* | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
-| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; today only; *Stand-By Mode* leaves gaps; not a medical reading |
-| [Measure blood oxygen now](guide.md#blood-oxygen-on-the-watch) (1.0.1) | *Health >* blood oxygen detail | Button shown only with SpO2 on; measures only when asked | Tests, build | A successful reading never seen; not tried in the emulator or on a watch; not a medical reading |
+| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading), watch (Time 2) | The card once stayed on *Yesterday* (cause not confirmed); today only; *Stand-By Mode* leaves gaps; not a medical reading |
+| [Measure blood oxygen now](guide.md#blood-oxygen-on-the-watch) (1.0.1) | *Health >* blood oxygen detail | Button shown only with SpO2 on; measures only when asked | Tests, emulator (without a reading), watch (Time 2) | On the one watch tried, a reading came out only on the fourth attempt, cause unknown; not a medical reading |
 
 | [Sleep and sensor diary](guide.md#diary-in-the-watch-log) in the watch log (1.0.1) | Watch log; no screen | On with *Health Tracking* | Tests | Download from the phone app not tried; daily count restarts with the watch |
 
@@ -140,6 +140,11 @@ says how to use it.
 | [Driver fixes](guide.md#more-fixes): screen, speaker, motor, sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests for some parts; the others have no test of their own | Never tried on a watch; no saving measured |
 | [Small power savings](guide.md#more-fixes): shorter fast Bluetooth mode after connecting, fewer writes | Internal | On | Tests in part | Saving not measured |
 | [Microphone released after a recording error](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On | Tests | Not tried on a watch |
+| [Bluetooth security fixes](guide.md#more-fixes) (1.0.1, upstream PR 3514) | Internal, no control changes | On | Tests | Not tried on a watch; if the phone forgot the watch, [forget the phone on the watch too](guide.md#pairing-again) |
+| [Dictation kept when a notification covers it](guide.md#more-fixes) (1.0.1) | Dictation | On | Tests | Not tried on a watch |
+| [Time shown at once after a time zone or hour change](guide.md#more-fixes) (1.0.1) | Watchface | On | Tests | Not tried on a watch |
+| [Sound, screen and contacts driver fixes](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On; contacts only with experimental hands-free | Tests | Not tried on a watch; no power measured |
+| [Sleep and steps with apps that read motion often](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On | Tests, not for the sensor restart | Not tried on a watch |
 | [Experimental power options](battery.md#experimental-power-options): fewer wake-ups, sensor and audio changes (1.0.1) | `CONFIG_VIBBLE_POWER_EXPERIMENTS` | **Off; in no published package** | Tests, build | One trial package gave a [black screen](black-screen.md), from a change now removed; the rest not judged, no power measured |
 | [Heart sensor off while Health is open](guide.md#measure-heart-rate-now) (1.0.1) | Health app | On | Tests | Saving not measured |
 | [Night report](guide.md#diary-in-the-watch-log) from the watch diary | `tools/night_report.py`, on a computer | Run by hand | Tests with made-up lines | Never run on a real diary |
@@ -187,6 +192,11 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Backlight colour on the watch | upstream PR 3519 | Joseph Mearman |
 | Night colour fade | upstream PR 3520 | Joseph Mearman |
 | Dictation lock and action bar touch fixes | upstream PR 3529 | Eric Migicovsky |
+| Bluetooth security fixes | upstream PR 3514, from Apache NimBLE | Ave Özkal, Joshua Jun, Apache NimBLE authors |
+| Dictation kept when a notification covers it | upstream PR 3509 | Vladislav Lapin |
+| Time after a time zone or hour change | VibbleOS (upstream report 3507) | VibbleOS |
+| Sound, screen and contacts driver fixes | VibbleOS (upstream reports 3523, 3524, 3526) | VibbleOS |
+| Sleep and steps with apps that read motion often | VibbleOS | VibbleOS |
 | Texts no longer cut off | VibbleOS | VibbleOS |
 | Swipe right in Weather | VibbleOS | VibbleOS |
 | Workout screens | VibbleOS | VibbleOS |
@@ -346,6 +356,10 @@ PebbleOS.
   the checks passed except the recovery and factory firmware builds: one
   factory build failed at a source update step and another was cancelled.
   Nothing tried on a watch.
+
+- Ports from PebbleOS, backlight colour and on-demand blood oxygen (up to
+  `41d6f1f8d`): tests, 717 of 717, passed; the checks on GitHub passed. On a
+  Time 2 only the blood oxygen reading is recorded, as above.
 
 ## Adding an entry
 

@@ -356,21 +356,29 @@ is a change: before, the sensor ran for every manual workout.
   now*, with the watch worn snugly and the charger unplugged, and keep your arm
   still. "Measuring…" shows with the lungs icon for at most about a minute.
   Select (the X) or Back cancels, and the button then reads *Measurement
-  cancelled* for 2 seconds. The first good reading shows as "Reading complete"
-  with the percentage, and goes into the card and today's chart; otherwise
-  "Could not measure". Both [stay until you close them](#notices-that-stay).
-  With the charger plugged in nothing is measured and a notice says why. With
-  *SpO2* off the button is not shown.
+  cancelled* for 2 seconds. The measurement ends at the first reading the sensor
+  is confident about; if none comes, the last usable one is shown when the time
+  runs out. It shows as "Reading complete" with the percentage, and goes into
+  the card and today's chart. With no usable reading: "Could not measure". Both
+  [stay until you close them](#notices-that-stay). With the charger plugged in
+  nothing is measured and a notice says why. With *SpO2* off the button is not
+  shown.
+- If it fails, keep still and try again. On the one Time 2 tried, a reading came
+  out only on the fourth attempt, and the cause is not known.
 - The history covers today only and starts again at midnight. **It is not a
   medical device.**
 - *Stand-By Mode* (*Settings > Battery*, on by default) stops the automatic
   readings after about 30 minutes without movement, so gaps are expected. From
   reading the code, not checked on a wrist.
+- A timed reading is also put off while you walk, while the watch is nearly flat
+  (screen up or down, even on the wrist) or while it seems off the wrist, so the
+  card can stay on *Yesterday*. *Measure now* does not wait for these. From
+  reading the code.
 - Usability check: the card without a reading and the order of the cards were
-  seen in Italian in the emulator; readings, *Yesterday* and the detail only in
-  automated screen tests with sample values. **A real reading has never been
-  seen**, and neither screen was tried on a watch. *Measure now* has tests only:
-  no successful on-demand reading has been seen.
+  seen in Italian in the emulator; the chart only in automated screen tests with
+  sample values. On a Time 2, the card once stayed on *Yesterday* (cause not
+  confirmed) and *Measure now* gave a reading on the fourth attempt. The other
+  states were not checked on a watch.
 
 ## Sleep and heart rate
 
@@ -471,11 +479,18 @@ For testing on a wrist. There is no screen and nothing to turn on; it needs
 - when a sleep period of about an hour or more is thrown away, and why: watch
   not worn, or too much movement;
 - once a day, how long the heart sensor was on, how many battery points were
-  used and over how many minutes of tracking.
+  used and over how many minutes of tracking;
+- when you use [*Measure now*](#blood-oxygen-on-the-watch) for blood oxygen:
+  that it started, then the percentage or that there was no reading.
 
-The lines hold no heart rate values, and the watch sends nothing new on its own.
-The log has a fixed size and overwrites its oldest lines. The daily count starts
-again after a restart, and shorter rests are not listed.
+Every blood oxygen measurement, timed or on request, also adds lines that start with
+`SpO2`: how many results the sensor gave, the last value and how sure the sensor
+was, and the signal, current and gain of each light.
+
+**The log holds no heart rate values, but it does hold blood oxygen values.**
+The watch sends nothing new on its own. The log has a fixed size and overwrites
+its oldest lines. The daily count starts again after a restart, and shorter
+rests are not listed.
 
 To get the log, in the Pebble app open *Report a bug* and tap the share icon at
 the top: it makes a `.zip` file without sending a report. This comes from reading
@@ -744,6 +759,21 @@ Nothing to enable. None of these was tried on a watch.
 - **Microphone (on `main` for 1.0.1):** after a recording error the watch now
   lets the microphone go and can sleep deeply again, instead of waiting for the
   app to close. Tested on a computer only.
+- **Dictation and notifications (on `main` for 1.0.1):** if a notification
+  covers the watch before the transcription arrives, the words already spoken
+  are kept.
+- **Time zone and hour changes (on `main` for 1.0.1):** the watchface shows the
+  new time at once, not up to a minute later.
+- **Sound, screen and hands-free (on `main` for 1.0.1):** some audio clocks are
+  switched off after a sound or a recording; a slow screen update is no longer
+  cancelled half-way; an error while saving phone contacts (experimental
+  hands-free) no longer writes past its memory. No power was measured.
+- **Bluetooth security (on `main` for 1.0.1):** nearby devices can no longer
+  pair without a prompt, remove your phone's pairing or block Bluetooth by
+  flooding it. See [Pairing again](#pairing-again).
+- **Sleep and steps (on `main` for 1.0.1):** they are counted also while a
+  watchface or app reads motion often, and a short delay no longer restarts the
+  motion sensor.
 - **Bluetooth:** if the phone does not grant the slow, power saving connection,
   the watch asks again later.
 - **Battery safety:** the discharge current limit is written again after an

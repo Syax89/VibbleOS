@@ -5,8 +5,8 @@ of each are in [the feature list](docs/vibbleos/features.md).
 
 ## 1.0.1 (not released yet)
 
-On `main`, without a tag or release. Nothing in this section was checked on a
-watch.
+On `main`, without a tag or release. Unless an entry says so, nothing in this
+section was checked on a watch.
 
 ### Added
 
@@ -16,7 +16,13 @@ watch.
 - Blood oxygen detail screen in the Health app: today's readings as a chart, with
   their range and number. Tap the card or press Select.
 - *Measure now* in the blood oxygen detail of the Health app: one SpO2 reading
-  on request, at most about a minute. It needs *SpO2* on. Not tried on a watch.
+  on request, at most about a minute. It needs *SpO2* on. On the one Time 2
+  tried, a reading came out only on the fourth attempt; why the first three
+  failed is not known.
+- For wrist tests, the watch log now records what each blood oxygen session
+  produced, including the last value and the signal of each light
+  ([diary](docs/vibbleos/guide.md#diary-in-the-watch-log)). The watch sends
+  nothing new on its own.
 - *Measure HR now* in the heart rate detail of the Health app: one reading on
   request, at most 45 seconds.
 - *Last night*, the first page of the sleep detail: time slept, from when to
