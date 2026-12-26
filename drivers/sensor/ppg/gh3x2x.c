@@ -834,7 +834,7 @@ static int prv_recover_chip_reset(const struct pbl_gh3x2x *gh) {
   const bool was_sampling = state->sampling;
   uint8_t saved_gain[PBL_GH3X2X_MAX_SLOTS][PBL_GH3X2X_NUM_RX];
   uint8_t saved_drv[PBL_GH3X2X_MAX_SLOTS];
-  int ret;
+  int ret = 0;
 
   memcpy(saved_gain, state->gain_code, sizeof(saved_gain));
   memcpy(saved_drv, state->drv_code, sizeof(saved_drv));
@@ -910,7 +910,13 @@ static int prv_set_reg(const struct pbl_gh3x2x *gh, uint16_t addr, uint16_t mask
     prv_drain(gh);
   }
 
-  return prv_finish(gh, prv_update(gh, addr, mask, val));
+  ret = prv_update(gh, addr, mask, val);
+  if (ret == 0) {
+    // Cached raw samples were taken at the old setting
+    gh->state->last_valid = false;
+  }
+
+  return prv_finish(gh, ret);
 }
 
 static int prv_set_led(const struct pbl_gh3x2x *gh, uint8_t slot, int32_t *val) {
