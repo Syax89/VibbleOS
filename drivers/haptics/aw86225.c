@@ -814,6 +814,8 @@ static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_
   } else {
     step = (step % 10 <= -5) ? (step / 10 - 1) : (step / 10);
   }
+  // A near-edge frequency can need one step beyond the 6-bit signed trim
+  step = PBL_CLAMP(step, -32, 31);
 
   const uint8_t new_trim = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, (uint8_t)step);
   ret = prv_set_trim(dev, new_trim);
