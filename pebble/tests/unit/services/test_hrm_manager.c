@@ -1668,3 +1668,36 @@ PBL_TEST(hrm_manager, enable_failure_limit_stops_retries) {
   pbl_test_assert(!fake_work_is_scheduled(prv_get_timer()));
   sys_hrm_manager_unsubscribe(session_ref);
 }
+
+// While the sensor cannot turn on, changing a subscriber must not queue a system pass that can
+// decide nothing. Leaving Stand-By brings the sensor back and the calls post again.
+PBL_TEST(hrm_manager, no_reeval_wakeup_while_sensor_cannot_run) {
+  HRMSessionRef session_ref = sys_hrm_manager_app_subscribe(1, 1, 0, HRMFeature_BPM);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(hrm_ppg_is_running());
+
+  // Standing by powers the sensor down and closes the run-level gate.
+  hrm_manager_enable(false);
+  pbl_test_assert(!hrm_ppg_is_running());
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 0);
+
+  pbl_test_assert(sys_hrm_manager_set_update_interval(session_ref, PBL_SEC_PER_DAY, 0));
+  pbl_test_assert(sys_hrm_manager_set_update_interval(session_ref, 1, 0));
+  pbl_test_assert(sys_hrm_manager_set_features(session_ref, HRMFeature_BPM));
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 0);
+
+  // Leaving Stand-By has to bring the sensor back.
+  hrm_manager_enable(true);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(hrm_ppg_is_running());
+
+  // With the sensor runnable again the calls post their pass as before.
+  pbl_test_assert(sys_hrm_manager_set_update_interval(session_ref, 1, 0));
+  pbl_test_assert(fake_sys_work_count_callbacks() > 0);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(sys_hrm_manager_set_features(session_ref, HRMFeature_BPM));
+  pbl_test_assert(fake_sys_work_count_callbacks() > 0);
+
+  sys_hrm_manager_unsubscribe(session_ref);
+  fake_sys_work_callbacks_invoke_pending();
+}

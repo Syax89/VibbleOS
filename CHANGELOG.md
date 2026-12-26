@@ -83,6 +83,9 @@ watch.
 - Bluetooth: an error sending to the radio controller now releases the sleep
   block at once and is reported to the sender, instead of leaving it blocked for
   up to a second (upstream issue 3525).
+- The watch no longer wakes the processor to re-check a heart sensor that cannot
+  turn on, such as during Stand-By Mode or while charging. The saving has not
+  been measured (upstream issue 2188).
 - The Health notice about Insights is now translated.
 - A nearby device can no longer remove the pairing with your phone while the
   watch is not open to pairing (upstream fix). If the phone has forgotten the

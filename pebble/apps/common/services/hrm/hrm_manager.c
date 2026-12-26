@@ -526,6 +526,14 @@ static void prv_disable_work_cb(struct pbl_work *work) {
   prv_update_hrm_enable_system_cb(nullptr);
 }
 
+// A pass can act only when the sensor is running or the gates allow turning it on. Every path
+// that makes the sensor runnable again posts its own pass, so skip the wakeup otherwise.
+static void prv_schedule_update_if_needed(void) {
+  if (prv_can_turn_sensor_on() || hrm_ppg_is_running()) {
+    pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+  }
+}
+
 //! The background work queue needs its own handler for HRM data since we can't queue up generic
 //! events.
 static void prv_sys_work_hrm_handler(void *context) {
@@ -1047,7 +1055,7 @@ int hrm_manager_set_features(HRMSessionRef session, HRMFeature features) {
 
   // Re-evaluate right away: a feature change can turn the sensor on, off, or onto the other
   // optical path, and must not wait for the next sample to trigger a pass.
-  pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+  prv_schedule_update_if_needed();
   return 0;
 }
 
@@ -1069,7 +1077,7 @@ int hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_inter
   }
   pbl_mutex_unlock(&s_manager_state.lock);
 
-  pbl_sys_work_call(prv_update_hrm_enable_system_cb, nullptr);
+  prv_schedule_update_if_needed();
   return 0;
 }
 
