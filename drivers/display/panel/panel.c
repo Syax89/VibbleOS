@@ -60,6 +60,10 @@ int pbl_panel_set_rotation(const struct pbl_panel *panel, uint32_t rotation) {
 
 int pbl_panel_set_window(const struct pbl_panel *panel, uint16_t x0, uint16_t y0, uint16_t x1,
                          uint16_t y1) {
+  if (!pbl_device_is_ready(&panel->dev)) {
+    return -ENODEV;
+  }
+
   if (panel->ops->set_window == nullptr) {
     return -ENOTSUP;
   }

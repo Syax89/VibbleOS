@@ -104,9 +104,13 @@ static int prv_disable(const struct pbl_panel *panel) {
 }
 
 static int prv_unprepare(const struct pbl_panel *panel) {
-  pbl_busy_wait_us(POWER_SEQ_DELAY_US);
+  const struct pbl_panel_jdi_mip *jdi = prv_jdi(panel);
 
-  return prv_power_off(prv_jdi(panel));
+  if (jdi->state->powered) {
+    pbl_busy_wait_us(POWER_SEQ_DELAY_US);
+  }
+
+  return prv_power_off(jdi);
 }
 
 const struct pbl_panel_ops pbl_panel_jdi_mip_ops = {
