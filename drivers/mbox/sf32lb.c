@@ -5,6 +5,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/mbox/sf32lb.h>
+#include <pbl/kernel/barrier.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -79,6 +80,8 @@ static int prv_send_data(const struct pbl_mbox_controller *ctrl, uint8_t idx, co
     return -EOPNOTSUPP;
   }
 
+  // The message is already in shared RAM: order it before the doorbell
+  pbl_wmb();
   pbl_modifyl(0U, PBL_BIT(idx), mbox->base + SF32LB52_MAILBOX_C1ITR_OFFSET);
 
   return 0;
@@ -107,6 +110,8 @@ void pbl_mbox_sf32lb_irq_handler(const struct pbl_mbox_sf32lb *mbox) {
   uint32_t status = pbl_readl(mbox->base + SF32LB52_MAILBOX_C1MISR_OFFSET);
 
   pbl_writel(status, mbox->base + SF32LB52_MAILBOX_C1ICR_OFFSET);
+  // Order the clear before the clients read the channel
+  pbl_rmb();
 
   while (status != 0U) {
     uint8_t bit = (uint8_t)PBL_CTZ(status);

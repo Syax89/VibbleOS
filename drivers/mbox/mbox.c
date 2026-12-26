@@ -152,13 +152,15 @@ void pbl_mbox_free(const struct pbl_mbox_chan *chan) {
   }
 
   st = &ctrl->chans[idx];
+
+  pbl_irq_lock();
   if (st->cl == nullptr) {
+    pbl_irq_unlock();
     return;
   }
 
   ctrl->ops->shutdown(ctrl, (uint8_t)idx);
 
-  pbl_irq_lock();
   st->tx_active = false;
   st->tx_queued = false;
   st->cl = nullptr;
