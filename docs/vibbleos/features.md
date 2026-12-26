@@ -74,6 +74,7 @@ says how to use it.
 | [Lit backlight stays on with touch](guide.md#backlight-and-touch) in Quiet Time | *Settings > Quiet Time > Light While Silent > Light on touch* | Acts only when that row is Off (it is On) | Tests | The row does not say this |
 | [Music clock size](guide.md#music-clock-size) follows the status bar style | *Settings > Notifications > Clock & Music* | On; visible after choosing a style other than Default | Tests | None recorded |
 | [Dark theme legibility](guide.md#design-corrections) | Factory reset, group header, download errors | On, in the dark theme | Emulator | Round screens not evaluated |
+| [Dark dialogs and windows](guide.md#dark-mode-dialogs-and-windows) (1.0.1): black instead of gray in dark mode (upstream PR 3513) | Automatic with *Settings > Display > Dark Mode* | Off, with dark mode | Upstream tests; not tried on a Time 2 | Upstream screens from smaller emulators |
 | [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | Layout checked in English; the Auto-Lock hint also in Italian |
 | [Alarm and audio animations](guide.md#design-corrections) | Alarm dismissal, Call Audio menu | On | Emulator | None recorded |
 | [VibbleOS start-up logo](guide.md#start-up-logo) | While the Time 2 starts | On | Build | Never seen on a real start; recovery keeps the old logo |
@@ -176,6 +177,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | App download errors | VibbleOS | VibbleOS |
 | Health detail without data | VibbleOS | VibbleOS |
 | Dark theme legibility | VibbleOS | VibbleOS |
+| Dark dialogs and windows | upstream PR 3513 | Joseph Mearman |
 | Texts no longer cut off | VibbleOS | VibbleOS |
 | Swipe right in Weather | VibbleOS | VibbleOS |
 | Workout screens | VibbleOS | VibbleOS |

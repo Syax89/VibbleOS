@@ -100,6 +100,21 @@ not been tried on a watch.
 - Open points: nothing on screen says which of the two is in use. The message
   was seen in the emulator.
 
+## Dark mode dialogs and windows
+
+- Where: no new setting. It appears in dark mode (*Settings > Display > Dark
+  Mode*, set to *On*, *Scheduled* or *Sunset to Sunrise*). Dark mode is off by
+  default, so nothing changes until you turn it on.
+- What the wearer sees: notification dismissal, result and notice dialogs,
+  progress windows and their transitions are black instead of gray. Vector
+  icons swap black and white. The charging pop-up, the first low battery
+  warning, the first Timeline Quick View hint, the No Music screen and app
+  loading follow the theme too. Light mode is unchanged, and apps keep their
+  own colors.
+- Open points: read from the upstream change and its emulator screens on smaller
+  watches; not seen in the emulator or on a Time 2 here, at normal or large
+  text. It adds no screen-on time or power cost.
+
 ## Missing emoji
 
 - Where and steps: nothing to do; emoji in message text that showed as empty

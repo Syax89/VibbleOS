@@ -92,6 +92,9 @@ watch.
 - The watchface no longer shows the old time for up to a minute after a time
   zone change or a clock change of whole hours (PebbleOS #3507).
 - The *Measure HR now* error fits on the screen at the largest text size.
+- In dark mode, dialogs, progress windows, notification dismissal and their
+  transitions are black instead of gray; vector icons and the charging and first
+  low battery pop-ups follow the theme too (PebbleOS #3513).
 - With an app that reads motion quickly, a short delay no longer restarts the
   motion sensor stream (112 restarts in one night on one watch). The fix itself
   was not tried on a watch.
