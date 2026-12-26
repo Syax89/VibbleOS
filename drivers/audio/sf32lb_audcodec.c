@@ -254,6 +254,7 @@ static void prv_bias_off(const struct pbl_audio_sf32lb_audcodec *dev) {
   prv_clear(REG(PLL_CFG2), AUDCODEC_PLL_CFG2_EN_DIG);
   prv_clear(REG(PLL_CFG3), AUDCODEC_PLL_CFG3_EN_SDM);
   prv_clear(REG(PLL_CFG4), PLL_CFG4_EN_CLK_DIG);
+  prv_clear(REG(PLL_CFG5), AUDCODEC_PLL_CFG5_EN_CLK_CHOP_BG | AUDCODEC_PLL_CFG5_EN_CLK_CHOP_REFGEN);
   prv_clear(REG(REFGEN_CFG), AUDCODEC_REFGEN_CFG_EN);
   prv_write(REG(BG_CFG1), 0U);
   prv_write(REG(BG_CFG2), 0U);
@@ -407,11 +408,45 @@ static int prv_clock_on(const struct pbl_audio_sf32lb_audcodec *dev, const struc
   return 0;
 }
 
-// Powers the bias and the PLL down once no direction streams
+// Turns on the codec clock and the crystal buffer to the codec, without which its registers must
+// not be accessed
+static int prv_power_on(const struct pbl_audio_sf32lb_audcodec *dev) {
+  int ret;
+
+  if (dev->state->powered) {
+    return 0;
+  }
+
+  ret = pbl_clk_enable(&dev->clk);
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_modifyl(0U, PMUC_HXT_CR1_BUF_AUD_EN, dev->pmuc + PMUC_HXT_CR1_OFFSET);
+  dev->state->powered = true;
+
+  return 0;
+}
+
+// Only tried out for now: the vendor SDK never turns either of them off again
+static void prv_power_off(const struct pbl_audio_sf32lb_audcodec *dev) {
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  if (!dev->state->powered) {
+    return;
+  }
+
+  pbl_modifyl(PMUC_HXT_CR1_BUF_AUD_EN, 0U, dev->pmuc + PMUC_HXT_CR1_OFFSET);
+  (void)pbl_clk_disable(&dev->clk);
+  dev->state->powered = false;
+#endif
+}
+
+// Powers the bias, the PLL and the codec down once no direction streams
 static void prv_clock_put(const struct pbl_audio_sf32lb_audcodec *dev) {
   if (dev->state->running == 0U) {
     prv_bias_off(dev);
     dev->state->pll = PLL_OFF;
+    prv_power_off(dev);
   }
 }
 
@@ -633,6 +668,8 @@ static void prv_dac_off(const struct pbl_audio_sf32lb_audcodec *dev) {
   }
   prv_set(REG(DAC_CFG), AUDCODEC_DAC_CFG_PATH_RESET);
   prv_clear(REG(DAC_CFG), AUDCODEC_DAC_CFG_PATH_RESET);
+  // Only once the path is reset, the reset may need them
+  prv_clear(REG(PLL_CFG4), AUDCODEC_PLL_CFG4_EN_CLK_CHOP_DAC | AUDCODEC_PLL_CFG4_EN_CLK_DAC);
 }
 
 static int prv_dac_powered_start(const struct pbl_audio_sf32lb_audcodec *dev,
@@ -685,13 +722,16 @@ static int prv_dac_start(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir
   pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
   (void)pbl_mutex_lock(&state->lock, PBL_FOREVER);
 
-  ret = prv_dac_powered_start(dev, stream, gain_mdb, mute);
+  ret = prv_power_on(dev);
   if (ret == 0) {
-    state->running |= PBL_BIT(PBL_AUDIO_PLAYBACK);
-  } else {
-    (void)pbl_dma_terminate(dev->dac_dma);
-    prv_dac_off(dev);
-    prv_clock_put(dev);
+    ret = prv_dac_powered_start(dev, stream, gain_mdb, mute);
+    if (ret == 0) {
+      state->running |= PBL_BIT(PBL_AUDIO_PLAYBACK);
+    } else {
+      (void)pbl_dma_terminate(dev->dac_dma);
+      prv_dac_off(dev);
+      prv_clock_put(dev);
+    }
   }
 
   pbl_mutex_unlock(&state->lock);
@@ -756,16 +796,15 @@ static int prv_init(const struct pbl_audio_dai *dai) {
     goto out;
   }
 
-  ret = pbl_clk_enable(&dev->clk);
+  ret = prv_power_on(dev);
   if (ret != 0) {
     goto out;
   }
 
-  pbl_modifyl(0U, PMUC_HXT_CR1_BUF_AUD_EN, dev->pmuc + PMUC_HXT_CR1_OFFSET);
-
   prv_dac_config(dev, prv_find_rate(INIT_RATE));
 
   ret = prv_calibrate(dev);
+  prv_power_off(dev);
   if (ret != 0) {
     PBL_LOG_ERR("PLL calibration failed (%d)", ret);
     goto out;
@@ -902,6 +941,8 @@ static void prv_adc_analog_off(const struct pbl_audio_sf32lb_audcodec *dev) {
 #ifdef CONFIG_SOC_SF32LB57
   prv_clear(AREG(ADC_ANA_CFG), SF32LB57_AUDCODEC_ADC_ANA_CFG_PSW_EN);
 #endif
+  prv_clear(REG(PLL_CFG6), AUDCODEC_PLL_CFG6_EN_CLK_CHOP_MICBIAS | AUDCODEC_PLL_CFG6_EN_CLK_ADC0 |
+                               AUDCODEC_PLL_CFG6_EN_CLK_ADC1 | AUDCODEC_PLL_CFG6_EN_CLK_ADC2);
 }
 
 static void prv_adc_copy(const struct pbl_audio_sf32lb_audcodec *dev, uint32_t period) {
@@ -1088,12 +1129,15 @@ static int prv_adc_start(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir
   (void)pbl_mutex_lock(&state->lock, PBL_FOREVER);
 
   state->adc_channels = stream->channels;
-  ret = prv_adc_powered_start(dev, stream, mute ? ADC_GAIN_MIN_MDB : gain_mdb);
+  ret = prv_power_on(dev);
   if (ret == 0) {
-    state->running |= PBL_BIT(PBL_AUDIO_CAPTURE);
-  } else {
-    prv_adc_off(dev);
-    prv_clock_put(dev);
+    ret = prv_adc_powered_start(dev, stream, mute ? ADC_GAIN_MIN_MDB : gain_mdb);
+    if (ret == 0) {
+      state->running |= PBL_BIT(PBL_AUDIO_CAPTURE);
+    } else {
+      prv_adc_off(dev);
+      prv_clock_put(dev);
+    }
   }
 
   pbl_mutex_unlock(&state->lock);

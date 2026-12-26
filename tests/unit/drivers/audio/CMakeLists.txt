@@ -35,3 +35,33 @@ pbl_unit_test(test_sf32lb52_pdm
     CONFIG_DRIVER_AUDIO_LOG_LEVEL=0
     CONFIG_CPU_IDLE=1
 )
+
+pbl_unit_test(test_sf32lb_audcodec
+  SOURCES
+    drivers/base/device.c
+    drivers/audio/audio.c
+    drivers/audio/sf32lb_audcodec.c
+  INCLUDES
+    soc/sifli/include
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_AUDIO_LOG_LEVEL=0
+    CONFIG_SOC_SF32LB52=1
+    CONFIG_CPU_IDLE=1
+)
+
+pbl_unit_test(test_sf32lb_audcodec_power
+  SOURCE test_sf32lb_audcodec.c
+  SOURCES
+    drivers/base/device.c
+    drivers/audio/audio.c
+    drivers/audio/sf32lb_audcodec.c
+  INCLUDES
+    soc/sifli/include
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_AUDIO_LOG_LEVEL=0
+    CONFIG_SOC_SF32LB52=1
+    CONFIG_CPU_IDLE=1
+    CONFIG_VIBBLE_POWER_EXPERIMENTS=1
+)

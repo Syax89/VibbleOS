@@ -109,6 +109,10 @@ watch.
   a night colour different from the day colour is chosen, and turns off if the
   two become equal (PebbleOS #3519, first of three; no blending or circadian
   mode yet).
+- Some internal audio clocks stayed on after a sound or a recording; they are
+  now switched off with it. Switching off the whole audio block is only in the
+  experimental power option. Not tried on a watch, no power measured (upstream
+  issue 3523).
 - A screen update that was slow to start could be cancelled half-way; the time
   limit now counts from when it has started (upstream issue 3526).
 - Experimental hands-free: an error while saving the phone's contacts no longer

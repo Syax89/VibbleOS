@@ -333,12 +333,13 @@ config EXPERIMENTAL_FEATURES
       depend on this option.
 
 config VIBBLE_POWER_EXPERIMENTS
-    bool "Experimental sensor power saving"
+    bool "Experimental power saving"
     depends on EXPERIMENTAL_FEATURES
     help
-      Enable untested sensor power changes for trying on a watch: a longer
-      shake-only watchdog and on-chip wrist tilt detection for Wake on motion.
-      Keep off for release builds.
+      Enable untested power changes for trying on a watch: a longer
+      shake-only watchdog, on-chip wrist tilt detection for Wake on motion, and
+      the audio codec clocks switched off while nothing plays or records (try
+      the speaker and dictation). Keep off for release builds.
 
 config SETTINGS_ICONS
     bool "Settings menu icons"

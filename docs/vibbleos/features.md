@@ -137,7 +137,7 @@ says how to use it.
 | [Driver fixes](guide.md#more-fixes): screen, speaker, motor, sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests for some parts; the others have no test of their own | Never tried on a watch; no saving measured |
 | [Small power savings](guide.md#more-fixes): shorter fast Bluetooth mode after connecting, fewer writes | Internal | On | Tests in part | Saving not measured |
 | [Microphone released after a recording error](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On | Tests | Not tried on a watch |
-| [Experimental power options](battery.md#experimental-power-options): fewer wake-ups and sensor changes (1.0.1) | `CONFIG_VIBBLE_POWER_EXPERIMENTS` | **Off; in no published package** | Tests, build | One trial package gave a [black screen](black-screen.md), from a change now removed; the rest not judged, no power measured |
+| [Experimental power options](battery.md#experimental-power-options): fewer wake-ups, sensor and audio changes (1.0.1) | `CONFIG_VIBBLE_POWER_EXPERIMENTS` | **Off; in no published package** | Tests, build | One trial package gave a [black screen](black-screen.md), from a change now removed; the rest not judged, no power measured |
 | [Heart sensor off while Health is open](guide.md#measure-heart-rate-now) (1.0.1) | Health app | On | Tests | Saving not measured |
 | [Night report](guide.md#diary-in-the-watch-log) from the watch diary | `tools/night_report.py`, on a computer | Run by hand | Tests with made-up lines | Never run on a real diary |
 | Italian text fit check | `CONFIG_GRAPHICS_TEXT_CLIP_LOG` and an emulator test | Off; developers only | Emulator | Covers only the screens it walks |

@@ -31,6 +31,7 @@
 struct pbl_audio_sf32lb_audcodec_state {
   struct pbl_mutex lock;
   bool ready;
+  bool powered;
   uint32_t vco[2];
   uint8_t pll;
   uint8_t running;

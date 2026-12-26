@@ -86,6 +86,7 @@ on Time 2. With the option off the watch behaves as before.
 | Anti-freeze check every 14 seconds instead of 10 | A freeze is caught a little later |
 | Stuck motion interrupt recovered every 15 seconds instead of 5, when only shakes are watched | Slower recovery |
 | *Wake on motion* uses a wrist tilt detector inside the sensor, at 26 Hz | The light may come on at the wrong time or not at all, and **power use may go up** |
+| The audio chip's clock and its feed from the main crystal are switched off while nothing plays or records | Sounds or **dictation may stop working**: try both. The chip maker's software never switches them off |
 
 **Removed: switching off the second power output (BUCK2).** On a Time 2 that
 output is the 3.3 V supply of the screen, the memory and the sensors, so the
