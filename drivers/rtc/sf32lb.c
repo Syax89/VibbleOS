@@ -24,6 +24,9 @@
 
 #define TIMEOUT_US 1000000U
 
+// The manual leaves RTC_DR_ERR reserved for debug and does not say when it clears
+#define ERR_TRIES 4U
+
 // The clock notifier has no context, and the SoC has one RTC
 static const struct pbl_rtc_sf32lb *s_rtc;
 
@@ -108,10 +111,16 @@ static int prv_get_time(const struct pbl_rtc *dev, time_t *t) {
   }
 
   // The date reads with ERR set when it rolled over since the time was read.
-  do {
+  for (uint32_t i = 0U; i < ERR_TRIES; i++) {
     tr = pbl_readl(rtc->cfg + SF32LB52_HPSYS_CFG_RTC_TR_OFFSET);
     dr = pbl_readl(rtc->cfg + SF32LB52_HPSYS_CFG_RTC_DR_OFFSET);
-  } while ((dr & RTC_DR_ERR) != 0U);
+    if ((dr & RTC_DR_ERR) == 0U) {
+      break;
+    }
+  }
+  if ((dr & RTC_DR_ERR) != 0U) {
+    return -EIO;
+  }
 
   struct pbl_tm tm = {
     .tm_sec = prv_bcd2bin(PBL_FIELD_GET(RTC_TR_ST_MASK, tr), PBL_FIELD_GET(RTC_TR_SU_MASK, tr)),
