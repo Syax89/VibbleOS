@@ -43,6 +43,9 @@
 #define ANIM_TICK_FALLBACK_MS 100
 //! Half a breath of the oxygen icon, in ticks of ANIM_TICK_FALLBACK_MS
 #define SPO2_BREATH_TICKS 6
+//! The oxygen octagon (see spo2_icon.h): its side, and where it starts below the draw offset
+#define SPO2_ICON_SIZE 78
+#define SPO2_ICON_ORIGIN_Y 48
 
 typedef struct CaptionedNotice {
   ExpandableDialog dialog;
@@ -78,6 +81,27 @@ typedef struct HrMeasureState {
 
 static HrMeasureState s_state;
 
+//! Oxygen notices sit on the axis of the area left free by the action bar, like the measuring
+//! screen. Other dialogs keep the system's left alignment.
+static void prv_center_spo2_notice(ExpandableDialog *dialog) {
+#if !CONFIG_GRAPHICS_DISPLAY_ROUND
+  Dialog *d = expandable_dialog_get_dialog(dialog);
+  if (*dialog->header) {
+    text_layer_set_text_alignment(&dialog->header_layer, GTextAlignmentCenter);
+  }
+  text_layer_set_text_alignment(&d->text_layer, GTextAlignmentCenter);
+  // The text column has equal margins in the free area, with the bar on either side
+  const GRect text_frame = d->text_layer.layer.frame;
+  GRect icon_frame = d->icon_layer.layer.frame;
+  icon_frame.origin.x = text_frame.origin.x + ((text_frame.size.w - icon_frame.size.w) / 2);
+  layer_set_frame(&d->icon_layer.layer, &icon_frame);
+#endif
+}
+
+static void prv_spo2_notice_load(void *context) {
+  prv_center_spo2_notice(context);
+}
+
 static void prv_notice(const char *header, const char *body, uint32_t icon, bool large_body) {
   ExpandableDialog *dialog = expandable_dialog_create(WINDOW_NAME("HR Measurement"));
   if (!dialog) {
@@ -95,6 +119,9 @@ static void prv_notice(const char *header, const char *body, uint32_t icon, bool
   }
   expandable_dialog_set_select_action(dialog, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
                                       expandable_dialog_close_cb);
+  if (s_state.spo2) {
+    dialog_set_callbacks(d, &(DialogCallbacks){.load = prv_spo2_notice_load}, dialog);
+  }
   pbl_i18n_free_all(d);
   app_expandable_dialog_push(dialog);
 }
@@ -103,6 +130,7 @@ static void prv_uncertain_load(void *context) {
   CaptionedNotice *notice = context;
   ExpandableDialog *dialog = &notice->dialog;
   Dialog *d = expandable_dialog_get_dialog(dialog);
+  prv_center_spo2_notice(dialog);
   GRect body_frame;
   layer_get_frame(&d->text_layer.layer, &body_frame);
 
@@ -113,7 +141,7 @@ static void prv_uncertain_load(void *context) {
   text_layer_init_with_parameters(
       caption, &caption_frame, notice->caption,
       fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD), d->text_color, GColorClear,
-      PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft), GTextOverflowModeWordWrap);
+      GTextAlignmentCenter, GTextOverflowModeWordWrap);
   if (d->text_follows_theme) {
     text_layer_set_text_color_follows_theme(caption);
   } else {
@@ -395,14 +423,41 @@ static void prv_draw_measuring(Layer *layer, GContext *ctx) {
   const GFont hint_font = fonts_get_system_font(FONT_KEY_GOTHIC_24);
   const GFont bottom_font =
       fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
+  const int16_t title_h = fonts_get_font_height(title_font);
 
+  // The cancel line, one or two lines long, sets the room left for the rest
+  const GSize cancel_size = app_graphics_text_layout_get_content_size(
+      s_state.measuring_cancel, bottom_font, GRect(0, 0, content.size.w, 100),
+      GTextOverflowModeWordWrap, GTextAlignmentCenter);
+  const int16_t cancel_h = cancel_size.h + 2;
+  const GRect bottom_rect =
+      GRect(content.origin.x, bounds.size.h - cancel_h - 10, content.size.w, cancel_h);
+
+  int16_t title_y = 78;
+  int16_t hint_y = 112;
   if (s_state.spo2) {
+    // Icon, title and hint sit as one block in the middle of that room
+    const GSize hint_size = app_graphics_text_layout_get_content_size(
+        s_state.measuring_hint, hint_font, GRect(0, 0, content.size.w - 16, 64),
+        GTextOverflowModeWordWrap, GTextAlignmentCenter);
+    int16_t hint_gap = 6;
+    int16_t top = (bottom_rect.origin.y - content.origin.y -
+                   (SPO2_ICON_SIZE + 2 + title_h + hint_gap + hint_size.h)) /
+                  2;
+    if (top < 2) {
+      // No room to spare: keep the block at the top, packed
+      top = 2;
+      hint_gap = 2;
+    }
+    title_y = top + SPO2_ICON_SIZE + 2;
+    hint_y = title_y + title_h + hint_gap;
+
     const GColor bg = system_theme_get_bg_color();
     // The ring breathes while the reading is taken
     const GColor ring = PBL_IF_COLOR_ELSE(
         (s_state.heart_frame < SPO2_BREATH_TICKS) ? GColorTiffanyBlue : GColorCeleste, fg);
-    const GPoint offset =
-        GPoint(content.origin.x + (content.size.w / 2) - 100, content.origin.y - 46);
+    const GPoint offset = GPoint(content.origin.x + (content.size.w / 2) - 100,
+                                 content.origin.y + top - SPO2_ICON_ORIGIN_Y);
     health_spo2_icon_draw(ctx, offset, ring, bg, fg);
   } else if (s_state.heart && s_state.heart_frames > 0) {
     GDrawCommandFrame *frame =
@@ -423,23 +478,16 @@ static void prv_draw_measuring(Layer *layer, GContext *ctx) {
   }
 
   graphics_context_set_text_color(ctx, fg);
-  const int16_t title_h = fonts_get_font_height(title_font);
   const GRect title_rect =
-      GRect(content.origin.x, content.origin.y + (s_state.spo2 ? 82 : 78), content.size.w, title_h);
+      GRect(content.origin.x, content.origin.y + title_y, content.size.w, title_h);
   graphics_draw_text(ctx, s_state.measuring_title, title_font, title_rect, GTextOverflowModeFill,
                      GTextAlignmentCenter, nullptr);
 
   const GRect hint_rect =
-      GRect(content.origin.x + 8, content.origin.y + 112, content.size.w - 16, 64);
+      GRect(content.origin.x + 8, content.origin.y + hint_y, content.size.w - 16, 64);
   graphics_draw_text(ctx, s_state.measuring_hint, hint_font, hint_rect, GTextOverflowModeWordWrap,
                      GTextAlignmentCenter, nullptr);
 
-  const GSize cancel_size = app_graphics_text_layout_get_content_size(
-      s_state.measuring_cancel, bottom_font, GRect(0, 0, content.size.w, 100),
-      GTextOverflowModeWordWrap, GTextAlignmentCenter);
-  const int16_t cancel_h = cancel_size.h + 2;
-  const GRect bottom_rect =
-      GRect(content.origin.x, bounds.size.h - cancel_h - 10, content.size.w, cancel_h);
   graphics_draw_text(ctx, s_state.measuring_cancel, bottom_font, bottom_rect,
                      GTextOverflowModeWordWrap, GTextAlignmentCenter, nullptr);
 }
