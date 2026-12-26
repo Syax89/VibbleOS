@@ -34,11 +34,11 @@ see [If the phone no longer finds the watch](install.md#if-the-phone-no-longer-f
 ## Which file to install
 
 The watch keeps **two copies** of the firmware and starts the one with the
-highest priority, which is not the version number. A tagged release (an official
-one or a VibbleOS release such as 1.0.0) ranks below any build made without a
-release tag, and among those the one built last wins. So an older file can
-install correctly and the watch still start the faulty build kept in the other
-copy.
+highest priority, which is not the version number. VibbleOS builds, releases
+such as 1.0.0 included, are ranked by the time they were built: the newest wins.
+The official firmware ranks below all of them. So an older VibbleOS file, or the
+official one, can install correctly and the watch still start the faulty build
+kept in the other copy.
 
 Install a VibbleOS package built **after** the faulty one, with the power
 experiments off. Do not go back to the official firmware or to 1.0.0 while the

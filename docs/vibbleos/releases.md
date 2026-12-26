@@ -47,9 +47,11 @@ So that the app does not put the official firmware back, leave automatic
 firmware updates off and turn on *Disable FW update notifications* in its watch
 settings.
 
-If the watch runs a trial build (the *Firmware* line ends in a number of commits
-and a code, such as `1.0.0-57-g5b12852e`), a release opened this way may not
-start: the watch ranks trial builds above releases. Go through
+If the watch runs a build newer than the file you open (for example a trial
+build, whose *Firmware* line ends in a number of commits and a code, such as
+`1.0.0-57-g5b12852e`, over the 1.0.0 release), the older file may not start: the
+watch ranks VibbleOS builds by the time they were built, and the official
+firmware below all of them. Go through
 [recovery mode](install.md#if-the-watch-does-not-start) instead. This is read in
 the code and has not been tried.
 
