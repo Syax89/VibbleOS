@@ -42,11 +42,20 @@ void pbl_rproc_shutdown(const struct pbl_rproc *rproc) {
 }
 
 int pbl_rproc_auto_boot(const struct pbl_rproc *rproc) {
-  int ret = rproc->ops->start(rproc);
+  struct pbl_rproc_state *st = rproc->state;
+  int ret = 0;
+
+  (void)pbl_mutex_lock(&st->lock, PBL_FOREVER);
+  if (st->power == UINT8_MAX) {
+    ret = -EOVERFLOW;
+  } else if (st->power == 0U) {
+    ret = rproc->ops->start(rproc);
+  }
 
   if (ret == 0) {
-    rproc->state->power = 1U;
+    st->power++;
   }
+  pbl_mutex_unlock(&st->lock);
 
   return ret;
 }

@@ -9,6 +9,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/remoteproc/sf32lb.h>
+#include <pbl/kernel/barrier.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/work.h>
@@ -301,6 +302,8 @@ static int prv_start(const struct pbl_rproc *rproc) {
   prv_rf_cal(lcpu, config);
 #endif
 
+  // The LCPU image and configuration land in shared SRAM before it starts
+  pbl_wmb();
   soc_sf32lb_lpsys_run();
   soc_sf32lb_lpsys_release();
 

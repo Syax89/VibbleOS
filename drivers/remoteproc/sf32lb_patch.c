@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include <pbl/kernel/barrier.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/size.h>
@@ -59,6 +60,8 @@ void pbl_rproc_sf32lb__patch_install(const struct pbl_rproc_sf32lb *lcpu) {
 
   memset((void *)code, 0, PATCH_CODE_SIZE);
   memcpy((void *)code, PATCH_CODE, sizeof(PATCH_CODE));
+  // The patch lands in shared SRAM before the controller or LCPU reads it
+  pbl_wmb();
 
 #ifndef CONFIG_SOC_SF32LB57
   // Revisions before A4 do not take these entries
