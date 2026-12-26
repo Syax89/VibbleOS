@@ -231,6 +231,33 @@ away from a passing glance, not from someone who wants to read them.
   emulator or on a Time 2. No power use while idle; a call that now lights the
   screen costs one screen-on like any other.
 
+
+## Backlight colour
+
+- Where: *Settings > Display > Backlight Color* (*Colore luce*), just after
+  *Light & Wake*, on watches with a colour backlight such as Time 2. On watches
+  without colour this row does not appear.
+- Steps: open *Color* (*Colore*) to pick one of 12 colours: red, orange,
+  yellow, lime, green, cyan, blue, purple, magenta, pink, warm white or cool
+  white. Tapping or pressing Center chooses it and lights the screen in that
+  colour at once. Entering and leaving without choosing changes nothing.
+- Night colour: *Change at Night* (*Cambia di notte*) is *Off* by default. Turn
+  it on: if the night colour is still the same as the day colour, the watch
+  immediately opens *Night Color* (*Colore notte*). Choosing a colour different
+  from the day colour turns the setting on; going back without choosing leaves
+  it *Off*. With it on, *Night Color* and *Night Hours* (*Orario notte*, for
+  example 18:00 - 6:00) appear; *Night Hours* uses the same start/end selector
+  as other schedules. Turning the day colour to the same colour as the night
+  colour turns *Change at Night* off.
+- Limits: a colour set from the phone outside these 12 shows as *Custom* (*Su
+  misura*); from the watch only the 12 are offered. The night change simply
+  switches between the two colours; it does not blend them or follow sunrise.
+  Existing colours and night hours are unchanged by the update.
+- Open points: read from the upstream change and its tests; not tried in the
+  emulator or on a Time 2, at normal or large text. The row uses no power until
+  the light is on and does not lengthen a light; whether a mixed colour draws
+  more current than a pure one is not measured.
+
 ## Call Audio
 
 - Where: on touch watches, during a call, only when the phone app reports audio

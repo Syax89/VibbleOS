@@ -76,6 +76,7 @@ says how to use it.
 | [Music clock size](guide.md#music-clock-size) follows the status bar style | *Settings > Notifications > Clock & Music* | On; visible after choosing a style other than Default | Tests | None recorded |
 | [Dark theme legibility](guide.md#design-corrections) | Factory reset, group header, download errors | On, in the dark theme | Emulator | Round screens not evaluated |
 | [Dark dialogs and windows](guide.md#dark-mode-dialogs-and-windows) (1.0.1): black instead of gray in dark mode (upstream PR 3513) | Automatic with *Settings > Display > Dark Mode* | Off, with dark mode | Upstream tests; not tried on a Time 2 | Upstream screens from smaller emulators |
+| [Backlight colour on the watch](guide.md#backlight-colour) (1.0.1): 12 colours, night colour and hours (upstream PR 3519) | *Settings > Display > Backlight Color* | Current colours; *Change at Night* Off | Upstream tests; not tried on a Time 2 | First of three: no blending or circadian mode; phone colour outside the 12 shows as *Custom* |
 | [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | Layout checked in English; the Auto-Lock hint also in Italian |
 | [Alarm and audio animations](guide.md#design-corrections) | Alarm dismissal, Call Audio menu | On | Emulator | None recorded |
 | [VibbleOS start-up logo](guide.md#start-up-logo) | While the Time 2 starts | On | Build | Never seen on a real start; recovery keeps the old logo |
@@ -180,6 +181,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Dark theme legibility | VibbleOS | VibbleOS |
 | Dark dialogs and windows | upstream PR 3513 | Joseph Mearman |
 | Call light separate | upstream PR 3511 | Vladislav Lapin |
+| Backlight colour on the watch | upstream PR 3519 | Joseph Mearman |
 | Texts no longer cut off | VibbleOS | VibbleOS |
 | Swipe right in Weather | VibbleOS | VibbleOS |
 | Workout screens | VibbleOS | VibbleOS |

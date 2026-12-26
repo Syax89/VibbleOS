@@ -99,6 +99,14 @@ watch.
   Notifications > Call Backlight* (*Luce chiamate*), right below *Notification
   Light*. It is On by default because calls already light the screen; the phone
   app does not have this control yet (PebbleOS #3511).
+- Backlight colour on the watch: *Settings > Display > Backlight Color*
+  (*Colore luce*) offers 12 colours, *Change at Night* (*Cambia di notte*) with
+  a night colour and night hours, on watches with a colour backlight such as
+  Time 2. Existing colours and hours stay as they are; a colour set from the
+  phone outside the 12 shows as *Custom*. *Change at Night* turns on only after
+  a night colour different from the day colour is chosen, and turns off if the
+  two become equal (PebbleOS #3519, first of three; no blending or circadian
+  mode yet).
 - With an app that reads motion quickly, a short delay no longer restarts the
   motion sensor stream (112 restarts in one night on one watch). The fix itself
   was not tried on a watch.

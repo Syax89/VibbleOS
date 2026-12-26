@@ -3639,3 +3639,71 @@ msgstr "Inizio"
 msgctxt "SleepBattery"
 msgid "End"
 msgstr "Fine"
+
+#. VibbleOS
+msgid "Backlight Color"
+msgstr "Colore luce"
+
+#. VibbleOS
+msgid "Color"
+msgstr "Colore"
+
+#. VibbleOS
+msgid "Red"
+msgstr "Rosso"
+
+#. VibbleOS
+msgid "Orange"
+msgstr "Arancione"
+
+#. VibbleOS
+msgid "Yellow"
+msgstr "Giallo"
+
+#. VibbleOS
+msgid "Lime"
+msgstr "Lime"
+
+#. VibbleOS
+msgid "Green"
+msgstr "Verde"
+
+#. VibbleOS
+msgid "Cyan"
+msgstr "Ciano"
+
+#. VibbleOS
+msgid "Blue"
+msgstr "Blu"
+
+#. VibbleOS
+msgid "Purple"
+msgstr "Viola"
+
+#. VibbleOS
+msgid "Magenta"
+msgstr "Magenta"
+
+#. VibbleOS
+msgid "Pink"
+msgstr "Rosa"
+
+#. VibbleOS
+msgid "Warm White"
+msgstr "Bianco caldo"
+
+#. VibbleOS
+msgid "Cool White"
+msgstr "Bianco freddo"
+
+#. VibbleOS
+msgid "Change at Night"
+msgstr "Cambia di notte"
+
+#. VibbleOS
+msgid "Night Color"
+msgstr "Colore notte"
+
+#. VibbleOS
+msgid "Night Hours"
+msgstr "Orario notte"
