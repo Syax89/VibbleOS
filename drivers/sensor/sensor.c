@@ -776,7 +776,7 @@ int pbl_sensor_set_event(const struct pbl_sensor *sensor, enum pbl_sensor_event_
     return -ENODEV;
   }
 
-  if (!pbl_sensor_has_event(sensor, type)) {
+  if (!pbl_sensor_has_event(sensor, type) || sensor->ops->set_event == nullptr) {
     return -ENOTSUP;
   }
 
@@ -843,7 +843,7 @@ void pbl_sensor_buf_free(const struct pbl_sensor *sensor, const uint8_t *data) {
 
   pbl_irq_lock();
   PBL_ASSERTN(buf->owner == OWNER_DRIVER);
-  buf->owner = OWNER_FREE;
+  prv_free(sensor, buf);
   pbl_irq_unlock();
 }
 
