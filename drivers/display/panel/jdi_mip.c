@@ -6,6 +6,8 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/display/panel/jdi_mip.h>
 #include <pbl/kernel/delay.h>
+#include <pbl/kernel/irq.h>
+#include <pbl/kernel/sched.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/misc.h>
 
@@ -14,6 +16,27 @@
 
 static const struct pbl_panel_jdi_mip *prv_jdi(const struct pbl_panel *panel) {
   return PBL_CONTAINER_OF(panel, const struct pbl_panel_jdi_mip, panel);
+}
+
+// Sleep when the caller may block, keeping the wait at least as long as asked either way
+static bool prv_can_sleep(void) {
+  return pbl_kernel_is_running() && !pbl_in_isr() && !pbl_irq_is_locked();
+}
+
+static void prv_delay_us(uint32_t us) {
+  if (prv_can_sleep()) {
+    pbl_sleep_us(us);
+  } else {
+    pbl_busy_wait_us(us);
+  }
+}
+
+static void prv_delay_ms(uint32_t ms) {
+  if (prv_can_sleep()) {
+    pbl_sleep_ms(ms);
+  } else {
+    pbl_busy_wait_us(ms * 1000U);
+  }
 }
 
 static int prv_power_off(const struct pbl_panel_jdi_mip *jdi) {
@@ -25,7 +48,7 @@ static int prv_power_off(const struct pbl_panel_jdi_mip *jdi) {
       return ret;
     }
 
-    pbl_busy_wait_us(POWER_SEQ_DELAY_US);
+    prv_delay_us(POWER_SEQ_DELAY_US);
 
     ret = pbl_regulator_disable(jdi->vlcd);
     if (ret != 0) {
@@ -60,7 +83,7 @@ static int prv_prepare(const struct pbl_panel *panel) {
   }
 
   if (jdi->state->off_ms != 0U && off < OFF_TIME_MS) {
-    pbl_busy_wait_us((OFF_TIME_MS - (uint32_t)off) * 1000U);
+    prv_delay_ms(OFF_TIME_MS - (uint32_t)off);
   }
 
   ret = pbl_regulator_enable(jdi->vlcd);
@@ -68,7 +91,7 @@ static int prv_prepare(const struct pbl_panel *panel) {
     return ret;
   }
 
-  pbl_busy_wait_us(POWER_SEQ_DELAY_US);
+  prv_delay_us(POWER_SEQ_DELAY_US);
 
   ret = pbl_regulator_enable(jdi->vddp);
   if (ret != 0) {
@@ -78,7 +101,7 @@ static int prv_prepare(const struct pbl_panel *panel) {
 
   jdi->state->powered = true;
 
-  pbl_busy_wait_us(POWER_SEQ_DELAY_US);
+  prv_delay_us(POWER_SEQ_DELAY_US);
 
   return 0;
 }
@@ -107,7 +130,7 @@ static int prv_unprepare(const struct pbl_panel *panel) {
   const struct pbl_panel_jdi_mip *jdi = prv_jdi(panel);
 
   if (jdi->state->powered) {
-    pbl_busy_wait_us(POWER_SEQ_DELAY_US);
+    prv_delay_us(POWER_SEQ_DELAY_US);
   }
 
   return prv_power_off(jdi);
