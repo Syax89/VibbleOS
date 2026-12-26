@@ -71,7 +71,10 @@ static void prv_pulsing_heart_timer_cb(void *context) {
         app_timer_register(timer_duration, prv_pulsing_heart_timer_cb, base_layer);
   }
 
-  layer_mark_dirty(base_layer);
+  // Off screen, a dirty mark would only redraw the card that is showing
+  if (!layer_get_hidden(base_layer) && !grect_is_empty(&base_layer->frame)) {
+    layer_mark_dirty(base_layer);
+  }
 }
 
 static void prv_render_progress_bar(GContext *ctx, Layer *base_layer) {

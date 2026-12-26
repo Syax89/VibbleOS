@@ -354,7 +354,10 @@ static void prv_anim_tick(void *context) {
       return;
     }
     s_state.heart_frame = (s_state.heart_frame + 1U) % (2U * SPO2_BREATH_TICKS);
-    layer_mark_dirty(&s_state.layer);
+    // Only the ring colour moves, at each half breath: the other ticks draw the same frame
+    if ((s_state.heart_frame % SPO2_BREATH_TICKS) == 0) {
+      layer_mark_dirty(&s_state.layer);
+    }
   }
   if (s_state.heart_frames > 0) {
     s_state.heart_frame = (s_state.heart_frame + 1U) % s_state.heart_frames;

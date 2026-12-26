@@ -169,13 +169,21 @@ void health_data_update(HealthData *health_data) {
   health_data_update_spo2(health_data);
 }
 
+//! Today's value from the activity service. The health service sum of a single day would load
+//! the month of history from flash first, at every step event.
+static int32_t prv_today(ActivityMetric metric) {
+  int32_t value = 0;
+  (void)activity_get_metric(metric, 1, &value);
+  return value;
+}
+
 void health_data_update_step_derived_metrics(HealthData *health_data) {
   // get distance in meters
-  health_data->current_distance_meters = health_service_sum_today(HealthMetricWalkedDistanceMeters);
+  health_data->current_distance_meters = prv_today(ActivityMetricDistanceMeters);
 
   // get calories
-  health_data->current_calories = health_service_sum_today(HealthMetricActiveKCalories) +
-                                  health_service_sum_today(HealthMetricRestingKCalories);
+  health_data->current_calories =
+      prv_today(ActivityMetricActiveKCalories) + prv_today(ActivityMetricRestingKCalories);
 }
 
 void health_data_update_steps(HealthData *health_data, uint32_t new_steps) {
