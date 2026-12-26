@@ -1026,7 +1026,7 @@ msgid "Active Calories"
 msgstr "Calorie attive"
 
 msgid "Avg HR"
-msgstr "FC ❤︎ media"
+msgstr "Battito medio"
 
 msgid "Fat Burn"
 msgstr "Brucia grassi"
@@ -1312,33 +1312,28 @@ msgstr ""
 
 msgid ""
 "Calendar Aware enables Quiet Time automatically during calendar events."
-msgstr "Silenzioso automatico durante eventi calendario."
+msgstr "Da calendario attiva Non disturbare automaticamente durante gli eventi."
 
 msgid ""
 "Press and hold the Back button from a notification to turn Quiet Time on or "
 "off."
-msgstr ""
-"Premi lungo Indietro su una notifica per attivare o disattivare Silenzioso."
+msgstr "Premi lungo Indietro su una notifica per attivare o disattivare Non disturbare."
 
 msgid "Start Quiet Time?"
-msgstr "Avvia silenzioso?"
+msgstr "Avvia Non disturbare?"
 
 msgid "End Quiet Time?"
-msgstr "Termina silenzioso?"
+msgstr "Fine Non disturbare?"
 
 msgid ""
 "Quiet Time\n"
 "Started"
-msgstr ""
-"Modalità Silenzioso\n"
-"Attivato"
+msgstr "Non disturbare\nAvviato"
 
 msgid ""
 "Quiet Time\n"
 "Ended"
-msgstr ""
-"Modalità Silenzioso\n"
-"Terminato"
+msgstr "Non disturbare\nTerminato"
 
 msgid "Unknown"
 msgstr "Ignoto"
@@ -1564,7 +1559,7 @@ msgstr "1 ora"
 
 msgctxt "AlarmSound"
 msgid "Off"
-msgstr "Off"
+msgstr "No"
 
 msgid "Keep"
 msgstr "Mantieni"
@@ -1573,7 +1568,7 @@ msgid "Auto-delete"
 msgstr "Auto elimina"
 
 msgid "New Smart Alarm"
-msgstr "Nuova sveglia smart"
+msgstr "Nuova sveglia intelligente"
 
 msgid "New Alarm"
 msgstr "Nuova sveglia"
@@ -1604,7 +1599,7 @@ msgstr ""
 "a 30 min prima."
 
 msgid "Not connected"
-msgstr "Non connesso"
+msgstr "Non collegato"
 
 msgid ""
 "No internet\n"
@@ -1666,7 +1661,7 @@ msgid "BPM"
 msgstr "BPM"
 
 msgid "Enable heart rate monitoring in the mobile app"
-msgstr "Attiva monitoraggio FC nell'app mobile"
+msgstr "Attiva il monitoraggio del battito nell'app mobile"
 
 msgid "Awake"
 msgstr "Sveglio"
@@ -1734,7 +1729,7 @@ msgid "No notifications"
 msgstr "Nessuna notifica"
 
 msgid "Clear Notification History"
-msgstr "Cancella cronologia notifiche"
+msgstr "Svuota cronologia"
 
 msgid "Nothing"
 msgstr "Nessuna azione"
@@ -1785,7 +1780,7 @@ msgid "%u Paired Phone"
 msgstr "%u telefono associato"
 
 msgid "Connected"
-msgstr "Connesso"
+msgstr "Collegato"
 
 msgid "Forget this device to pair a new device."
 msgstr "Dissocia per associarne un nuovo dispositivo."
@@ -1817,10 +1812,10 @@ msgstr ""
 "Ricorda di rimuovere anche l'associazione Bluetooth del Pebble dal telefono."
 
 msgid "Off"
-msgstr "Off"
+msgstr "No"
 
 msgid "On"
-msgstr "On"
+msgstr "Sì"
 
 msgid "Schedule"
 msgstr "Programma"
@@ -1898,7 +1893,7 @@ msgstr "Tocco"
 
 msgctxt "TouchWake"
 msgid "Off"
-msgstr "Off"
+msgstr "No"
 
 msgid "WAKE ON TOUCH"
 msgstr "ATTIVA AL TOCCO"
@@ -1908,10 +1903,10 @@ msgstr "Attiva al tocco"
 
 msgctxt "DynBacklight"
 msgid "Off"
-msgstr "Off"
+msgstr "No"
 
 msgid "Bright"
-msgstr "Luminoso"
+msgstr "Luminosa"
 
 msgid "Standard"
 msgstr "Standard"
@@ -1954,18 +1949,18 @@ msgstr "Mostra app legacy"
 
 #, c-format
 msgid "On - %d%%"
-msgstr "On - %d%%"
+msgstr "Sì · %d%%"
 
 msgctxt "DeviceState"
 msgid "On"
-msgstr "On"
+msgstr "Sì"
 
 msgctxt "DeviceState"
 msgid "Off"
-msgstr "Off"
+msgstr "No"
 
 msgid "Wake on motion"
-msgstr "Attiva al movimento"
+msgstr "Luce al movimento"
 
 msgid "Ambient Sensor"
 msgstr "Sensore ambiente"
@@ -2127,19 +2122,19 @@ msgid "Status Bar"
 msgstr "Barra di stato"
 
 msgid "Tap Up"
-msgstr "Premi su"
+msgstr "Premi breve su"
 
 msgid "Tap Down"
-msgstr "Premi giù"
+msgstr "Premi breve giù"
 
 msgid "Hold Up"
-msgstr "Premuto su"
+msgstr "Premuto Su"
 
 msgid "Hold Center"
-msgstr "Premuto centro"
+msgstr "Premuto Centro"
 
 msgid "Hold Down"
-msgstr "Premuto giù"
+msgstr "Premuto Giù"
 
 msgid "Hold Back"
 msgstr "Premuto indietro"
@@ -2410,10 +2405,10 @@ msgid "Overlay"
 msgstr "Sovrapponi"
 
 msgid "Shift up"
-msgstr "Sposta in alto"
+msgstr "Sposta su"
 
 msgid "Squish up"
-msgstr "Comprimi in alto"
+msgstr "Comprimi su"
 
 msgid "Timing"
 msgstr "Tempistica"
@@ -2428,7 +2423,7 @@ msgid "Appears on your watchface when an event is about to start."
 msgstr "Mostra sulla watchface prima di un evento."
 
 msgid "Timeline"
-msgstr "Cronologia"
+msgstr "Linea tempo"
 
 msgid "Incoming Calls"
 msgstr "Chiamate in arrivo"
@@ -2540,7 +2535,7 @@ msgid "Active"
 msgstr "Attivo"
 
 msgid "Watchfaces"
-msgstr "Watchfaces"
+msgstr "Quadranti"
 
 msgid "Sunset at --:--"
 msgstr "Tramonto alle --:--"
@@ -2557,7 +2552,7 @@ msgid "Golden hour: %s"
 msgstr "Ora dorata: %s"
 
 msgid "Feels like --"
-msgstr "Percepita: --"
+msgstr "Percepita --"
 
 #, c-format
 msgid "Feels like %d°"
@@ -2796,13 +2791,13 @@ msgid "PERFORMANCE"
 msgstr "PRESTAZIONI"
 
 msgid "HEART RATE"
-msgstr "BATTITO FC ❤︎"
+msgstr "Battito ❤︎"
 
 msgid "COMPLETE"
 msgstr "COMPLETATO"
 
 msgid "END WORKOUT?"
-msgstr "Fine allenamento?"
+msgstr "Terminare?"
 
 msgid "PAUSED"
 msgstr "IN PAUSA"
@@ -2848,16 +2843,16 @@ msgid "SPEED KM/H"
 msgstr "VEL. KM/H"
 
 msgid "AVG BPM"
-msgstr "FC MEDIA"
+msgstr "Battito medio"
 
 msgid "TIME IN ZONE"
-msgstr "ORA DEL FUSO ORARIO"
+msgstr "Tempo in zona"
 
 msgid "LAST MINUTE"
 msgstr "ULTIMO MINUTO"
 
 msgid "WAITING FOR HR"
-msgstr "IN ATTESA DELLA FC"
+msgstr "Attesa battito"
 
 #, c-format
 msgid "ZONE %d"
@@ -2939,7 +2934,7 @@ msgstr "%d,%03d"
 
 msgctxt "NotifVibe"
 msgid "Disabled"
-msgstr "Disabilitato"
+msgstr "Nessuna"
 
 msgid "Pulse"
 msgstr "Pulsa"
@@ -3044,7 +3039,7 @@ msgstr "Limite di carica"
 
 #. VibbleOS
 msgid "CHARGE LIMIT"
-msgstr "LIMITE DI CARICA"
+msgstr "LIMITE CARICA"
 
 #. VibbleOS
 msgid "80%"
@@ -3064,7 +3059,7 @@ msgstr "Blocco auto"
 
 #. VibbleOS
 msgid "AUTO-LOCK"
-msgstr "BLOCCO AUTO"
+msgstr "BLOCCO AUTOMATICO"
 
 #. VibbleOS
 msgid ""
@@ -3260,7 +3255,7 @@ msgstr "ATTIVITÀ"
 
 #. VibbleOS
 msgid "Tracking off"
-msgstr "Monitoraggio off"
+msgstr "Monitoraggio spento"
 
 #. VibbleOS
 msgid "No data available"
@@ -3560,7 +3555,7 @@ msgstr "Battito non visibile. Attiva FC in allenamento in Impostazioni > Salute.
 
 #. VibbleOS
 msgid "No compatible watchface"
-msgstr "Non compatibile"
+msgstr "Nessun quadrante"
 
 #. VibbleOS
 msgid "On · stops HR/SpO2"
@@ -3580,7 +3575,7 @@ msgstr "Stanotte"
 
 #. VibbleOS
 msgid "No data"
-msgstr "Dato assente"
+msgstr "Nessun dato"
 
 #. VibbleOS
 msgid "Measure HR now"
@@ -3645,12 +3640,12 @@ msgstr "Per misurare ora, attivalo in Impostazioni > Salute."
 #. VibbleOS
 msgctxt "SleepBattery"
 msgid "Start"
-msgstr "Inizio"
+msgstr "A dormire"
 
 #. VibbleOS
 msgctxt "SleepBattery"
 msgid "End"
-msgstr "Fine"
+msgstr "Al risveglio"
 
 #. VibbleOS
 msgid "Backlight Color"
@@ -3783,21 +3778,9 @@ msgstr "Attivalo per misurare."
 msgid "Unplug the charger to measure your oxygen."
 msgstr "Stacca il caricatore per misurare l'ossigeno."
 
+msgid "Heart rate checks are off"
+msgstr "Controlli battito spenti"
 
-msgid "Needs health tracking"
-msgstr "Serve Monitoraggio"
-
-msgid "Turn on Health tracking first, the first row here."
-msgstr "Prima attiva Monitoraggio salute, la prima voce qui."
-
-msgid "Health is off: turn it on in Settings > Health."
-msgstr "Salute è spenta: attivala in Impostazioni > Salute."
-
-msgid "Workouts need Health tracking. Turn it on in Settings > Health."
-msgstr "Gli allenamenti richiedono Monitoraggio salute. Attivalo in Impostazioni > Salute."
-
-msgid "This needs Health tracking. Turn it on in Settings > Health."
-msgstr "Serve Monitoraggio salute: attivalo in Impostazioni > Salute."
 
 msgid "Dismiss on phone"
 msgstr "Togli dal telefono"
@@ -3811,3 +3794,457 @@ msgstr "Svuota cronologia"
 msgid "[No text]"
 msgstr "[Senza testo]"
 
+msgid "Needs health tracking"
+msgstr "Serve Monitoraggio"
+
+msgid "Turn on Health tracking first, the first row here."
+msgstr "Prima attiva Monitoraggio salute, la prima voce qui."
+
+msgid "Workouts need Health tracking. Turn it on in Settings > Health."
+msgstr "Gli allenamenti richiedono Monitoraggio salute. Attivalo in Impostazioni > Salute."
+
+
+msgid "5 min"
+msgstr "5 min"
+
+msgid "Plain"
+msgstr "Sobrio"
+
+msgid "Movement"
+msgstr "Movimento"
+
+msgid "Wrist still"
+msgstr "Polso fermo"
+
+msgid "Sleep detection"
+msgstr "Rileva sonno"
+
+msgid "Advice tone"
+msgstr "Tono consigli"
+
+msgid "Heart rate checks"
+msgstr "Controlli battito"
+
+msgid "Health tracking"
+msgstr "Monitoraggio salute"
+
+msgid "Active heart rate"
+msgstr "Battito in attività"
+
+msgid "Off · pulse hidden"
+msgstr "No · battito nascosto"
+
+msgid "Calls only"
+msgstr "Solo chiamate"
+
+msgid "No alerts"
+msgstr "Nessuna"
+
+msgid "Alerts"
+msgstr "Avvisi"
+
+msgid "Same as display"
+msgstr "Come lo schermo"
+
+msgid "15 s"
+msgstr "15 s"
+
+msgid "30 s"
+msgstr "30 s"
+
+msgid "1 min"
+msgstr "1 min"
+
+msgid "3 min"
+msgstr "3 min"
+
+msgid "Until closed"
+msgstr "Fino a chiusura"
+
+msgid "Notification duration"
+msgstr "Durata notifica"
+
+msgid "At start"
+msgstr "All'inizio"
+
+msgid "At end"
+msgstr "Alla fine"
+
+msgid "Big"
+msgstr "Grande"
+
+msgid "Bigger"
+msgstr "Più grande"
+
+msgid "Text style"
+msgstr "Stile testo"
+
+msgid "24 hours"
+msgstr "24 ore"
+
+msgid "7 days"
+msgstr "7 giorni"
+
+msgid "Always"
+msgstr "Sempre"
+
+msgid "Group by sender"
+msgstr "Raggruppa mittenti"
+
+msgid "Silence all"
+msgstr "Silenzia tutto"
+
+msgid "On · Auto-hide"
+msgstr "Sì · Si chiude"
+
+msgid "On · Stays"
+msgstr "Sì · Resta"
+
+msgid "On movement"
+msgstr "Al movimento"
+
+msgid "On notification"
+msgstr "Alla notifica"
+
+msgid "Silence now"
+msgstr "Silenzio ora"
+
+msgid "Calendar events"
+msgstr "Da calendario"
+
+msgid "Exceptions"
+msgstr "Eccezioni"
+
+msgid "Speaker muted"
+msgstr "Altoparlante muto"
+
+msgid "Shake sensitivity"
+msgstr "Sensibilità scossa"
+
+msgid "Touchscreen"
+msgstr "Schermo tattile"
+
+msgid "Touch gestures"
+msgstr "Gesti al tocco"
+
+msgid "Turn touch on first"
+msgstr "Prima attiva Tocco"
+
+msgid "App list"
+msgstr "Elenco app"
+
+msgid "Long touch"
+msgstr "Tocco lungo"
+
+msgid "Open favorite apps with a long press on the watch face or a button."
+msgstr "Apri le app preferite tenendo premuto il quadrante o un tasto."
+
+msgid "Backlight on/off"
+msgstr "Retroill. ON/OFF"
+
+msgid "Motion light"
+msgstr "Retroill. movimento"
+
+msgid "Quiet time on/off"
+msgstr "Non disturbare"
+
+msgid "Auto-lock on/off"
+msgstr "Blocco auto ON/OFF"
+
+msgid "Lock now"
+msgstr "Blocca ora"
+
+msgid "Airplane mode"
+msgstr "Modalità aereo"
+
+msgid "Off · %s"
+msgstr "No · %s"
+
+msgid "Unpair phone"
+msgstr "Dissocia telefono"
+
+msgid "On · %d lux"
+msgstr "Sì · %d lux"
+
+
+msgid "Light preset"
+msgstr "Profilo luce"
+
+msgid "Light settings"
+msgstr "Impostazioni luce"
+
+msgid "Legacy apps"
+msgstr "Compatibilità app"
+
+msgid "Set times"
+msgstr "Orari scelti"
+
+msgid "Accent colour"
+msgstr "Colore accento"
+
+msgid "LIGHT PRESET"
+msgstr "PROFILO LUCE"
+
+msgid "Scaled (sharp)"
+msgstr "Scalato (nitido)"
+
+msgid "Scaled (smooth)"
+msgstr "Scalato (morbido)"
+
+msgid "Legacy app display"
+msgstr "Mostra app vecchie"
+
+msgid "LIGHT DURATION"
+msgstr "DURATA LUCE"
+
+msgid "Light duration"
+msgstr "Durata luce"
+
+msgid "LIGHT ON TOUCH"
+msgstr "LUCE AL TOCCO"
+
+msgid "AUTO BRIGHTNESS"
+msgstr "LUCE AUTOMATICA"
+
+msgid "Auto brightness"
+msgstr "Luce automatica"
+
+msgid "Light sensor"
+msgstr "Sensore luce"
+
+msgid "Use night colour"
+msgstr "Usa colore notte"
+
+msgid "Colour change"
+msgstr "Passaggio colore"
+
+msgid "Needs location"
+msgstr "Serve posizione"
+
+msgid "Night start-end"
+msgstr "Inizio-fine notte"
+
+msgid "Default"
+msgstr "Predefinito"
+
+msgid "Light Blue"
+msgstr "Azzurro"
+
+msgid "Periwinkle"
+msgstr "Pervinca"
+
+msgid "HOLD TO UNLOCK"
+msgstr "PRESSIONE SBLOCCO"
+
+msgid "Hold to unlock"
+msgstr "Pressione sblocco"
+
+msgid "UNLOCK COMBO"
+msgstr "COMBINAZIONE SBLOCCO"
+
+msgid "Unlock combo"
+msgstr "Combinazione sblocco"
+
+msgid "Set unlock first"
+msgstr "Prima imposta sblocco"
+
+msgid "Hide notifications"
+msgstr "Nascondi notifiche"
+
+msgid "Auto-lock"
+msgstr "Blocco automatico"
+
+msgid "Auto-lock when"
+msgstr "Blocco quando"
+
+msgid "AUTO-LOCK WHEN"
+msgstr "BLOCCO QUANDO"
+
+msgid "Not while charging"
+msgstr "Non in carica"
+
+msgid "General use"
+msgstr "Uso normale"
+
+msgid "Button lock"
+msgstr "Blocco tasti"
+
+msgid "No limit"
+msgstr "Nessun limite"
+
+msgid "Pauses heart rate and oxygen except during sleep. Move to resume."
+msgstr "Sospende battito e ossigeno tranne nel sonno. Muoviti per riprendere."
+
+msgid "Still mode"
+msgstr "Risparmio da fermo"
+
+msgid "On · pauses sensors"
+msgstr "Sì · sensori in pausa"
+
+msgid "Charge limit"
+msgstr "Limite di carica"
+
+msgid "5 min before"
+msgstr "5 min prima"
+
+msgid "10 min before"
+msgstr "10 min prima"
+
+msgid "15 min before"
+msgstr "15 min prima"
+
+msgid "30 min before"
+msgstr "30 min prima"
+
+msgid "Notify before"
+msgstr "Quanto prima"
+
+msgid "No preview"
+msgstr "Senza anteprima"
+
+msgid "Event preview"
+msgstr "Anteprima eventi"
+
+msgid "Shows the event on the watch face just before it starts."
+msgstr "Mostra l'evento sul quadrante prima che inizi."
+
+msgid "Time from"
+msgstr "Ora da"
+
+msgid "Zone from"
+msgstr "Fuso da"
+
+msgid "Factory reset"
+msgstr "Reset di fabbrica"
+
+msgid "Bluetooth ID"
+msgstr "ID Bluetooth"
+
+msgid "Recovery version"
+msgstr "Versione recupero"
+
+msgid "Startup version"
+msgstr "Versione avvio"
+
+msgid "On for"
+msgstr "Attivo da"
+
+msgid "Report and reboot"
+msgstr "Report e riavvio"
+
+msgid "Report shortcut"
+msgstr "Scorciatoia report"
+
+msgid "Light threshold"
+msgstr "Soglia luce"
+
+msgid "Shake log"
+msgstr "Log scosse"
+
+msgid "Vibe log"
+msgstr "Log vibrazioni"
+
+msgid "Compact storage"
+msgstr "Compatta archivio"
+
+msgid "Developer"
+msgstr "Sviluppatore"
+
+msgid "Developers only. Continue?"
+msgstr "Solo sviluppatori. Continuare?"
+
+msgid "Report and reboot?"
+msgstr "Report e riavvio?"
+
+msgid "Power input"
+msgstr "Alimentazione"
+
+msgid "Battery capacity"
+msgstr "Capacità batteria"
+
+msgid "Battery energy"
+msgstr "Energia batteria"
+
+msgid "Smart watch"
+msgstr "Orologio smart"
+
+msgid "Made in China"
+msgstr "Fabbricato in Cina"
+
+msgid "Erasing..."
+msgstr "Cancellazione..."
+
+msgid "Erase all data?"
+msgstr "Cancellare tutti i dati?"
+
+
+msgid "Notification pulse"
+msgstr "Vibra notifiche"
+
+msgid "Phone disconnect"
+msgstr "Se si scollega"
+
+msgid "Vibration strength"
+msgstr "Forza vibrazioni"
+
+msgid "Switch to basic"
+msgstr "Passa a normale"
+
+msgid "Switch to smart"
+msgstr "Passa a intelligente"
+
+msgid "Gentle wake: On"
+msgstr "Avvio dolce: Sì"
+
+msgid "Gentle wake: Off"
+msgstr "Avvio dolce: No"
+
+msgid "Snooze delay"
+msgstr "Ritardo posticipo"
+
+msgid "Next skipped"
+msgstr "Prossima saltata"
+
+msgid "Smart alarm"
+msgstr "Sveglia intelligente"
+
+msgid "Basic alarm"
+msgstr "Sveglia normale"
+
+msgid "START MUSIC\nON PHONE"
+msgstr "AVVIA MUSICA\nSUL TELEFONO"
+
+msgid "Time in zones"
+msgstr "Tempo in zona"
+
+msgid "Today's range"
+msgstr "Min-max di oggi"
+
+msgid "Measure HR"
+msgstr "Misura battito"
+
+msgid "DEEP SLEEP"
+msgstr "PROFONDO"
+
+msgid "DEEP"
+msgstr "PROF."
+
+msgid "Automatic silent during calendar events."
+msgstr "Non disturbare automatico durante gli eventi del calendario."
+
+
+msgid "Speaker volume"
+msgstr "Volume audio"
+
+msgid "Heart rate is hidden. Turn on Active heart rate in Settings > Health."
+msgstr "Battito non visibile. Attiva Battito in attività in Impostazioni > Salute."
+
+
+msgid "Open favorite apps: hold the watch face or a button."
+msgstr "Tieni premuto quadrante o tasto per le app preferite."
+
+msgid "This needs Health tracking. Turn it on in Settings > Health."
+msgstr "Serve Monitoraggio salute: attivalo in Impostazioni > Salute."
+
+msgid "Health is off: turn it on in Settings > Health."
+msgstr "Salute è spenta: attivala in Impostazioni > Salute."

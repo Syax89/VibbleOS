@@ -104,10 +104,10 @@ static const char *prv_get_dnd_mask_subtitle(void *i18n_key) {
   const char *title = nullptr;
   switch (alerts_get_dnd_mask()) {
     case AlertMaskAllOff:
-      title = pbl_i18n_get("Quiet All Notifications", i18n_key);
+      title = pbl_i18n_get("Silence all", i18n_key);
       break;
     case AlertMaskPhoneCalls:
-      title = pbl_i18n_get("Allow Phone Calls", i18n_key);
+      title = pbl_i18n_get("Calls only", i18n_key);
       break;
     default:
       title = "???";
@@ -493,9 +493,9 @@ static const char *prv_get_dnd_notifications_subtitle(void *i18n_key) {
     return pbl_i18n_get("Off", i18n_key);
   }
   if (alerts_preferences_dnd_get_auto_dismiss()) {
-    return pbl_i18n_get("On - Auto Dismiss", i18n_key);
+    return pbl_i18n_get("On · Auto-hide", i18n_key);
   }
-  return pbl_i18n_get("On - Persistent", i18n_key);
+  return pbl_i18n_get("On · Stays", i18n_key);
 }
 
 static void prv_cycle_dnd_notifications(void) {
@@ -527,7 +527,7 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
   const char *subtitle = nullptr;
   switch (row) {
     case QuietTimeBacklightItemMotion:
-      title = pbl_i18n_noop("Motion");
+      title = pbl_i18n_noop("On movement");
       subtitle = alerts_preferences_dnd_get_motion_backlight() ? pbl_i18n_noop("On")
                                                                : pbl_i18n_noop("Off");
       break;
@@ -539,7 +539,7 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       break;
 #endif
     case QuietTimeBacklightItemNotifications:
-      title = pbl_i18n_noop("Notifications");
+      title = pbl_i18n_noop("On notification");
       subtitle = alerts_preferences_dnd_get_notification_backlight() ? pbl_i18n_noop("On")
                                                                      : pbl_i18n_noop("Off");
       break;
@@ -607,12 +607,12 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 
   switch (row) {
     case QuietTimeItemManual:
-      title = pbl_i18n_get("Manual", data);
+      title = pbl_i18n_get("Silence now", data);
       subtitle = do_not_disturb_is_manually_enabled() ? pbl_i18n_get("On", data)
                                                       : pbl_i18n_get("Off", data);
       break;
     case QuietTimeItemSmartDnd:
-      title = pbl_i18n_get("Calendar Aware", data);
+      title = pbl_i18n_get("Calendar events", data);
       subtitle = do_not_disturb_is_smart_dnd_enabled() ? pbl_i18n_get("On", data)
                                                        : pbl_i18n_get("Off", data);
       break;
@@ -620,11 +620,11 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       title = pbl_i18n_get("Schedule", data);
       break;
     case QuietTimeItemInterruptions:
-      title = pbl_i18n_get("Interruptions", data);
+      title = pbl_i18n_get("Exceptions", data);
       subtitle = prv_get_dnd_mask_subtitle(data);
       break;
     case QuietTimeItemNotifications:
-      title = pbl_i18n_get("Notifications", data);
+      title = pbl_i18n_get("Alerts", data);
       subtitle = prv_get_dnd_notifications_subtitle(data);
       break;
     case QuietTimeItemBacklight:
@@ -632,7 +632,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
 #ifdef CONFIG_SPEAKER
     case QuietTimeItemMuteSpeaker:
-      title = pbl_i18n_get("Mute Speaker", data);
+      title = pbl_i18n_get("Speaker muted", data);
       subtitle = alerts_preferences_dnd_get_mute_speaker() ? pbl_i18n_get("On", data)
                                                            : pbl_i18n_get("Off", data);
       break;

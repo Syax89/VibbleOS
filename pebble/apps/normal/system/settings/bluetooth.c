@@ -252,7 +252,7 @@ static void draw_stored_remote_item(GContext *ctx, const Layer *cell_layer, uint
   const char *le_string = nullptr;
 
   const char *connected_string =
-      connected ? pbl_i18n_get("Connected", data) : PBL_IF_RECT_ELSE("", nullptr);
+      connected ? pbl_i18n_get("Connected", data) : pbl_i18n_get("Not connected", data);
 
   // Add ellipsis if the name might have been cut off by the mobile
   const char ellipsis[] = PBL_UTF8_ELLIPSIS;
@@ -358,17 +358,20 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 #endif
   if (row == 0) {
     char device_name_buffer[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
+    char subtitle_buffer[PBL_BT_DEVICE_NAME_BUFFER_SIZE + 24];
     const char *subtitle = nullptr;
-    const char *title = pbl_i18n_get("Connection", data);
+    const char *title = pbl_i18n_get("Airplane mode", data);
     GBitmap *icon = nullptr;
     if (data->toggle_state == ToggleStateIdle) {
       if (bt_ctl_is_airplane_mode_on()) {
-        subtitle = pbl_i18n_get("Airplane Mode", data);
+        subtitle = pbl_i18n_get("On", data);
         icon = &data->icon_heap_bitmap[AirplaneIconIdx];
       } else {
-        // Always show device name as subtitle
+        // Show the state with the phone name, so the row reads as the airplane-mode switch
         bt_local_id_copy_device_name(device_name_buffer);
-        subtitle = device_name_buffer;
+        snprintf(subtitle_buffer, sizeof(subtitle_buffer), pbl_i18n_get("Off · %s", data),
+                 device_name_buffer);
+        subtitle = subtitle_buffer;
         icon = &data->icon_heap_bitmap[BluetoothIconIdx];
       }
     } else {

@@ -15,15 +15,18 @@ section was checked on a watch.
   Gestures > Quick Actions*.
 - Blood oxygen detail screen in the Health app: today's readings as a chart, with
   their range and number. Tap the card or press Select.
-- *Measure now* in the blood oxygen detail of the Health app: one SpO2 reading
+- *Measure oxygen* in the blood oxygen detail of the Health app: one reading
   on request, at most two minutes (a trial: on the one Time 2 tried, a
-  successful reading came at 48 s). It needs *SpO2* on. On the one Time 2
-  tried, a reading came out only on the fourth attempt; why the first three
-  failed is not known.
-- Blood oxygen: a reading the sensor is not sure about now shows *Uncertain
-  reading* (*Lettura incerta*) with the value and *Keep still and try again.*,
-  with a warning icon instead of *Reading complete*. The measurement keeps
-  going until it gets a confident reading or reaches its time limit; the
+  successful reading came at 48 s). A filling bar shows how far the two
+  minutes have got. It needs oxygen on; the oxygen card is now listed also while
+  it is off, and its button *Turn on oxygen* (*Attiva ossigeno*) turns the
+  setting on. On the one Time 2 tried, a reading came out only on the fourth
+  attempt; why the first three failed is not known.
+- Blood oxygen: at the end of an on-demand measurement, a reading the sensor is
+  not sure about shows *Uncertain reading* (*Lettura incerta*) with the value and
+  *Keep still and try again.*, with a warning icon instead of *Reading
+  complete*. No warning appears while the measurement is still running; it
+  goes on until it gets a confident reading or reaches its time limit, and the
   reading still enters the card and today's chart as before. Not tried on a
   watch.
 - For wrist tests, the watch log now records what each blood oxygen session
@@ -90,6 +93,17 @@ section was checked on a watch.
   taken by hand, for a workout or by another app still enter the day's heart
   rate chart and zones, but no longer count for sleep.
 - Shorter Italian texts, so that they fit at the largest text size.
+- Clearer names in English and Italian: *Oxygen* / *Ossigeno* instead of SpO2,
+  *Battito* instead of FC, *Sì/No* in switches, *Quadranti*, *Linea tempo*,
+  *Elenco app* and one name, *Non disturbare*. Notification actions now say
+  when they act on the phone (*Dismiss on phone* / *Togli dal telefono*,
+  *Dismiss all* / *Togli tutte*), and the other menu texts follow the review
+  (for example *Avvisi*, *Fino a chiusura*, *Rileva sonno*, *Blocco tasti*).
+- With Health off, the Health and Workout apps say where to turn it on
+  (*Settings > Health > Health tracking*); the Health settings rows say *Needs
+  health tracking* and tapping one explains which row to turn on first.
+- Health: the oxygen card opens even while oxygen is off, with one button to
+  turn it on before measuring.
 
 ### Fixed
 

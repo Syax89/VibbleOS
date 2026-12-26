@@ -52,7 +52,7 @@ static void prv_motion_sensitivity_menu_push(SettingsTastiGestiData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_motion_sensitivity_menu_select,
   };
-  const char *title = pbl_i18n_noop("Motion Sensitivity");
+  const char *title = pbl_i18n_noop("Shake sensitivity");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_motion_sensitivity_labels), true /* icons_enabled */,
                             s_motion_sensitivity_labels, data);
@@ -91,18 +91,18 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       title = settings_menu_get_submodule_info(SettingsMenuItemQuickLaunch)->name;
       break;
     case SettingsTastiGestiButtonLock:
-      title = pbl_i18n_noop("Button Lock");
+      title = pbl_i18n_noop("Button lock");
       subtitle = settings_button_lock_get_hold_label();
       break;
 #ifdef CONFIG_TOUCH
     case SettingsTastiGestiTouch:
-      title = pbl_i18n_noop("Touch");
+      title = pbl_i18n_noop("Touchscreen");
       subtitle = touch_is_globally_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;
     case SettingsTastiGestiTouchNavMenus:
-      title = pbl_i18n_noop("Touch Navigation");
+      title = pbl_i18n_noop("Touch gestures");
       if (!touch_is_globally_enabled()) {
-        subtitle = pbl_i18n_noop("Touch off");
+        subtitle = pbl_i18n_noop("Turn touch on first");
       } else {
         subtitle = touch_navigation_menu_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       }
@@ -111,7 +111,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     case SettingsTastiGestiTouchHaptics:
       title = pbl_i18n_noop("Touch Haptics");
       if (!touch_is_globally_enabled()) {
-        subtitle = pbl_i18n_noop("Touch off");
+        subtitle = pbl_i18n_noop("Turn touch on first");
       } else {
         subtitle = touch_haptics_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       }
@@ -120,7 +120,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 #endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
     case SettingsTastiGestiMotionSensitivity:
-      title = pbl_i18n_noop("Motion Sensitivity");
+      title = pbl_i18n_noop("Shake sensitivity");
       subtitle = s_motion_sensitivity_labels[prv_motion_sensitivity_get_selection_index()];
       break;
 #endif

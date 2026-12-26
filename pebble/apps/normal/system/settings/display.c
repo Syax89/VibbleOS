@@ -352,7 +352,7 @@ static void prv_timeout_menu_push(SettingsBacklightData *data) {
     .select = prv_timeout_menu_select,
   };
   const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT OFF TIMEOUT"), pbl_i18n_noop("Light Off Timeout"));
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT DURATION"), pbl_i18n_noop("Light duration"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_timeout_labels), true /* icons_enabled */,
                             s_timeout_labels, data);
@@ -378,7 +378,7 @@ static void prv_touch_wake_menu_push(SettingsBacklightData *data) {
     .select = prv_touch_wake_menu_select,
   };
   const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("WAKE ON TOUCH"), pbl_i18n_noop("Wake on touch"));
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT ON TOUCH"), pbl_i18n_noop("Light on touch"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_touch_wake_labels), true /* icons_enabled */,
                             s_touch_wake_labels, data);
@@ -406,7 +406,7 @@ static void prv_dynamic_mode_menu_push(SettingsBacklightData *data) {
     .select = prv_dynamic_mode_menu_select,
   };
   const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("DYNAMIC BACKLIGHT"), pbl_i18n_noop("Dynamic Backlight"));
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("AUTO BRIGHTNESS"), pbl_i18n_noop("Auto brightness"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_dynamic_mode_labels), true /* icons_enabled */,
                             s_dynamic_mode_labels, data);
@@ -439,7 +439,7 @@ static void prv_preset_menu_push(SettingsDisplayData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_preset_menu_select,
   };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT MODE"), pbl_i18n_noop("Light Mode"));
+  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("LIGHT PRESET"), pbl_i18n_noop("Light preset"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_backlight_preset_labels), true /* icons_enabled */,
                             s_backlight_preset_labels, data);
@@ -450,7 +450,7 @@ static void prv_preset_menu_push(SettingsDisplayData *data) {
 /////////////////////////////
 #ifdef CONFIG_APP_SCALING
 static const char *s_legacy_app_mode_labels[] = {
-  pbl_i18n_noop("Centered"), pbl_i18n_noop("Scaled (Nearest)"), pbl_i18n_noop("Scaled (Bilinear)")
+  pbl_i18n_noop("Centered"), pbl_i18n_noop("Scaled (sharp)"), pbl_i18n_noop("Scaled (smooth)")
 };
 
 static void prv_legacy_app_mode_menu_select(OptionMenu *option_menu, int selection, void *context) {
@@ -463,7 +463,7 @@ static void prv_legacy_app_mode_menu_push(SettingsDisplayData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_legacy_app_mode_menu_select,
   };
-  const char *title = pbl_i18n_noop("Legacy App Display");
+  const char *title = pbl_i18n_noop("Legacy app display");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_legacy_app_mode_labels), false /* icons_enabled */,
                             s_legacy_app_mode_labels, data);
@@ -597,17 +597,17 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
 #endif
 #ifdef CONFIG_TOUCH
     case SettingsBacklightTouchWake:
-      title = pbl_i18n_noop("Wake on touch");
+      title = pbl_i18n_noop("Light on touch");
       subtitle = s_touch_wake_labels[backlight_get_touch_wake()];
       break;
 #endif
 #ifdef CONFIG_ALS
     case SettingsBacklightAmbientSensor:
-      title = pbl_i18n_noop("Ambient Sensor");
+      title = pbl_i18n_noop("Light sensor");
       if (backlight_is_ambient_sensor_enabled()) {
         uint32_t als_value = light_get_ambient_gate_lux();
         snprintf(data->als_value_buffer, sizeof(data->als_value_buffer),
-                 pbl_i18n_get("On (%d)", data), (int)als_value);
+                 pbl_i18n_get("On · %d lux", data), (int)als_value);
         subtitle = data->als_value_buffer;
       } else {
         subtitle = pbl_i18n_ctx_noop("DeviceState", "Off");
@@ -616,7 +616,7 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
 #endif
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
     case SettingsBacklightDynamicIntensity:
-      title = pbl_i18n_noop("Dynamic Backlight");
+      title = pbl_i18n_noop("Auto brightness");
       subtitle = s_dynamic_mode_labels[backlight_get_dynamic_mode()];
       break;
 #endif
@@ -630,7 +630,7 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       subtitle = s_intensity_labels[prv_intensity_get_selection_index()];
       break;
     case SettingsBacklightTimeout:
-      title = pbl_i18n_noop("Light Off Timeout");
+      title = pbl_i18n_noop("Light duration");
       subtitle = s_timeout_labels[prv_timeout_get_selection_index()];
       break;
     default:
@@ -718,7 +718,7 @@ static void prv_backlight_submenu_push(void) {
     .hide = prv_backlight_hide_cb,
   };
 
-  const char *title = pbl_i18n_noop("Light & Wake");
+  const char *title = pbl_i18n_noop("Light settings");
   Window *window =
       settings_window_create_with_title(SettingsMenuItemDisplay, title, &data->callbacks);
   app_window_stack_push(window, true /* animated */);
@@ -844,12 +844,12 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
   switch (prv_display_item_from_row(row)) {
 #ifdef CONFIG_BACKLIGHT
     case SettingsDisplayBacklight:
-      title = pbl_i18n_noop("Light Mode");
+      title = pbl_i18n_noop("Light preset");
       subtitle = backlight_is_enabled() ? s_backlight_preset_labels[backlight_get_preset()]
                                         : pbl_i18n_ctx_noop("DeviceState", "Off");
       break;
     case SettingsDisplayBacklightSettings:
-      title = pbl_i18n_noop("Light & Wake");
+      title = pbl_i18n_noop("Light settings");
       break;
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
     case SettingsDisplayBacklightColor:
@@ -883,7 +883,7 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       break;
 #ifdef CONFIG_APP_SCALING
     case SettingsDisplayLegacyAppMode:
-      title = pbl_i18n_noop("Legacy Apps");
+      title = pbl_i18n_noop("Legacy apps");
       subtitle = s_legacy_app_mode_labels[shell_prefs_get_legacy_app_render_mode()];
       break;
 #endif
@@ -892,12 +892,12 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       subtitle = dark_mode_menu_get_mode_label();
       break;
     case SettingsDisplayDarkModeSchedule:
-      title = pbl_i18n_noop("Schedule Time");
+      title = pbl_i18n_noop("Set times");
       dark_mode_menu_format_schedule(time_buf, sizeof(time_buf));
       subtitle = time_buf;
       break;
     case SettingsDisplayAccentColor:
-      title = pbl_i18n_noop("Accent Color");
+      title = pbl_i18n_noop("Accent colour");
       subtitle = settings_themes_get_color_label();
       break;
     default:

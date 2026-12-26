@@ -357,9 +357,9 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 
   switch (prv_row_for_index(row)) {
     case TimeRow_TimeSource: {
-      title = pbl_i18n_noop("Time Source");
+      title = pbl_i18n_noop("Time from");
       subtitle =
-          clock_time_source_is_manual() ? pbl_i18n_noop("Manual") : pbl_i18n_noop("Automatic");
+          clock_time_source_is_manual() ? pbl_i18n_noop("Manual") : pbl_i18n_noop("Phone");
       break;
     }
     case TimeRow_SetTime: {
@@ -384,17 +384,17 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
     }
     case TimeRow_TimezoneSource: {
-      title = pbl_i18n_noop("Timezone Source");
+      title = pbl_i18n_noop("Zone from");
       if (clock_timezone_source_is_manual()) {
         subtitle = pbl_i18n_noop("Manual");
       } else if (clock_is_timezone_set()) {
         // Show the active timezone since the Timezone row is hidden
         clock_get_timezone_region(current_timezone_region, TIMEZONE_NAME_LENGTH);
-        snprintf(tz_source_buf, sizeof(tz_source_buf), "%s (%s)", pbl_i18n_get("Automatic", data),
+        snprintf(tz_source_buf, sizeof(tz_source_buf), "%s (%s)", pbl_i18n_get("Phone", data),
                  current_timezone_region);
         subtitle = tz_source_buf;
       } else {
-        subtitle = pbl_i18n_noop("Automatic");
+        subtitle = pbl_i18n_noop("Phone");
       }
       break;
     }

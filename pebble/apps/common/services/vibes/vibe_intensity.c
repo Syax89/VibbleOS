@@ -36,15 +36,15 @@ const char *vibe_intensity_get_string_for_intensity(VibeIntensity intensity) {
   switch (intensity) {
     case VibeIntensityLow: {
       /// Standard vibration pattern option that has a low intensity
-      return pbl_i18n_noop("Standard - Low");
+      return pbl_i18n_noop("Low");
     }
     case VibeIntensityMedium: {
       /// Standard vibration pattern option that has a medium intensity
-      return pbl_i18n_noop("Standard - Medium");
+      return pbl_i18n_noop("Medium");
     }
     case VibeIntensityHigh: {
       /// Standard vibration pattern option that has a high intensity
-      return pbl_i18n_noop("Standard - High");
+      return pbl_i18n_noop("High");
     }
     default: {
       return nullptr;

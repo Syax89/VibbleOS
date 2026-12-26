@@ -341,34 +341,37 @@ is a change: before, the sensor ran for every manual workout.
 ## Blood oxygen on the watch
 
 - Where: a card of its own in *Health*, marked by the turquoise octagon with
-  lungs. It is listed only while *SpO2* is on: from the first card press Up
-  twice, or Down twice after opening Health from the launcher.
-- Steps: first turn on *Settings > Health > Health Tracking*, then *SpO2*. Both
-  are off by default. Wear the watch and keep still: a reading is taken every 10,
-  30 or 60 minutes, as set in *SpO2 Monitoring*.
-- What the wearer sees: the last reading as a big percentage, with *SpO2* and
+  lungs. From the first card press Up twice, or Down twice after opening Health
+  from the launcher. The card is listed also while *Oxygen* is off, with a dash
+  and *Oxygen · Off* (*Ossigeno · Spento*).
+- Steps: first turn on *Settings > Health > Health Tracking*, then *Oxygen*.
+  Both are off by default. Wear the watch and keep still: a reading is taken
+  every 10, 30 or 60 minutes, as set in *Oxygen checks*.
+- What the wearer sees: the last reading as a big percentage, with *Oxygen* and
   the time below it. A reading from before midnight says *Yesterday* (small
-  screens leave out the time there). A dash with *SpO2 · No data* before the
+  screens leave out the time there). A dash with *Oxygen · No data* before the
   first reading or after 24 hours without one. The reading survives a restart.
-  While SpO2 is off there is no card.
 - **Detail screen:** tap the card or press Select; Back returns. It shows the
   last reading and its time, a chart of today's readings, the lowest and highest
   and how many there are. With one reading or none it says why there is no chart.
-- **Measure now:** on the detail screen press Select or tap the button *Measure
-  now*, with the watch worn snugly and the charger unplugged, and keep your arm
-  still. "Measuring…" shows with the lungs icon for at most two minutes (a
-  trial length).
+- **Turn on oxygen:** while oxygen is off the detail says so and the button
+  reads *Turn on oxygen* (*Attiva ossigeno*); pressing Select or tapping it turns
+  oxygen monitoring on, then the button reads *Measure oxygen*.
+- **Measure oxygen:** on the detail screen press Select or tap *Measure oxygen*,
+  with the watch worn snugly and the charger unplugged, and keep your arm still.
+  "Measuring…" shows with the lungs icon for at most two minutes (a trial
+  length), with a bar above *Tap to cancel* that fills as the two minutes pass.
   Select (the X) or Back cancels, and the button then reads *Measurement
   cancelled* for 2 seconds. The measurement ends at the first reading the sensor
   is confident about and shows it as "Reading complete" with the percentage.
   [It stays until you close it](#notices-that-stay). With no usable reading:
   "Could not measure". With the charger plugged in nothing is measured and a
-  notice says why. With *SpO2* off the button is not shown.
-- **Uncertain reading:** a value the sensor is less sure about shows as
-  "Uncertain reading" ("Lettura incerta") with the percentage, "Keep still and
-  try again." and a warning icon, while the measurement goes on. A confident
-  reading replaces it; otherwise it stays when the time runs out. The value
-  still goes into the card and today's chart. Not tried on a watch.
+  notice says why. With oxygen off the page says so and offers to turn it on.
+- **Uncertain reading:** if the measurement ends on a value the sensor is less
+  sure about, it shows as "Uncertain reading" ("Lettura incerta") with the
+  percentage, "Keep still and try again." and a warning icon. It is shown only
+  at the end, not while measuring. The value still goes into the card and
+  today's chart. Not tried on a watch.
 - If it fails, keep still and try again. On the one Time 2 tried, a reading came
   out only on the fourth attempt, and the cause is not known.
 - The history covers today only and starts again at midnight. **It is not a

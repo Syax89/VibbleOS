@@ -97,7 +97,7 @@ static void prv_option_menu_selection_will_change(OptionMenu *option_menu, uint1
 }
 
 void settings_themes_color_menu_push(void) {
-  const char *title = pbl_i18n_noop("Accent Color");
+  const char *title = pbl_i18n_noop("Accent colour");
   int selected =
       prv_color_to_index(shell_prefs_get_theme_highlight_color(), DEFAULT_THEME_HIGHLIGHT_COLOR);
   const char **names = prv_get_color_names();

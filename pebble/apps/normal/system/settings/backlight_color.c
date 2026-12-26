@@ -142,7 +142,7 @@ static void prv_transition_menu_push(BacklightColorData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_transition_select,
   };
-  settings_option_menu_push(pbl_i18n_noop("Transition"), OptionMenuContentType_SingleLine,
+  settings_option_menu_push(pbl_i18n_noop("Colour change"), OptionMenuContentType_SingleLine,
                             backlight_get_color_transition(), &callbacks,
                             PBL_ARRAY_SIZE(s_transition_labels), true /* icons_enabled */,
                             s_transition_labels, data);
@@ -233,7 +233,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = prv_color_label(backlight_get_default_color());
       break;
     case BacklightColorItemNightEnabled:
-      title = pbl_i18n_noop("Change at Night");
+      title = pbl_i18n_noop("Use night colour");
       subtitle =
           backlight_day_night_color_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;
@@ -242,16 +242,16 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = prv_color_label(backlight_get_night_color());
       break;
     case BacklightColorItemTransition:
-      title = pbl_i18n_noop("Transition");
+      title = pbl_i18n_noop("Colour change");
       subtitle = s_transition_labels[backlight_get_color_transition()];
       // The night hours stand in until the phone sends a location
       if (backlight_get_color_transition() == BacklightColorTransition_Sun &&
           !light_has_location()) {
-        subtitle = pbl_i18n_noop("Sun: No Location");
+        subtitle = pbl_i18n_noop("Needs location");
       }
       break;
     case BacklightColorItemNightHours:
-      title = pbl_i18n_noop("Night Hours");
+      title = pbl_i18n_noop("Night start-end");
       prv_format_hours(data->hours_buffer, sizeof(data->hours_buffer));
       break;
     default:

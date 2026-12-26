@@ -50,9 +50,9 @@ static const char *s_button_lock_auto_labels[] = {
 };
 
 static const char *s_button_lock_scope_labels[] = {
-  [ButtonLockAutoScopeGeneralUse] = pbl_i18n_noop("General Use"),
-  [ButtonLockAutoScopeDuringActivity] = pbl_i18n_noop("During Activity"),
-  [ButtonLockAutoScopeBoth] = pbl_i18n_noop("Both"),
+  [ButtonLockAutoScopeGeneralUse] = pbl_i18n_noop("General use"),
+  [ButtonLockAutoScopeDuringActivity] = pbl_i18n_noop("Workout"),
+  [ButtonLockAutoScopeBoth] = pbl_i18n_noop("Always"),
 };
 
 static int prv_button_lock_get_selection_index(void) {
@@ -98,7 +98,7 @@ static void prv_button_lock_hold_menu_push(SettingsButtonLockData *data) {
     .select = prv_button_lock_hold_menu_select,
   };
   const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("HOLD DURATION"), pbl_i18n_noop("Hold Duration"));
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("HOLD TO UNLOCK"), pbl_i18n_noop("Hold to unlock"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine,
                             prv_button_lock_get_selection_index(), &callbacks,
                             PBL_ARRAY_SIZE(s_button_lock_hold_labels), true /* icons_enabled */,
@@ -116,7 +116,7 @@ static void prv_button_lock_combo_menu_push(SettingsButtonLockData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_button_lock_combo_menu_select,
   };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("LOCK COMBO"), pbl_i18n_noop("Lock Combo"));
+  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("UNLOCK COMBO"), pbl_i18n_noop("Unlock combo"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine,
                             (int)shell_prefs_get_button_lock_combo(), &callbacks,
                             PBL_ARRAY_SIZE(s_button_lock_combo_labels), true /* icons_enabled */,
@@ -151,7 +151,7 @@ static void prv_button_lock_auto_menu_push(SettingsButtonLockData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_button_lock_auto_menu_select,
   };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("AUTO-LOCK"), pbl_i18n_noop("Auto-Lock"));
+  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("AUTO-LOCK"), pbl_i18n_noop("Auto-lock"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine,
                             prv_button_lock_auto_get_selection_index(), &callbacks,
                             PBL_ARRAY_SIZE(s_button_lock_auto_labels), true /* icons_enabled */,
@@ -169,7 +169,7 @@ static void prv_button_lock_scope_menu_push(SettingsButtonLockData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_button_lock_scope_menu_select,
   };
-  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("APPLIES TO"), pbl_i18n_noop("Applies To"));
+  const char *title = PBL_IF_RECT_ELSE(pbl_i18n_noop("AUTO-LOCK WHEN"), pbl_i18n_noop("Auto-lock when"));
   settings_option_menu_push(title, OptionMenuContentType_SingleLine,
                             (int)shell_prefs_get_button_lock_auto_scope(), &callbacks,
                             PBL_ARRAY_SIZE(s_button_lock_scope_labels), true /* icons_enabled */,
@@ -272,26 +272,26 @@ static void prv_button_lock_draw_row_cb(SettingsCallbacks *context, GContext *ct
   const char *subtitle = nullptr;
   switch (prv_button_lock_item_from_row(row)) {
     case SettingsButtonLockHoldDuration:
-      title = pbl_i18n_noop("Hold Duration");
+      title = pbl_i18n_noop("Hold to unlock");
       subtitle = s_button_lock_hold_labels[prv_button_lock_get_selection_index()];
       break;
     case SettingsButtonLockCombo:
-      title = pbl_i18n_noop("Lock Combo");
+      title = pbl_i18n_noop("Unlock combo");
       subtitle = s_button_lock_combo_labels[shell_prefs_get_button_lock_combo()];
       break;
     case SettingsButtonLockPrivacy:
-      title = pbl_i18n_noop("Privacy Lock");
+      title = pbl_i18n_noop("Hide notifications");
       if (!button_lock_has_unlock_gesture()) {
-        subtitle = pbl_i18n_noop("Set a combo first");
+        subtitle = pbl_i18n_noop("Set unlock first");
       } else {
         subtitle =
             shell_prefs_get_button_lock_privacy() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       }
       break;
     case SettingsButtonLockAutoLock:
-      title = pbl_i18n_noop("Auto-Lock");
+      title = pbl_i18n_noop("Auto-lock");
       if (!button_lock_has_unlock_gesture()) {
-        subtitle = pbl_i18n_noop("Set a combo first");
+        subtitle = pbl_i18n_noop("Set unlock first");
       } else {
         // Surface the Quick Launch action's pause here, so the row never claims
         // auto-lock is active when the user switched it off from the watchface.
@@ -301,11 +301,11 @@ static void prv_button_lock_draw_row_cb(SettingsCallbacks *context, GContext *ct
       }
       break;
     case SettingsButtonLockScope:
-      title = pbl_i18n_noop("Applies To");
+      title = pbl_i18n_noop("Auto-lock when");
       subtitle = s_button_lock_scope_labels[shell_prefs_get_button_lock_auto_scope()];
       break;
     case SettingsButtonLockNotCharging:
-      title = pbl_i18n_noop("Not While Charging");
+      title = pbl_i18n_noop("Not while charging");
       subtitle = shell_prefs_get_button_lock_auto_not_charging() ? pbl_i18n_noop("On")
                                                                  : pbl_i18n_noop("Off");
       break;
@@ -333,7 +333,7 @@ void settings_button_lock_submenu_push(void) {
     .num_rows = prv_button_lock_num_rows_cb,
   };
 
-  const char *title = pbl_i18n_noop("Button Lock");
+  const char *title = pbl_i18n_noop("Button lock");
   Window *window =
       settings_window_create_with_title(SettingsMenuItemButtonsGestures, title, &data->callbacks);
   app_window_stack_push(window, true /* animated */);

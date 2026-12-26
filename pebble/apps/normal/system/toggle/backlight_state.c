@@ -52,7 +52,7 @@ const PebbleProcessMd *backlight_state_toggle_get_app_info(void) {
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that toggles the backlight.
-    .name = pbl_i18n_noop("Toggle Backlight"),
+    .name = pbl_i18n_noop("Backlight on/off"),
   };
   return &s_app_info.common;
 }

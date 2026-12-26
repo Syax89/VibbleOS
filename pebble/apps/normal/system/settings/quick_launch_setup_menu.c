@@ -46,8 +46,7 @@ static void prv_push_first_use_dialog(void) {
   const char *header = pbl_i18n_get("Quick Actions", i18n_owner);
   /// Help text for the Quick Launch first use dialog.
   const char *text = pbl_i18n_get(
-      "Open favorite apps quickly with a long button press from your "
-      "watchface.",
+      "Open favorite apps: hold the watch face or a button.",
       i18n_owner);
   ExpandableDialog *expandable_dialog = expandable_dialog_create_with_params(
       WINDOW_NAME("Quick Launch First Use"), RESOURCE_ID_SUNNY_DAY_TINY, text,

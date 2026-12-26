@@ -334,7 +334,7 @@ static void prv_alarm_list_draw_row_callback(GContext *ctx, const Layer *cell_la
     .overflow_mode = GTextOverflowModeTrailingEllipsis,
   };
   if (node->info.skip_next) {
-    config.subtitle = pbl_i18n_get("Skipped once", data);
+    config.subtitle = pbl_i18n_get("Next skipped", data);
   } else if (node->info.kind != ALARM_KIND_CUSTOM) {
     const bool all_caps = false;
     config.subtitle = pbl_i18n_get(alarm_get_string_for_kind(node->info.kind, all_caps), data);
@@ -390,7 +390,7 @@ static void prv_push_alarms_app_opened_dialog(AlarmsAppData *data) {
       "Let us wake you in your lightest sleep so you're fully refreshed! "
       "Smart Alarm wakes you up to 30min before your alarm.",
       data);
-  const char *header = pbl_i18n_get("Smart Alarm", data);
+  const char *header = pbl_i18n_get("Smart alarm", data);
   ExpandableDialog *expandable_dialog = expandable_dialog_create_with_params(
       header, RESOURCE_ID_SMART_ALARM_TINY, first_use_text, system_theme_get_fg_color(),
       system_theme_get_bg_color(), nullptr, RESOURCE_ID_ACTION_BAR_ICON_CHECK,

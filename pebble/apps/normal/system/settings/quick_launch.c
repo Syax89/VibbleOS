@@ -70,7 +70,7 @@ static const char *s_row_titles[NUM_ROWS] = {
   /// Shown in Quick Launch Settings as the title of the hold back button quick launch option.
   [ROW_HOLD_BACK] = pbl_i18n_noop("Hold Back"),
   /// Shown in Quick Launch Settings as the title of the hold on watchface option.
-  [ROW_TOUCH_HOLD] = pbl_i18n_noop("Hold on the watchface"),
+  [ROW_TOUCH_HOLD] = pbl_i18n_noop("Long touch"),
 };
 
 static const char *s_category_row_titles[CategoryRowCount] = {
@@ -84,11 +84,11 @@ static void prv_get_subtitle_string(AppInstallId app_id, QuickLaunchData *data, 
                                     uint8_t buf_len) {
   if (app_id == INSTALL_ID_INVALID) {
     /// Shown in Quick Launch Settings when no action or app is bound to the button.
-    pbl_i18n_get_with_buffer(pbl_i18n_noop("Unassigned"), buffer, buf_len);
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("No action"), buffer, buf_len);
     return;
   } else if (app_id == APP_ID_LAUNCHER_MENU) {
     /// Shown in Quick Launch Settings for the app menu action.
-    pbl_i18n_get_with_buffer(pbl_i18n_noop("Menu app"), buffer, buf_len);
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("App list"), buffer, buf_len);
     return;
   } else {
     AppInstallEntry entry;
@@ -139,7 +139,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   const char *title = pbl_i18n_get(s_row_titles[row], data);
   const char *subtitle = data->app_names[row];
   if ((row == ROW_TOUCH_HOLD) && !touch_is_globally_enabled()) {
-    subtitle = pbl_i18n_get(pbl_i18n_noop("Touch off"), data);
+    subtitle = pbl_i18n_get(pbl_i18n_noop("Turn touch on first"), data);
   }
   menu_cell_basic_draw(ctx, cell_layer, title, subtitle, nullptr);
 }

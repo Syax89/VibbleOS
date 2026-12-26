@@ -183,9 +183,9 @@ typedef enum {
 
 static const char *s_item_titles[SystemMenuItem_Count] = {
   [SystemMenuItemInformation] = pbl_i18n_noop("Information"),
-  [SystemMenuItemDebugging] = pbl_i18n_noop("Debugging"),
+  [SystemMenuItemDebugging] = pbl_i18n_noop("Developer"),
   [SystemMenuItemShutDown] = pbl_i18n_noop("Shut Down"),
-  [SystemMenuItemFactoryReset] = pbl_i18n_noop("Factory Reset"),
+  [SystemMenuItemFactoryReset] = pbl_i18n_noop("Factory reset"),
 };
 
 static void prv_certification_window_push(SettingsSystemData *data);
@@ -231,14 +231,14 @@ static ConfirmationDialog *prv_settings_confirm(const char *title, const char *t
 //////////////////////
 
 static const char *s_information_titles[SystemInformationItem_Count] = {
-  [SystemInformationItemBtAddress] = pbl_i18n_noop("BT Address"),
+  [SystemInformationItemBtAddress] = pbl_i18n_noop("Bluetooth ID"),
   [SystemInformationItemFirmware] = pbl_i18n_noop("Firmware"),
   [SystemInformationItemLanguage] = pbl_i18n_noop("Language"),
-  [SystemInformationItemRecovery] = pbl_i18n_noop("Recovery"),
-  [SystemInformationItemBootloader] = pbl_i18n_noop("Bootloader"),
+  [SystemInformationItemRecovery] = pbl_i18n_noop("Recovery version"),
+  [SystemInformationItemBootloader] = pbl_i18n_noop("Startup version"),
   [SystemInformationItemHardware] = pbl_i18n_noop("Hardware"),
   [SystemInformationItemSerial] = pbl_i18n_noop("Serial"),
-  [SystemInformationItemUptime] = pbl_i18n_noop("Uptime"),
+  [SystemInformationItemUptime] = pbl_i18n_noop("On for"),
   [SystemInformationItemCertification] = pbl_i18n_noop("Certification"),
   [SystemInformationItemLegal] = pbl_i18n_noop("Legal")
 };
@@ -381,7 +381,7 @@ static void prv_coredump_click_config(void *context) {
 
 static void prv_maybe_trigger_core_dump() {
   ConfirmationDialog *confirmation_dialog = prv_settings_confirm(
-      "Core Dump", pbl_i18n_noop("Core dump and reboot?"), RESOURCE_ID_RESULT_FAILED_LARGE);
+      "Core Dump", pbl_i18n_noop("Report and reboot?"), RESOURCE_ID_RESULT_FAILED_LARGE);
   confirmation_dialog_set_click_config_provider(confirmation_dialog, prv_coredump_click_config);
   app_confirmation_dialog_push(confirmation_dialog);
 }
@@ -480,18 +480,18 @@ static void prv_compact_settings_dbs(void) {
 ///////////////////////
 
 static const char *s_debugging_titles[DebuggingItem_Count] = {
-  [DebuggingItemCoreDumpNow] = pbl_i18n_noop("CoreDump now"),
-  [DebuggingItemCoreDumpShortcut] = pbl_i18n_noop("CoreDump shortcut"),
+  [DebuggingItemCoreDumpNow] = pbl_i18n_noop("Report and reboot"),
+  [DebuggingItemCoreDumpShortcut] = pbl_i18n_noop("Report shortcut"),
 #ifdef CONFIG_ALS
-  [DebuggingItemALSThreshold] = pbl_i18n_noop("ALS Threshold"),
+  [DebuggingItemALSThreshold] = pbl_i18n_noop("Light threshold"),
 #endif
 #ifdef CONFIG_SENSOR_ACCEL
-  [DebuggingItemAccelShakeLogInfo] = pbl_i18n_noop("Shake Log Info"),
+  [DebuggingItemAccelShakeLogInfo] = pbl_i18n_noop("Shake log"),
 #endif
 #ifdef CONFIG_HAPTICS
-  [DebuggingItemVibeLogInfo] = pbl_i18n_noop("Vibe Log Info"),
+  [DebuggingItemVibeLogInfo] = pbl_i18n_noop("Vibe log"),
 #endif
-  [DebuggingItemCompactSettingsDbs] = pbl_i18n_noop("Compact Settings DBs"),
+  [DebuggingItemCompactSettingsDbs] = pbl_i18n_noop("Compact storage"),
 #if defined(CONFIG_SERVICE_HRM) && defined(CONFIG_DEMO_APP_HRM_TEST)
   [DebuggingItemHrmTest] = pbl_i18n_noop("HRM Test"),
 #endif
@@ -656,7 +656,7 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
 static void prv_debugging_window_load(Window *window) {
   SettingsSystemData *data = (SettingsSystemData *)window_get_user_data(window);
 
-  prv_init_status_bar(&data->status_layer, &data->window, pbl_i18n_get("Debugging", data));
+  prv_init_status_bar(&data->status_layer, &data->window, pbl_i18n_get("Developer", data));
 
   // Create the menu
   MenuLayer *menu_layer = &data->menu_layer;
@@ -732,7 +732,7 @@ static void prv_debugging_interstitial_trigger(SettingsSystemData *context) {
   }
 
   ConfirmationDialog *confirmation_dialog =
-      prv_settings_confirm("Debugging confirmation", pbl_i18n_noop("PebbleOS developers only!"),
+      prv_settings_confirm("Debugging confirmation", pbl_i18n_noop("Developers only. Continue?"),
                            RESOURCE_ID_GENERIC_WARNING_SMALL);
   actionable_dialog_set_user_data((ActionableDialog *)confirmation_dialog, (void *)context);
   confirmation_dialog_set_click_config_provider(confirmation_dialog,
@@ -1042,7 +1042,7 @@ static void prv_certification_window_load(Window *window) {
   prv_append_certification_menu(cd, &(SystemCertificationMenuItem){
                                       .draw_cell_fn = prv_draw_regulatory_id_cell,
                                       .arg1 = pbl_i18n_get("Product Type", data),
-                                      .arg2 = prv_get_product_type(),
+                                      .arg2 = pbl_i18n_get(prv_get_product_type(), data),
                                     });
 
   // Add trademark
@@ -1056,13 +1056,13 @@ static void prv_certification_window_load(Window *window) {
   prv_append_certification_menu(cd, &(SystemCertificationMenuItem){
                                       .draw_cell_fn = prv_draw_regulatory_id_cell,
                                       .arg1 = pbl_i18n_get("Place of Origin", data),
-                                      .arg2 = prv_get_place_of_origin(),
+                                      .arg2 = pbl_i18n_get(prv_get_place_of_origin(), data),
                                     });
 
   // Add DC input
   prv_append_certification_menu(cd, &(SystemCertificationMenuItem){
                                       .draw_cell_fn = prv_draw_regulatory_id_cell,
-                                      .arg1 = pbl_i18n_get("DC Input", data),
+                                      .arg1 = pbl_i18n_get("Power input", data),
                                       .arg2 = prv_get_dc_input(),
                                     });
 
@@ -1076,14 +1076,14 @@ static void prv_certification_window_load(Window *window) {
   // Add milliampere-hour
   prv_append_certification_menu(cd, &(SystemCertificationMenuItem){
                                       .draw_cell_fn = prv_draw_regulatory_id_cell,
-                                      .arg1 = pbl_i18n_get("Milliampere-hour", data),
+                                      .arg1 = pbl_i18n_get("Battery capacity", data),
                                       .arg2 = prv_get_milliampere_hour(),
                                     });
 
   // Add watt-hour
   prv_append_certification_menu(cd, &(SystemCertificationMenuItem){
                                       .draw_cell_fn = prv_draw_regulatory_id_cell,
-                                      .arg1 = pbl_i18n_get("Watt-hour", data),
+                                      .arg1 = pbl_i18n_get("Battery energy", data),
                                       .arg2 = prv_get_watt_hour(),
                                     });
 

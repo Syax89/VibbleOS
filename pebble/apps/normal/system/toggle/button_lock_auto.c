@@ -90,7 +90,7 @@ const PebbleProcessMd *button_lock_auto_toggle_get_app_info(void) {
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that toggles the button lock's auto-lock.
-    .name = pbl_i18n_noop("Toggle Auto-Lock"),
+    .name = pbl_i18n_noop("Auto-lock on/off"),
   };
   return &s_app_info.common;
 }

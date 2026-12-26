@@ -114,7 +114,7 @@ static void prv_action_activate(void *context) {
 
 Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChartData *today) {
   HealthHrDetailCardData *card_data = app_zalloc_check(sizeof(HealthHrDetailCardData));
-  card_data->action_ready_label = pbl_i18n_get(pbl_i18n_noop("Measure HR now"), card_data);
+  card_data->action_ready_label = pbl_i18n_get(pbl_i18n_noop("Measure HR"), card_data);
   card_data->action_cancelled_label =
       pbl_i18n_get(pbl_i18n_noop("Measurement cancelled"), card_data);
   card_data->action_label = card_data->action_ready_label;
@@ -145,7 +145,7 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
   HealthDetailHeading *range_heading = &card_data->headings[card_data->num_headings++];
   *range_heading = (HealthDetailHeading){
     /// Heading above a chart of today's heart rate and its lowest to highest reading
-    .primary_label = (char *)pbl_i18n_get("TODAY'S RANGE", card_data),
+    .primary_label = (char *)pbl_i18n_get("Today's range", card_data),
     .primary_value = app_zalloc_check(buffer_size),
     // One block with the chart's box
     .fill_color = HEALTH_HR_CHART_BG_COLOR,
@@ -157,7 +157,7 @@ Window *health_hr_detail_card_create(HealthData *health_data, const HealthHrChar
 
   *heading = (HealthDetailHeading){
     /// Heading above the time spent in each heart rate zone today
-    .primary_label = (char *)pbl_i18n_get("TIME IN ZONES", card_data),
+    .primary_label = (char *)pbl_i18n_get("Time in zones", card_data),
     .primary_value = app_zalloc_check(buffer_size),
     .fill_color = PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorWhite),
     .outline_color = PBL_IF_COLOR_ELSE(GColorClear, GColorBlack),

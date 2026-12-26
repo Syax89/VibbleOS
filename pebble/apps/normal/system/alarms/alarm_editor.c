@@ -310,8 +310,8 @@ static void prv_setup_type_menu_window(AlarmEditorData *data) {
     .unload = prv_type_menu_unload,
   };
   static const char *s_type_labels[AlarmTypeCount] = {
-    [AlarmType_Basic] = pbl_i18n_noop("Basic Alarm"),
-    [AlarmType_Smart] = pbl_i18n_noop("Smart Alarm"),
+    [AlarmType_Basic] = pbl_i18n_noop("Basic alarm"),
+    [AlarmType_Smart] = pbl_i18n_noop("Smart alarm"),
   };
   const char *title = pbl_i18n_get("New Alarm", data);
   OptionMenu *option_menu = settings_option_menu_create(

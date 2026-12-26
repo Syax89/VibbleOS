@@ -59,7 +59,7 @@ static void confirm_click_handler(ClickRecognizerRef recognizer, void *context) 
     .res_id = TIMELINE_RESOURCE_GENERIC_WARNING,
   };
   peek_layer_set_icon(peek_layer, &timeline_res);
-  peek_layer_set_title(peek_layer, pbl_i18n_get("Resetting...", data));
+  peek_layer_set_title(peek_layer, pbl_i18n_get("Erasing...", data));
   peek_layer_set_background_color(peek_layer, PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
   peek_layer_play(peek_layer);
   layer_add_child(&window->layer, &peek_layer->layer);
@@ -105,7 +105,7 @@ static void prv_window_load(Window *window) {
     .size = GSize(width - (2 * x_margin_px), msg_text_max_height_px)
   };
   text_layer_init_with_parameters(msg_text_layer, &msg_text_frame,
-                                  pbl_i18n_get("Perform factory reset?", data),
+                                  pbl_i18n_get("Erase all data?", data),
                                   fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), text_color,
                                   GColorClear, alignment, overflow_mode);
   layer_add_child(&window->layer, &msg_text_layer->layer);

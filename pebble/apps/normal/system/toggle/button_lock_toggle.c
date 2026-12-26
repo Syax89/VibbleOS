@@ -22,7 +22,7 @@ const PebbleProcessMd *button_lock_toggle_get_app_info(void) {
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that locks all buttons until its gesture is held again.
-    .name = pbl_i18n_noop("Lock Buttons"),
+    .name = pbl_i18n_noop("Lock now"),
   };
   return &s_app_info.common;
 }

@@ -1206,7 +1206,7 @@ PBL_TEST(event_loop, touch_hold_shows_first_use_notice_once) {
   pbl_test_assert_eq(quick_launch_touch_hold_set_notice_shown_fake.call_count, 1);
   pbl_test_assert(quick_launch_touch_hold_set_notice_shown_fake.arg0_val);
   pbl_test_assert_eq(simple_dialog_create_fake.call_count, 1);
-  pbl_test_assert_str_eq(s_touch_hold_dialog_text, "Hold on the watchface to open Menu app");
+  pbl_test_assert_str_eq(s_touch_hold_dialog_text, "Hold on the watchface to open App list");
   pbl_test_assert_eq(dialog_set_timeout_fake.arg1_val, 3000);
   pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
   pbl_test_assert_eq(simple_dialog_push_fake.call_count, 1);

@@ -48,7 +48,7 @@ static void prv_show_dialog(void *i18n_owner) {
   pbl_i18n_free(text, i18n_owner);
 
   expandable_dialog_show_action_bar(e_dialog, true);
-  expandable_dialog_set_header(e_dialog, pbl_i18n_get("You're all set", e_dialog));
+  expandable_dialog_set_header(e_dialog, pbl_i18n_get("Done", e_dialog));
 
   app_expandable_dialog_push(e_dialog);
 }
@@ -99,7 +99,7 @@ void settings_remote_menu_push(struct SettingsBluetoothData *bt_data, StoredRemo
   };
 
   level->items[RemoteMenuForget] = (ActionMenuItem){
-    .label = pbl_i18n_get("Forget", data),
+    .label = pbl_i18n_get("Unpair phone", data),
     .perform_action = prv_forget_item,
     .action_data = data,
   };

@@ -22,7 +22,7 @@ const PebbleProcessMd *quiet_time_toggle_get_app_info(void) {
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that toggles Quiet Time.
-    .name = pbl_i18n_noop("Toggle Quiet Time"),
+    .name = pbl_i18n_noop("Quiet time on/off"),
   };
   return &s_app_info.common;
 }

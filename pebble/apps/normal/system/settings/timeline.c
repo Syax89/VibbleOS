@@ -69,16 +69,16 @@ typedef enum UnsupportedFacesMenuIndex {
 #endif
 
 static const char *s_before_time_strings[PeekBeforeTimingMenuIndexCount] = {
-  /// Shows up in the Timeline settings as a "Timing" subtitle and submenu option.
-  pbl_i18n_noop("Start Time"),
-  /// Shows up in the Timeline settings as a "Timing" subtitle and submenu option.
-  pbl_i18n_noop("5 Min Before"),
-  /// Shows up in the Timeline settings as a "Timing" subtitle and submenu option.
-  pbl_i18n_noop("10 Min Before"),
-  /// Shows up in the Timeline settings as a "Timing" subtitle and submenu option.
-  pbl_i18n_noop("15 Min Before"),
-  /// Shows up in the Timeline settings as a "Timing" subtitle and submenu option.
-  pbl_i18n_noop("30 Min Before"),
+  /// Shows up in the Timeline settings as a "Notify before" subtitle and submenu option.
+  pbl_i18n_noop("At start"),
+  /// Shows up in the Timeline settings as a "Notify before" subtitle and submenu option.
+  pbl_i18n_noop("5 min before"),
+  /// Shows up in the Timeline settings as a "Notify before" subtitle and submenu option.
+  pbl_i18n_noop("10 min before"),
+  /// Shows up in the Timeline settings as a "Notify before" subtitle and submenu option.
+  pbl_i18n_noop("15 min before"),
+  /// Shows up in the Timeline settings as a "Notify before" subtitle and submenu option.
+  pbl_i18n_noop("30 min before"),
 };
 
 static uint16_t s_before_time_values[PeekBeforeTimingMenuIndexCount] = {
@@ -87,11 +87,11 @@ static uint16_t s_before_time_values[PeekBeforeTimingMenuIndexCount] = {
 
 #if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED
 static const char *s_unsupported_faces_strings[UnsupportedFacesMenuIndexCount] = {
-  /// Shows up in the Timeline settings as an "Unsupported Faces" submenu option.
+  /// Shows up in the Timeline settings as an "No preview" submenu option.
   pbl_i18n_noop("Overlay"),
-  /// Shows up in the Timeline settings as an "Unsupported Faces" submenu option.
+  /// Shows up in the Timeline settings as an "No preview" submenu option.
   pbl_i18n_noop("Shift up"),
-  /// Shows up in the Timeline settings as an "Unsupported Faces" submenu option.
+  /// Shows up in the Timeline settings as an "No preview" submenu option.
   pbl_i18n_noop("Squish up"),
 };
 
@@ -124,8 +124,8 @@ static void prv_before_time_menu_select(OptionMenu *option_menu, int selection, 
 }
 
 static void prv_push_before_time_menu(SettingsTimelinePeekData *data) {
-  /// Shows up in the Timeline settings as the title for the "Timing" submenu window.
-  const char *title = pbl_i18n_noop("Timing");
+  /// Shows up in the Timeline settings as the title for the "Notify before" submenu window.
+  const char *title = pbl_i18n_noop("Notify before");
   const int selected = prv_before_time_min_to_index(timeline_peek_prefs_get_before_time());
   const OptionMenuCallbacks callbacks = {
     .select = prv_before_time_menu_select,
@@ -154,7 +154,7 @@ static void prv_unsupported_faces_menu_select(OptionMenu *option_menu, int selec
 
 static void prv_push_unsupported_faces_menu(SettingsTimelinePeekData *data) {
   /// Shows up in the Timeline settings as the title for unsupported watchface behavior.
-  const char *title = pbl_i18n_noop("Unsupported Faces");
+  const char *title = pbl_i18n_noop("No preview");
   const int selected =
       prv_unsupported_face_mode_to_index(timeline_peek_prefs_get_unsupported_face_mode());
   const OptionMenuCallbacks callbacks = {
@@ -185,7 +185,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   switch ((TimelinePeekMenuIndex)row) {
     case TimelinePeekMenuIndex_Toggle:
       /// Shows up in the Timeline settings as a toggle-able "Quick View" item.
-      title = pbl_i18n_noop("Quick View");
+      title = pbl_i18n_noop("Event preview");
       /// Shows up in the Timeline settings as the status under the "Quick View" toggle.
       subtitle =
           timeline_peek_prefs_get_enabled()
@@ -197,14 +197,14 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     case TimelinePeekMenuIndex_Timing:
       /// Shows up in the Timeline settings as the title for the menu item that controls the
       /// timing for when to begin showing the peek for an event.
-      title = pbl_i18n_noop("Timing");
+      title = pbl_i18n_noop("Notify before");
       subtitle = s_before_time_strings[prv_before_time_min_to_index(
           timeline_peek_prefs_get_before_time())];
       break;
 #if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED
     case TimelinePeekMenuIndex_UnsupportedFaces:
       /// Shows up in the Timeline settings for watchfaces that do not support Quick View.
-      title = pbl_i18n_noop("Unsupported Faces");
+      title = pbl_i18n_noop("No preview");
       subtitle = s_unsupported_faces_strings[prv_unsupported_face_mode_to_index(
           timeline_peek_prefs_get_unsupported_face_mode())];
       break;
@@ -267,10 +267,10 @@ static void prv_push_settings_window(ClickRecognizerRef recognizer, void *contex
 static Window *prv_create_first_use_dialog(void) {
   const void *i18n_owner = prv_create_first_use_dialog; // Use this function as the i18n owner
   /// Title for the Timeline Quick View first use dialog.
-  const char *header = pbl_i18n_get("Quick View", i18n_owner);
+  const char *header = pbl_i18n_get("Event preview", i18n_owner);
   /// Help text for the Timeline Quick View first use dialog.
   const char *text =
-      pbl_i18n_get("Appears on your watchface when an event is about to start.", i18n_owner);
+      pbl_i18n_get("Shows the event on the watch face just before it starts.", i18n_owner);
   ExpandableDialog *expandable_dialog = expandable_dialog_create_with_params(
       WINDOW_NAME("Timeline Quick View First Use"), RESOURCE_ID_SUNNY_DAY_TINY, text, GColorBlack,
       PBL_IF_COLOR_ELSE(GColorLightGray, GColorBlack), nullptr, RESOURCE_ID_ACTION_BAR_ICON_CHECK,

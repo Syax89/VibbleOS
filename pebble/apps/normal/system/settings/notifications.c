@@ -62,9 +62,9 @@ static const AlertMask s_alert_mode_values[NUM_ALERT_MODES_IN_LIST] = {
 };
 
 static const char *s_alert_mode_labels[NUM_ALERT_MODES_IN_LIST] = {
-  pbl_i18n_noop("Allow All Notifications"),
-  pbl_i18n_noop("Allow Phone Calls Only"),
-  pbl_i18n_noop("Mute All Notifications"),
+  pbl_i18n_noop("All"),
+  pbl_i18n_noop("Calls only"),
+  pbl_i18n_noop("No alerts"),
 };
 
 static const char *prv_alert_mask_to_label(AlertMask mask) {
@@ -95,7 +95,7 @@ static void prv_filter_menu_push(SettingsNotificationsData *data) {
     .select = prv_filter_menu_select,
   };
   /// The option in the Settings app for filtering notifications by type.
-  const char *title = pbl_i18n_noop("Filter");
+  const char *title = pbl_i18n_noop("Alerts");
   settings_option_menu_push(title, OptionMenuContentType_DoubleLine, index, &callbacks, cycle_len,
                             true /* icons_enabled */, s_alert_mode_labels, data);
 }
@@ -113,7 +113,7 @@ static const char *s_text_size_names[NotificationsTextSizeCount] = {
   [SettingsContentSize_Default] = pbl_i18n_ctx_noop("TextSize", "Default"),
   [SettingsContentSize_Large] = pbl_i18n_noop("Larger"),
   /// Notification text size option that follows the system Text Size setting
-  [NotificationsTextSizeSystem] = pbl_i18n_noop("Same as System"),
+  [NotificationsTextSizeSystem] = pbl_i18n_noop("Same as display"),
 };
 
 static int prv_text_size_get_selection_index(void) {
@@ -152,17 +152,17 @@ static const uint32_t s_window_timeouts_ms[] = {
 
 static const char *s_window_timeouts_labels[] = {
   /// 15 Second Notification Window Timeout
-  pbl_i18n_noop("15 Seconds"),
+  pbl_i18n_noop("15 s"),
   /// 30 Second Notification Window Timeout
-  pbl_i18n_noop("30 Seconds"),
+  pbl_i18n_noop("30 s"),
   /// 1 Minute Notification Window Timeout
-  pbl_i18n_noop("1 Minute"),
+  pbl_i18n_noop("1 min"),
   /// 3 Minute Notification Window Timeout
-  pbl_i18n_noop("3 Minutes"),
+  pbl_i18n_noop("3 min"),
   /// 10 Minute Notification Window Timeout
-  pbl_i18n_noop("10 Minutes"),
-  /// No Notification Window Timeout
-  pbl_i18n_noop("None"),
+  pbl_i18n_noop("10 min"),
+  /// Keep the notification until it is closed
+  pbl_i18n_noop("Until closed"),
 };
 
 static_assert(PBL_ARRAY_SIZE(s_window_timeouts_ms) == PBL_ARRAY_SIZE(s_window_timeouts_labels), "");
@@ -194,7 +194,7 @@ static void prv_window_timeout_menu_push(SettingsNotificationsData *data) {
     .select = prv_window_timeout_menu_select,
   };
   /// Status bar title for the Notification Window Timeout settings screen
-  const char *title = pbl_i18n_noop("Notification Duration");
+  const char *title = pbl_i18n_noop("Notification duration");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_window_timeouts_labels), true /* icons_enabled */,
                             s_window_timeouts_labels, data);
@@ -238,9 +238,9 @@ static void prv_design_style_menu_push(SettingsNotificationsData *data) {
 
 static const char *s_vibe_delay_labels[] = {
   /// Vibrate at the beginning of notification animation (immediate)
-  pbl_i18n_noop("Beginning"),
+  pbl_i18n_noop("At start"),
   /// Vibrate at the end of notification animation (delayed)
-  pbl_i18n_noop("End"),
+  pbl_i18n_noop("At end"),
 };
 
 static int prv_vibe_delay_get_selection_index(void) {
@@ -270,8 +270,8 @@ static void prv_vibe_delay_menu_push(SettingsNotificationsData *data) {
 static const char *s_status_bar_style_labels[] = {
   [NotificationStatusBarStyle_Default] = pbl_i18n_ctx_noop("StatusBar", "Default"),
   [NotificationStatusBarStyle_Bold] = pbl_i18n_noop("Bold"),
-  [NotificationStatusBarStyle_LargeBold] = pbl_i18n_noop("Big & Bold"),
-  [NotificationStatusBarStyle_ExtraLargeBold] = pbl_i18n_noop("Bigger & Bolder"),
+  [NotificationStatusBarStyle_LargeBold] = pbl_i18n_noop("Big"),
+  [NotificationStatusBarStyle_ExtraLargeBold] = pbl_i18n_noop("Bigger"),
   [NotificationStatusBarStyle_Huge] = pbl_i18n_noop("Huge"),
 };
 
@@ -294,7 +294,7 @@ static void prv_status_bar_style_menu_push(SettingsNotificationsData *data) {
     .select = prv_status_bar_style_menu_select,
   };
   /// Status bar title for the Notification Status Bar Style settings screen
-  const char *title = pbl_i18n_noop("Clock Style");
+  const char *title = pbl_i18n_noop("Text style");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_status_bar_style_labels), true /* icons_enabled */,
                             s_status_bar_style_labels, data);
@@ -307,11 +307,11 @@ static const char *s_notification_grouping_range_labels[] = {
   /// Disable notification grouping
   [NotificationGroupingRange_Never] = pbl_i18n_noop("Never"),
   /// Group notifications received within one day
-  [NotificationGroupingRange_OneDay] = pbl_i18n_noop("1 Day"),
+  [NotificationGroupingRange_OneDay] = pbl_i18n_noop("24 hours"),
   /// Group notifications received within one week
-  [NotificationGroupingRange_OneWeek] = pbl_i18n_noop("1 Week"),
+  [NotificationGroupingRange_OneWeek] = pbl_i18n_noop("7 days"),
   /// Group all notifications
-  [NotificationGroupingRange_All] = pbl_i18n_noop("All"),
+  [NotificationGroupingRange_All] = pbl_i18n_noop("Always"),
 };
 
 static_assert(PBL_ARRAY_SIZE(s_notification_grouping_range_labels) ==
@@ -352,7 +352,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 
   switch (row) {
     case NotificationsItemFilter:
-      title = pbl_i18n_noop("Filter");
+      title = pbl_i18n_noop("Alerts");
       subtitle = prv_alert_mask_to_label(alerts_get_mask());
       break;
     case NotificationsItemTextSize:
@@ -362,7 +362,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
     case NotificationsItemWindowTimeout: {
       /// String within Settings->Notifications that describes the window timeout setting
-      title = pbl_i18n_noop("Notification Duration");
+      title = pbl_i18n_noop("Notification duration");
       subtitle = s_window_timeouts_labels[prv_window_timeout_get_selection_index()];
       break;
     }
@@ -395,7 +395,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     }
     case NotificationsItemGroupBySender: {
       /// Notification settings item for grouping notifications by sender
-      title = pbl_i18n_noop("Group by Sender");
+      title = pbl_i18n_noop("Group by sender");
       subtitle = s_notification_grouping_range_labels
           [alerts_preferences_get_notification_grouping_range()];
       break;

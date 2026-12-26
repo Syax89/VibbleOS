@@ -948,7 +948,7 @@ static MusicNoMusicWindow *prv_create_no_music_window(void) {
                                          config->no_music_text_field.size_h);
 
   text_layer_init_with_parameters(&window->text_layer, &NO_MUSIC_TEXT_RECT,
-                                  pbl_i18n_get("START PLAYBACK\nON YOUR PHONE", window),
+                                  pbl_i18n_get("START MUSIC\nON PHONE", window),
                                   fonts_get_system_font(config->no_music_font_key), GColorBlack,
                                   GColorClear, GTextAlignmentCenter,
                                   GTextOverflowModeTrailingEllipsis);

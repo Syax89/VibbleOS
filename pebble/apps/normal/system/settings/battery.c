@@ -48,7 +48,7 @@ static void prv_show_long_notice(const char *text, uint32_t icon) {
 static const uint8_t s_charge_limit_values[] = {CHARGE_LIMIT_PCT_OFF, 80, 90};
 
 static const char *s_charge_limit_labels[] = {
-  pbl_i18n_noop("Off"),
+  pbl_i18n_noop("No limit"),
   pbl_i18n_noop("80%"),
   pbl_i18n_noop("90%"),
 };
@@ -75,7 +75,7 @@ static void prv_charge_limit_menu_push(SettingsBatteryData *data) {
     .select = prv_charge_limit_menu_select,
   };
   const char *title =
-      PBL_IF_RECT_ELSE(pbl_i18n_noop("CHARGE LIMIT"), pbl_i18n_noop("Charge Limit"));
+      PBL_IF_RECT_ELSE(pbl_i18n_noop("CHARGE LIMIT"), pbl_i18n_noop("Charge limit"));
   settings_option_menu_push(
       title, OptionMenuContentType_SingleLine, prv_charge_limit_get_selection_index(), &callbacks,
       PBL_ARRAY_SIZE(s_charge_limit_labels), true /* icons_enabled */, s_charge_limit_labels, data);
@@ -84,7 +84,7 @@ static void prv_charge_limit_menu_push(SettingsBatteryData *data) {
 
 static void prv_stand_by_notice_show(void) {
   prv_show_long_notice(
-      pbl_i18n_noop("Stops HR and SpO2, except sleep heart-rate checks. Move to resume."),
+      pbl_i18n_noop("Pauses heart rate and oxygen except during sleep. Move to resume."),
       RESOURCE_ID_GENERIC_WARNING_TINY);
 }
 
@@ -108,10 +108,10 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   switch (row) {
 #ifdef CONFIG_CHARGER
     case SettingsBatteryItemChargeLimit: {
-      title = pbl_i18n_noop("Charge Limit");
+      title = pbl_i18n_noop("Charge limit");
       const uint8_t pct = shell_prefs_get_charge_limit_pct();
       if (pct == CHARGE_LIMIT_PCT_OFF) {
-        subtitle = pbl_i18n_noop("Off");
+        subtitle = pbl_i18n_noop("No limit");
       } else {
         snprintf(charge_limit, sizeof(charge_limit), "%u%%", (unsigned int)pct);
         subtitle = charge_limit;
@@ -120,9 +120,9 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
     }
 #endif
     case SettingsBatteryItemStandBy:
-      title = pbl_i18n_noop("Stand-By Mode");
+      title = pbl_i18n_noop("Still mode");
       subtitle =
-          stationary_get_enabled() ? pbl_i18n_noop("On · stops HR/SpO2") : pbl_i18n_noop("Off");
+          stationary_get_enabled() ? pbl_i18n_noop("On · pauses sensors") : pbl_i18n_noop("Off");
       break;
     default:
       pbl_panic();

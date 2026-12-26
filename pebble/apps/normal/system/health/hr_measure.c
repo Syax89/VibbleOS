@@ -590,7 +590,7 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   }
   if (block == HrMeasureBlock_HrOff) {
     prv_notify(false);
-    prv_notice(spo2 ? pbl_i18n_noop("Oxygen off") : pbl_i18n_noop("HR Monitoring is off"),
+    prv_notice(spo2 ? pbl_i18n_noop("Oxygen off") : pbl_i18n_noop("Heart rate checks are off"),
                pbl_i18n_noop("To measure now, turn it on in Settings > Health."),
                spo2 ? RESOURCE_ID_GENERIC_WARNING_TINY : RESOURCE_ID_HEART_TINY, false);
     return;

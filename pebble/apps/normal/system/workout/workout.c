@@ -230,7 +230,7 @@ static void prv_init(void) {
       opened_version < 3) {
     /// Workout app notice when HR During Activity is off
     static const char *msg =
-        pbl_i18n_noop("Heart rate is hidden. Turn on HR During Activity in Settings > Health.");
+        pbl_i18n_noop("Heart rate is hidden. Turn on Active heart rate in Settings > Health.");
     health_tracking_ui_show_message(RESOURCE_ID_HEART_TINY, msg, true);
   }
 #endif

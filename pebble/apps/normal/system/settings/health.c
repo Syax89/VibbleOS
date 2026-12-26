@@ -30,7 +30,7 @@ static const char *s_units_distance_labels[] = {
 
 // Indexed by ActivityInsightsStyle
 static const char *s_insights_style_labels[] = {
-  pbl_i18n_noop("Standard"),
+  pbl_i18n_noop("Plain"),
   pbl_i18n_noop("Playful"),
 };
 static_assert(PBL_ARRAY_SIZE(s_insights_style_labels) == ActivityInsightsStyleCount);
@@ -42,8 +42,8 @@ static const HRMonitoringInterval s_hrm_intervals[] = {
 };
 
 static const char *s_hrm_interval_labels[] = {
-  pbl_i18n_noop("5 Minutes"), pbl_i18n_noop("10 Minutes"), pbl_i18n_noop("30 Minutes"),
-  pbl_i18n_noop("1 Hour"),    pbl_i18n_noop("Disabled"),
+  pbl_i18n_noop("5 min"), pbl_i18n_noop("10 min"), pbl_i18n_noop("30 min"),
+  pbl_i18n_noop("1 hour"), pbl_i18n_noop("Never"),
 };
 
 static int prv_hrm_interval_to_index(HRMonitoringInterval interval) {
@@ -84,8 +84,8 @@ static int prv_spo2_interval_to_index(HRMonitoringInterval interval) {
 
 // Indexed by ActivitySleepAlgorithm
 static const char *s_sleep_algorithm_labels[] = {
-  pbl_i18n_noop("Kraepelin"),
-  pbl_i18n_noop("van Hees"),
+  pbl_i18n_noop("Movement"),
+  pbl_i18n_noop("Wrist still"),
 };
 static_assert(PBL_ARRAY_SIZE(s_sleep_algorithm_labels) == ActivitySleepAlgorithmCount);
 
@@ -100,7 +100,7 @@ static void prv_sleep_algorithm_menu_push(SettingsHealthData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_sleep_algorithm_menu_select,
   };
-  const char *title = pbl_i18n_noop("Sleep Algorithm");
+  const char *title = pbl_i18n_noop("Sleep detection");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine,
                             activity_prefs_get_sleep_algorithm(), &callbacks,
                             PBL_ARRAY_SIZE(s_sleep_algorithm_labels), true /* icons_enabled */,
@@ -135,7 +135,7 @@ static void prv_insights_style_menu_push(SettingsHealthData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_insights_style_menu_select,
   };
-  const char *title = pbl_i18n_noop("Insights Style");
+  const char *title = pbl_i18n_noop("Advice tone");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine,
                             activity_prefs_get_insights_style(), &callbacks,
                             PBL_ARRAY_SIZE(s_insights_style_labels), true /* icons_enabled */,
@@ -158,7 +158,7 @@ static void prv_hrm_interval_menu_push(SettingsHealthData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_hrm_interval_menu_select,
   };
-  const char *title = pbl_i18n_noop("HR Monitoring");
+  const char *title = pbl_i18n_noop("Heart rate checks");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_hrm_interval_labels), true /* icons_enabled */,
                             s_hrm_interval_labels, data);
@@ -225,23 +225,23 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 
   switch (row) {
     case SettingsHealthTrackingEnabled: {
-      title = pbl_i18n_noop("Health Tracking");
+      title = pbl_i18n_noop("Health tracking");
       subtitle = activity_prefs_tracking_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;
     }
 #ifdef CONFIG_SERVICE_HRM
     case SettingsHealthHRMonitoringInterval: {
-      title = pbl_i18n_noop("HR Monitoring");
+      title = pbl_i18n_noop("Heart rate checks");
       HRMonitoringInterval interval = activity_prefs_get_hrm_measurement_interval();
       int idx = prv_hrm_interval_to_index(interval);
       subtitle = s_hrm_interval_labels[idx];
       break;
     }
     case SettingsHealthHRActivityTracking: {
-      title = pbl_i18n_noop("HR During Activity");
+      title = pbl_i18n_noop("Active heart rate");
       subtitle = activity_prefs_hrm_activity_tracking_is_enabled()
                      ? pbl_i18n_noop("On")
-                     : pbl_i18n_noop("Off · heart rate hidden");
+                     : pbl_i18n_noop("Off · pulse hidden");
       break;
     }
     case SettingsHealthSpO2Enabled: {
@@ -268,12 +268,12 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
     }
     case SettingsHealthInsightsStyle: {
-      title = pbl_i18n_noop("Insights Style");
+      title = pbl_i18n_noop("Advice tone");
       subtitle = s_insights_style_labels[activity_prefs_get_insights_style()];
       break;
     }
     case SettingsHealthSleepAlgorithm: {
-      title = pbl_i18n_noop("Sleep Algorithm");
+      title = pbl_i18n_noop("Sleep detection");
       subtitle = s_sleep_algorithm_labels[activity_prefs_get_sleep_algorithm()];
       break;
     }

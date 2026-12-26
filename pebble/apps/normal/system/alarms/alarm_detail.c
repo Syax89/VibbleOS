@@ -103,7 +103,7 @@ static void prv_toggle_skip_next_handler(ActionMenu *action_menu, const ActionMe
   }
 
   SimpleDialog *dialog = prv_confirm_dialog(
-      "AlarmSkipNext", skip ? pbl_i18n_noop("Skipped once") : pbl_i18n_noop("Skip undone"));
+      "AlarmSkipNext", skip ? pbl_i18n_noop("Next skipped") : pbl_i18n_noop("Skip undone"));
   action_menu_set_result_window(action_menu, (Window *)dialog);
   if (data->alarm_editor_callback) {
     data->alarm_editor_callback(EDITED, data->alarm_id, data->callback_context);
@@ -334,8 +334,8 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
     .action_data = data,
   };
   main_menu->items[num_items++] = (ActionMenuItem){
-    .label = data->alarm_info.is_smart ? pbl_i18n_get("Convert to Basic Alarm", data)
-                                       : pbl_i18n_get("Convert to Smart Alarm", data),
+    .label = data->alarm_info.is_smart ? pbl_i18n_get("Switch to basic", data)
+                                       : pbl_i18n_get("Switch to smart", data),
     .perform_action = prv_toggle_smart_alarm_handler,
     .action_data = data,
   };
@@ -357,8 +357,8 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
   // kept, and Snooze Delay moves up into its place.
   if (data->alarm_info.vibrate_enabled) {
     main_menu->items[num_items++] = (ActionMenuItem){
-      .label = data->alarm_info.gentle_wake ? pbl_i18n_get("Gentle Wake: On", data)
-                                            : pbl_i18n_get("Gentle Wake: Off", data),
+      .label = data->alarm_info.gentle_wake ? pbl_i18n_get("Gentle wake: On", data)
+                                            : pbl_i18n_get("Gentle wake: Off", data),
       .perform_action = prv_toggle_gentle_wake_handler,
       .action_data = data,
     };
@@ -366,7 +366,7 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
   const int snooze_index = num_items++;
   data->snooze_level = prv_create_snooze_menu(main_menu);
   main_menu->items[snooze_index] = (ActionMenuItem){
-    .label = pbl_i18n_get("Snooze Delay", data),
+    .label = pbl_i18n_get("Snooze delay", data),
     .is_leaf = 0,
     .next_level = data->snooze_level,
   };

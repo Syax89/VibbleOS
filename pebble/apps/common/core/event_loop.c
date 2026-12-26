@@ -327,7 +327,7 @@ static bool prv_show_touch_hold_notice(AppInstallId app_id) {
   char action[APP_NAME_SIZE_BYTES];
   action[0] = '\0';
   if (app_id == APP_ID_LAUNCHER_MENU) {
-    pbl_i18n_get_with_buffer(pbl_i18n_noop("Menu app"), action, sizeof(action));
+    pbl_i18n_get_with_buffer(pbl_i18n_noop("App list"), action, sizeof(action));
   } else {
     AppInstallEntry entry;
     if (app_install_get_entry_for_install_id(app_id, &entry)) {

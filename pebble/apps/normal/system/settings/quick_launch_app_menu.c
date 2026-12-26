@@ -160,11 +160,11 @@ static void prv_menu_draw_row(OptionMenu *option_menu, GContext *ctx, const Laye
       text = pbl_i18n_get(pbl_i18n_noop("No action"), data);
     } else {
       /// Shown in Quick Launch Settings when no action or app is bound to the button.
-      text = pbl_i18n_get(pbl_i18n_noop("Unassigned"), data);
+      text = pbl_i18n_get(pbl_i18n_noop("No action"), data);
     }
   } else if (prv_has_launcher_menu_row(data) && (row == NUM_CUSTOM_CELLS)) {
     /// Shown in Quick Launch Settings for the app menu action.
-    text = pbl_i18n_get(pbl_i18n_noop("Menu app"), data);
+    text = pbl_i18n_get(pbl_i18n_noop("App list"), data);
   } else {
     AppMenuNode *node =
         app_menu_data_source_get_node_at_index(&data->data_source, row - prv_custom_cells(data));

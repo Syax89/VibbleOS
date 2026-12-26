@@ -59,7 +59,7 @@ static void prv_deinit_cb(SettingsCallbacks *context) {
 static const char *prv_row_title(uint16_t row) {
   switch (row) {
     case VibeSettingsRow_Notifications:
-      return pbl_i18n_noop("Notifications");
+      return pbl_i18n_noop("Notification pulse");
     case VibeSettingsRow_PhoneCalls:
       return pbl_i18n_noop("Incoming Calls");
     case VibeSettingsRow_Alarms:
@@ -67,10 +67,10 @@ static const char *prv_row_title(uint16_t row) {
     case VibeSettingsRow_Hourly:
       return pbl_i18n_noop("Hourly Notice");
     case VibeSettingsRow_OnDisconnect:
-      return pbl_i18n_noop("On Disconnect");
+      return pbl_i18n_noop("Phone disconnect");
     case VibeSettingsRow_System:
       /// Refers to the class of all non-score vibes, e.g. 3rd party app vibes
-      return pbl_i18n_noop("System");
+      return pbl_i18n_noop("Vibration strength");
     default:
       pbl_panic();
   }
@@ -90,7 +90,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   switch (row) {
 #ifdef CONFIG_SPEAKER
     case VibeSettingsRow_MuteSpeaker: {
-      title = pbl_i18n_noop("Mute Speaker");
+      title = pbl_i18n_noop("Speaker muted");
       subtitle =
           alerts_preferences_get_speaker_muted() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
@@ -98,7 +98,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       return;
     }
     case VibeSettingsRow_SpeakerVolume: {
-      title = pbl_i18n_noop("Volume");
+      title = pbl_i18n_noop("Speaker volume");
       snprintf(data->volume_subtitle, sizeof(data->volume_subtitle), "%u%%",
                alerts_preferences_get_speaker_volume());
       menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), data->volume_subtitle,

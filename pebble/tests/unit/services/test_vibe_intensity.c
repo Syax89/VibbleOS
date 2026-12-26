@@ -24,11 +24,11 @@ PBL_TEST(vibe_intensity, get_string_for_intensity) {
   pbl_test_assert_ptr_eq(vibe_intensity_get_string_for_intensity(VibeIntensityNum), nullptr);
 
   pbl_test_assert_str_eq(vibe_intensity_get_string_for_intensity(VibeIntensityLow),
-                         "Standard - Low");
+                         "Low");
   pbl_test_assert_str_eq(vibe_intensity_get_string_for_intensity(VibeIntensityMedium),
-                         "Standard - Medium");
+                         "Medium");
   pbl_test_assert_str_eq(vibe_intensity_get_string_for_intensity(VibeIntensityHigh),
-                         "Standard - High");
+                         "High");
 }
 
 PBL_TEST(vibe_intensity, cycle_next) {

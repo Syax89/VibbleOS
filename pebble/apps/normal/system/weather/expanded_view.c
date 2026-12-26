@@ -236,7 +236,7 @@ void expanded_view_format_glance(const WeatherAppForecast *f, int16_t lat_e2, in
   /// Label of the time the evening golden hour starts
   pbl_i18n_get_with_buffer(pbl_i18n_noop("Golden hour"), g->golden_label, sizeof(g->golden_label));
   /// "Golden hour" abbreviated, for where the full label does not fit
-  pbl_i18n_get_with_buffer(pbl_i18n_noop("Golden hr"), g->golden_short, sizeof(g->golden_short));
+  pbl_i18n_get_with_buffer(pbl_i18n_noop("Golden hour"), g->golden_short, sizeof(g->golden_short));
   prv_fmt_minutes(g->golden_time, sizeof(g->golden_time),
                   weather_sun_golden_minutes(lat_e2, lon_e2, utc_off_min));
 #endif
