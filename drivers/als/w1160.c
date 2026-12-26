@@ -194,6 +194,7 @@ static int prv_read_cached(const struct pbl_als_w1160 *dev, uint32_t *level, boo
 }
 
 static int prv_read_oneshot(const struct pbl_als_w1160 *dev, uint32_t *level) {
+  struct pbl_als_w1160_state *state = dev->state;
   int ret;
   int ret_dis;
 
@@ -209,11 +210,16 @@ static int prv_read_oneshot(const struct pbl_als_w1160 *dev, uint32_t *level) {
     // Do not leave the part sampling after a one-shot: try once more to stop it.
     ret_dis = prv_write_register(dev, W1160_STATE_REG, 0);
   }
-  if (ret != 0) {
-    return ret;
+  if (ret_dis != 0) {
+    // Report the stop failure even if the read failed too: the part may be left sampling.
+    state->sampling_dirty = true;
+    return ret_dis;
   }
 
-  return ret_dis;
+  state->sampling = false;
+  state->sampling_dirty = false;
+
+  return ret;
 }
 
 static int prv_probe(const struct pbl_als_w1160 *dev) {
@@ -294,27 +300,32 @@ static int prv_set_state(const struct pbl_als *als, bool active, bool sampling) 
     state->cache_valid = false;
   }
 
-  if (sampling != state->sampling) {
-    ret =
-        prv_write_register(dev, W1160_STATE_REG, PBL_FIELD_PREP(W1160_STATE_SAMPLING_EN, sampling));
-    if (ret != 0) {
-      return ret;
-    }
-
-    state->sampling = sampling;
-    if (sampling) {
-      // Resuming after a suspended window must not hand out the pre-suspension sample.
-      state->cache_valid = false;
-      state->sampling_started_ticks = pbl_uptime_ticks();
-    }
-  }
-
   // Window closed: the next unprimed read must be fresh
   if (state->active && !active) {
     state->cache_valid = false;
   }
 
   state->active = active;
+
+  if (sampling == state->sampling && !state->sampling_dirty) {
+    return 0;
+  }
+
+  ret =
+      prv_write_register(dev, W1160_STATE_REG, PBL_FIELD_PREP(W1160_STATE_SAMPLING_EN, sampling));
+  if (ret != 0) {
+    // Keep the last known hardware state but retry the requested one even if it matches it.
+    state->sampling_dirty = true;
+    return ret;
+  }
+
+  state->sampling_dirty = false;
+  state->sampling = sampling;
+  if (sampling) {
+    // Resuming after a suspended window must not hand out the pre-suspension sample.
+    state->cache_valid = false;
+    state->sampling_started_ticks = pbl_uptime_ticks();
+  }
 
   return 0;
 }

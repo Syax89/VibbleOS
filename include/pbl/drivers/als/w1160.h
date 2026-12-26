@@ -26,6 +26,8 @@ struct pbl_als_w1160_state {
   bool active;
   /** Continuous sampling enabled. */
   bool sampling;
+  /** STATE write failed; retry the requested sampling state on the next set_state. */
+  bool sampling_dirty;
   /** Time continuous sampling was enabled. */
   uint64_t sampling_started_ticks;
   /** Last level read. */
