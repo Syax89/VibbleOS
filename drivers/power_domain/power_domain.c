@@ -31,6 +31,10 @@ int pbl_power_domain_set_performance_state(const struct pbl_power_domain *pd, ui
 }
 
 uint32_t pbl_power_domain_get_performance_state(const struct pbl_power_domain *pd) {
+  if (!pbl_device_is_ready(&pd->provider->dev)) {
+    return 0U;
+  }
+
   if (pd->id >= pd->provider->num_domains) {
     return 0U;
   }
