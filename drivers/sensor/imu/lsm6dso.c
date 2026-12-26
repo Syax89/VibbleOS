@@ -1290,6 +1290,23 @@ static void prv_stall_check_work_cb(void) {
     PBL_LOG_ERR("Could not read FIFO_STATUS registers");
   }
 
+  // With a high-rate client the FIFO watermark is short, so a short wakeup delay can leave
+  // data queued with the pad already high. Service it first: draining keeps every sample
+  // and avoids reconfiguring the sensor. Reset only when an overrun lost data or the
+  // servicing pass made no progress.
+  const uint16_t queued =
+      (PBL_FIELD_GET(LSM6DSO_FIFO_STATUS2_DIFF_HI_MASK, fifo_status[1]) << 8U) | fifo_status[0];
+  if ((fifo_status[1] & LSM6DSO_FIFO_STATUS2_FIFO_OVR_IA) == 0U &&
+      (((fifo_status[1] & LSM6DSO_FIFO_STATUS2_FIFO_WTM_IA) != 0U && queued != 0U) ||
+       pbl_gpio_get(&s_dev->int1_in))) {
+    const uint64_t last_read_tick = s_dev->state->last_fifo_read_tick;
+
+    prv_lsm6dso_int1_work_handler();
+    if (s_dev->state->last_fifo_read_tick != last_read_tick || !pbl_gpio_get(&s_dev->int1_in)) {
+      return;
+    }
+  }
+
   PBL_LOG_WRN("FIFO stream stalled for %" PRIu32 " ms (INT1 pad %d irqs %" PRIu32
               " FIFO_STATUS1 0x%02" PRIx8 " FIFO_STATUS2 0x%02" PRIx8 ")",
               ms_since_last_read, pbl_gpio_get(&s_dev->int1_in), s_dev->state->num_int1_irqs,
