@@ -123,6 +123,8 @@ Strong:
 1. The firmware works on events. At rest the watchface draws once a minute.
 2. Menus and apps animate at a steady rate, and ordinary screens send only the
    lines that changed.
+3. Some waste is already cut: no rewriting the same values to flash, no month
+   of history read at each step, fewer redraws in Health.
 
 Weak:
 

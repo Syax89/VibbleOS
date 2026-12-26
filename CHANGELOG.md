@@ -105,6 +105,11 @@ section was checked on a watch.
 - Automatic blood oxygen measurements: a flat wrist resting on a desk is no
   longer skipped when the latest heart rate reading says the watch is on the
   wrist. Not tried on a watch.
+- Less wasted work: the watch no longer writes the same time zone or battery
+  record to flash again, the Health app reads only today's data for distance
+  and calories at each step, and the hidden heart rate card and the blood
+  oxygen measuring screen redraw less. No time or power saving was measured
+  on a watch.
 - On round watches, an action bar tap now matches the icon above it on every
   action bar, instead of using three equal zones that could press the wrong
   icon (PebbleOS #3529). Not tried on round hardware.

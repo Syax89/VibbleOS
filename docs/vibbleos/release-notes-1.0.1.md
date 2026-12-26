@@ -64,6 +64,7 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 - The watchface shows the new time at once after a time zone change.
 - The last blood oxygen reading survives a restart.
 - Many small driver fixes for rare error cases.
+- Less repeated writing to flash and fewer redraws in Health.
 - Timed blood oxygen readings are no longer skipped with the wrist flat on a
   desk when the heart rate says the watch is worn. Not tried on a watch.
 - Some cases where the watch stayed awake or woke up for nothing, after a
