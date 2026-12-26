@@ -131,6 +131,10 @@ static int prv_validate(const struct pbl_i2c_msg *msgs, uint8_t num_msgs) {
   }
 
   for (uint8_t i = 0U; i < num_msgs; i++) {
+    if (msgs[i].len != 0U && msgs[i].buf == nullptr) {
+      return -EINVAL;
+    }
+
     if ((msgs[i].flags & PBL_I2C_MSG_DMA_SAFE) != 0U &&
         ((uintptr_t)msgs[i].buf & (PBL_DCACHE_LINE_SIZE - 1U)) != 0U) {
       return -EINVAL;
