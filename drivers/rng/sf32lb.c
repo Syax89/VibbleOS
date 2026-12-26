@@ -9,6 +9,7 @@
 #include <pbl/drivers/rng/sf32lb.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 
@@ -46,6 +47,9 @@ static int prv_init(const struct pbl_rng *rng) {
   uint32_t seed;
   int ret;
 
+  pbl_mutex_init(&trng->state->lock);
+  trng->state->count = 0U;
+
   ret = pbl_clk_enable(&trng->clk);
   if (ret != 0) {
     return ret;
@@ -63,8 +67,8 @@ static int prv_init(const struct pbl_rng *rng) {
   return ret;
 }
 
-static int prv_read_word(const struct pbl_rng *rng, uint32_t *word) {
-  const struct pbl_rng_sf32lb *trng = PBL_CONTAINER_OF(rng, const struct pbl_rng_sf32lb, rng);
+static int prv_fill(const struct pbl_rng_sf32lb *trng) {
+  struct pbl_rng_sf32lb_state *state = trng->state;
   int ret;
 
   ret = pbl_clk_enable(&trng->clk);
@@ -73,12 +77,41 @@ static int prv_read_word(const struct pbl_rng *rng, uint32_t *word) {
   }
 
   ret = prv_generate(trng, TRNG_CTRL_GEN_RAND_NUM_START, TRNG_STAT_RAND_NUM_VALID,
-                     SF32LB52_TRNG_RAND_NUM_OFFSET(0), word);
-  if (ret != 0) {
-    PBL_LOG_ERR("Random number generation failed: %d", ret);
+                     SF32LB52_TRNG_RAND_NUM_OFFSET(0), &state->cache[0]);
+  if (ret == 0) {
+    for (uint32_t i = 1U; i < PBL_RNG_SF32LB_RAND_NUM_WORDS; i++) {
+      state->cache[i] = prv_getreg(trng, SF32LB52_TRNG_RAND_NUM_OFFSET(i));
+    }
+    state->count = PBL_RNG_SF32LB_RAND_NUM_WORDS;
   }
 
   pbl_clk_disable(&trng->clk);
+
+  return ret;
+}
+
+static int prv_read_word(const struct pbl_rng *rng, uint32_t *word) {
+  const struct pbl_rng_sf32lb *trng = PBL_CONTAINER_OF(rng, const struct pbl_rng_sf32lb, rng);
+  struct pbl_rng_sf32lb_state *state = trng->state;
+  int ret = 0;
+
+  pbl_mutex_lock(&state->lock, PBL_FOREVER);
+
+  if (state->count == 0U) {
+    ret = prv_fill(trng);
+  }
+
+  if (ret == 0) {
+    state->count--;
+    *word = state->cache[state->count];
+    state->cache[state->count] = 0U;
+  }
+
+  pbl_mutex_unlock(&state->lock);
+
+  if (ret != 0) {
+    PBL_LOG_ERR("Random number generation failed: %d", ret);
+  }
 
   return ret;
 }

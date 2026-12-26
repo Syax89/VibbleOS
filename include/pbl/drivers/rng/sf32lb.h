@@ -7,6 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/rng/driver.h>
+#include <pbl/kernel/mutex.h>
 
 /**
  * @defgroup drivers_rng_sf32lb SiFli SF32LB TRNG
@@ -15,10 +16,22 @@
  * @{
  */
 
+/** @cond INTERNAL_HIDDEN */
+#define PBL_RNG_SF32LB_RAND_NUM_WORDS 8U
+
+struct pbl_rng_sf32lb_state {
+  struct pbl_mutex lock;
+  uint32_t cache[PBL_RNG_SF32LB_RAND_NUM_WORDS];
+  uint32_t count;
+};
+/** @endcond */
+
 /** @brief TRNG. */
 struct pbl_rng_sf32lb {
   /** Random number generator. */
   struct pbl_rng rng;
+  /** Runtime state. */
+  struct pbl_rng_sf32lb_state *state;
   /** Registers. */
   uintptr_t base;
   /** Clock. */
@@ -39,8 +52,10 @@ extern const struct pbl_rng_ops pbl_rng_sf32lb_ops;
  */
 #define PBL_RNG_SF32LB_DEFINE(sym, _name, _base, _clk)                     \
   PBL_RNG_STATE_DEFINE(sym);                                               \
+  static struct pbl_rng_sf32lb_state sym##_sf32lb_state;                   \
   PBL_DEVICE_INSTANCE(sym, struct pbl_rng_sf32lb, struct pbl_rng, rng) = { \
     .rng = PBL_RNG_INIT(sym, _name, nullptr, &pbl_rng_sf32lb_ops),         \
+    .state = &sym##_sf32lb_state,                                          \
     .base = (_base),                                                       \
     .clk = _clk,                                                           \
   }
