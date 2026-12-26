@@ -286,12 +286,16 @@ int pbl_bt_hci_sf32lb__sco_send(const struct pbl_bt_hci_sf32lb *sf, const uint8_
     return -EINVAL;
   }
 
-  pkt += SCO_HDR_LEN;
-  len -= SCO_HDR_LEN;
-
   if (!sco->active) {
     return -ENOTCONN;
   }
+
+  if (pkt[2] != sco->frame_len || (pbl_get_le16(pkt) & 0x0FFFU) != sco->handle) {
+    return -EINVAL;
+  }
+
+  pkt += SCO_HDR_LEN;
+  len -= SCO_HDR_LEN;
 
   rd = ring->rd_idx;
   wr = ring->wr_idx;

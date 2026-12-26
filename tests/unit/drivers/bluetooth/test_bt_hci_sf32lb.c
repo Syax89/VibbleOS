@@ -749,10 +749,16 @@ PBL_TEST(bt_hci_sf32lb, does_not_send_more_audio_than_the_controller_keeps_up_wi
 
 PBL_TEST(bt_hci_sf32lb, rejects_audio_that_is_not_whole) {
   const uint8_t pkt[] = {(uint8_t)HANDLE, (uint8_t)(HANDLE >> 8), 4U, 1U, 2U};
+  const uint8_t wrong_frame[3U + 4U] = {
+    (uint8_t)HANDLE, (uint8_t)(HANDLE >> 8), 4U, 1U, 2U, 3U, 4U
+  };
+  const uint8_t wrong_handle[3U + 60U] = {(uint8_t)HANDLE + 1U, (uint8_t)(HANDLE >> 8), 60U};
 
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
   pbl_test_assert_eq(prv_send(0x03U, pkt, 2U), -EINVAL);
   pbl_test_assert_eq(prv_send(0x03U, pkt, sizeof(pkt)), -EINVAL);
+  pbl_test_assert_eq(prv_send(0x03U, wrong_frame, sizeof(wrong_frame)), -EINVAL);
+  pbl_test_assert_eq(prv_send(0x03U, wrong_handle, sizeof(wrong_handle)), -EINVAL);
 }
 
 PBL_TEST(bt_hci_sf32lb, a_reset_of_the_controller_ends_the_audio) {
