@@ -87,6 +87,10 @@ watch.
 - A nearby device can no longer pair with the watch without a prompt on its
   screen, and other Bluetooth security fixes from NimBLE 1.11.0 are in (upstream
   fix). Not tried on a watch.
+- Dictation: when a notification covers the watch before the transcription
+  arrives, the words already spoken are no longer lost (PebbleOS #3509).
+- The watchface no longer shows the old time for up to a minute after a time
+  zone change or a clock change of whole hours (PebbleOS #3507).
 - The *Measure HR now* error fits on the screen at the largest text size.
 - With an app that reads motion quickly, a short delay no longer restarts the
   motion sensor stream (112 restarts in one night on one watch). The fix itself

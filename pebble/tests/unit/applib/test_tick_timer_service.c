@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include <pbl/util/units.h>
 #include <pbl/wire/wire.h>
 
 #include <pbl_test.h>
@@ -159,4 +160,33 @@ PBL_TEST(tick_timer_service, no_first_tick_once_unsubscribed) {
 
   prv_run_scheduled();
   pbl_test_assert_eq(s_ticks, 0);
+}
+
+PBL_TEST(tick_timer_service, hour_jump_reaches_minute_subscriber) {
+  tick_timer_service_subscribe(MINUTE_UNIT, prv_tick_handler);
+  prv_run_scheduled();
+  pbl_test_assert_eq(s_ticks, 1);
+  s_units_changed = 0;
+
+  // 10:09 to 15:09: only the hour field looks different.
+  prv_publish_tick(s_now + 5 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(s_ticks, 2);
+  pbl_test_assert((s_units_changed & HOUR_UNIT) != 0);
+  pbl_test_assert((s_units_changed & MINUTE_UNIT) != 0);
+  pbl_test_assert((s_units_changed & SECOND_UNIT) != 0);
+  tick_timer_service_unsubscribe();
+}
+
+PBL_TEST(tick_timer_service, minute_jump_reaches_second_subscriber) {
+  tick_timer_service_subscribe(SECOND_UNIT, prv_tick_handler);
+  prv_run_scheduled();
+  pbl_test_assert_eq(s_ticks, 1);
+  s_units_changed = 0;
+
+  // 10:09:40 to 10:10:40: only the minute field looks different.
+  prv_publish_tick(s_now + PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_ticks, 2);
+  pbl_test_assert((s_units_changed & MINUTE_UNIT) != 0);
+  pbl_test_assert((s_units_changed & SECOND_UNIT) != 0);
+  tick_timer_service_unsubscribe();
 }

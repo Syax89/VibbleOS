@@ -14,6 +14,7 @@
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/notifications.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/services/timezone_database.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <pebble/services/wakeup.h>
@@ -39,6 +40,11 @@
 #include <pbl/util/units.h>
 
 #include <pebble/services/time.h>
+
+static int s_tick_notifications;
+void tick_timer_notify(void) {
+  s_tick_notifications++;
+}
 
 static bool s_prefs_24h_style;
 static bool s_timezone_source_manual;
@@ -70,6 +76,7 @@ PBL_TEST_SETUP(clock) {
   s_system_session = (struct pbl_pp_session *)1;
   s_send_count = 0;
   s_sent_len = 0;
+  s_tick_notifications = 0;
   // Setup resources
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
@@ -1947,6 +1954,31 @@ PBL_TEST(clock, endpoint_set_time_and_region) {
   const size_t july_len = prv_timezone_msg(msg, 1435752000, -420, name);
   pbl_pp_endpoint_0x000b.handler(NULL, msg, july_len);
   pbl_test_assert(pbl_tz_is_dst(pbl_realtime()));
+
+  prv_clear_timezone();
+}
+
+PBL_TEST(clock, timezone_change_notifies_tick_timer) {
+  fake_rtc_init(0, 1420113600);
+  prv_clear_timezone();
+  clock_init();
+  prv_reset_time_changes();
+
+  uint8_t msg[64];
+  const char *name = "America/Los_Angeles";
+  const size_t len = prv_timezone_msg(msg, 1420113600, -480, name);
+  pbl_pp_endpoint_0x000b.handler(NULL, msg, len);
+  pbl_test_assert_eq(s_tick_notifications, 1);
+
+  // The same offset again does not move local time and needs no immediate tick.
+  pbl_pp_endpoint_0x000b.handler(NULL, msg, len);
+  pbl_test_assert_eq(s_tick_notifications, 1);
+
+  // Changing to another whole-hour zone moves local time and ticks at once.
+  const char *madrid = "Europe/Madrid";
+  const size_t madrid_len = prv_timezone_msg(msg, 1420113600, 60, madrid);
+  pbl_pp_endpoint_0x000b.handler(NULL, msg, madrid_len);
+  pbl_test_assert_eq(s_tick_notifications, 2);
 
   prv_clear_timezone();
 }

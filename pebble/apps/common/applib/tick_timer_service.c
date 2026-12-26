@@ -59,6 +59,23 @@ static void prv_handle_tick(time_t tick_time) {
     if (state->last_time.tm_year != currtime.tm_year) {
       units_changed |= YEAR_UNIT;
     }
+    // A jump can move a larger unit while leaving the smaller fields looking unchanged (for
+    // example 10:09 to 15:09 after a clock or timezone change). Smaller units have moved too.
+    if (units_changed & YEAR_UNIT) {
+      units_changed |= MONTH_UNIT;
+    }
+    if (units_changed & MONTH_UNIT) {
+      units_changed |= DAY_UNIT;
+    }
+    if (units_changed & DAY_UNIT) {
+      units_changed |= HOUR_UNIT;
+    }
+    if (units_changed & HOUR_UNIT) {
+      units_changed |= MINUTE_UNIT;
+    }
+    if (units_changed & MINUTE_UNIT) {
+      units_changed |= SECOND_UNIT;
+    }
   }
 
   bool is_24h = clock_is_24h_style();
