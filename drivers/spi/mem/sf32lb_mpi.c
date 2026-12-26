@@ -378,6 +378,8 @@ static PBL_SECTION_RAM void prv_power_down(const struct pbl_spi_mem *mem,
 
   pbl_mb();
 
+  const unsigned int key = pbl_irq_disable_all();
+
   if (cmds) {
     prv_issue(base, &enter);
     prv_delay_cycles(enter_cycles);
@@ -389,6 +391,8 @@ static PBL_SECTION_RAM void prv_power_down(const struct pbl_spi_mem *mem,
     prv_issue(base, &exit);
     prv_delay_cycles(exit_cycles);
   }
+
+  pbl_irq_restore_all(key);
 }
 
 // Sets the bus divider, which the controller only takes while disabled
@@ -653,6 +657,9 @@ static int prv_dirmap_create(const struct pbl_spi_mem *mem, struct pbl_spi_mem_d
   if (ret != 0 && div != 0U) {
     ret = prv_ram_set_read(base, prv_mem_base(mpi), cmd.opcode, cmd.ccr, DIV_SLOW,
                            prv_settle_cycles());
+    if (ret == 0) {
+      mpi->data->div = DIV_SLOW;
+    }
   }
 
   return ret;

@@ -5,6 +5,7 @@
 
 #include <pbl/drivers/spi/mem/driver.h>
 #include <pbl/kernel/delay.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 
@@ -148,6 +149,8 @@ void pbl_spi_mem_power_down(const struct pbl_spi_mem *mem, const struct pbl_spi_
     return;
   }
 
+  const unsigned int key = pbl_irq_disable_all();
+
   if (mem->ops->pm_suspend != nullptr) {
     bool down = mem->ops->pm_suspend(mem, pm) == 0;
 
@@ -155,6 +158,7 @@ void pbl_spi_mem_power_down(const struct pbl_spi_mem *mem, const struct pbl_spi_
     if (down) {
       mem->ops->pm_resume(mem, pm);
     }
+    pbl_irq_restore_all(key);
     return;
   }
 
@@ -169,6 +173,8 @@ void pbl_spi_mem_power_down(const struct pbl_spi_mem *mem, const struct pbl_spi_
     (void)pbl_spi_mem_exec_op(mem, &pm->exit);
     pbl_busy_wait_us(pm->exit_us);
   }
+
+  pbl_irq_restore_all(key);
 }
 
 int pbl_spi_mem_pm_suspend(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_pm *pm) {
