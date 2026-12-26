@@ -113,7 +113,9 @@ From the code, not timed.
 - Once a minute: activity, clock change and battery checks, on separate timers.
 - Every 10 minutes by default: heart rate and blood oxygen windows of at most
   60 s.
-- Every 15 minutes: the activity and sleep files are opened and read again.
+- Every 15 minutes: the sleep file is written through a handle kept open, and
+  the activity file is opened only if something changed. Before, both were
+  opened and read again each time.
 - Seconds are ticked only when an app asks for them.
 
 ## Strong and weak points
@@ -124,14 +126,18 @@ Strong:
 2. Menus and apps animate at a steady rate, and ordinary screens send only the
    lines that changed.
 3. Some waste is already cut: no rewriting the same values to flash, no month
-   of history read at each step, fewer redraws in Health.
+   of history read at each step, no file opened on a still quarter hour, fewer
+   redraws in Health.
+
+The heart animation, **calculated** from the code: a hidden card saves about
+828 timer wake-ups in the first 29 s of Health; a visible one draws about 14
+frames a second instead of 29.
 
 Weak:
 
 1. Opening the menu from the watchface is the slowest thing you do often.
-2. Some periodic work can still be avoided: repeated flash reads, information
-   messages written to flash, separate minute timers, and Health animations that
-   redraw more than they need.
+2. Some periodic work can still be avoided: information messages written to
+   flash and separate minute timers.
 3. Start and screen times on the real watch are unknown.
 
 ## Proposed changes
@@ -140,9 +146,8 @@ None of these is done. In order of expected gain:
 
 1. Keep the app menu ready, or prepare its first screen, so that it opens without
    starting again. Up to about 270 ms per opening in the emulator.
-2. One wake-up per minute instead of several, and lighter Health animations.
-3. Fewer flash writes and file scans every 15 minutes.
-4. Before changing the animations, measure the screen on a watch.
+2. One wake-up per minute instead of several.
+3. Before changing the animations, measure the screen on a watch.
 
 ## How to measure on a watch
 

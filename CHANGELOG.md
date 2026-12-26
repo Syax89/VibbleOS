@@ -109,11 +109,12 @@ section was checked on a watch.
   touch, memory and pins. Normally nothing looks different. A build with them
   started on one Time 2 and about ten minutes of its log showed no errors;
   the fixes themselves were not tried.
-- Drivers, second pass, 17 fixes: fewer interrupts when sending on the serial
+- Drivers, second pass, 18 fixes: fewer interrupts when sending on the serial
   port, sleeping instead of spinning while the screen powers up, one clock
   switch per checksum, random numbers read safely from several places, bounds
   on flash erase and on the clock chip retry, and other error cases. In the
-  experimental hands-free build, valid call audio is no longer rejected. No
+  experimental hands-free build, valid call audio is no longer rejected. The
+  charger also rejects an impossible temperature reading. No
   saving was measured and none of it was tried on a watch.
 - Health minute history, as apps read it, no longer returns minutes past the
   requested end when the first records are missing.
@@ -125,6 +126,11 @@ section was checked on a watch.
   and calories at each step, and the hidden heart rate card and the blood
   oxygen measuring screen redraw less. No time or power saving was measured
   on a watch.
+- Less wasted work, second round: the pulsing heart in the Health app stops
+  while its card is hidden and draws half as many frames at the same speed,
+  the sleep file stays open instead of being read again every 15 minutes, and
+  the activity file is not opened when nothing changed. Calculated from the
+  code, not measured on a watch.
 - On round watches, an action bar tap now matches the icon above it on every
   action bar, instead of using three equal zones that could press the wrong
   icon (PebbleOS #3529). Not tried on round hardware.
