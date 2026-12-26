@@ -3187,8 +3187,10 @@ static ActivityState *prv_start_spo2_measure_test(void) {
 
   pbl_test_assert(activity_spo2_measure_start());
   uint8_t percent = 1;
-  pbl_test_assert(activity_spo2_measure_poll(&percent));
+  uint8_t confidence = 1;
+  pbl_test_assert(activity_spo2_measure_poll(&percent, &confidence));
   pbl_test_assert_eq(percent, 0);
+  pbl_test_assert_eq(confidence, 0);
   fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert(state->spo2.currently_sampling);
   pbl_test_assert_eq(s_hrm_manager_last_features, HRMFeature_SpO2);
@@ -3199,14 +3201,17 @@ static ActivityState *prv_start_spo2_measure_test(void) {
 PBL_TEST(activity, spo2_measure_now_ends_on_good_reading) {
   ActivityState *state = prv_start_spo2_measure_test();
   uint8_t percent = 0;
+  uint8_t confidence = 0;
 
   prv_put_spo2(95, 60, false);
-  pbl_test_assert(activity_spo2_measure_poll(&percent));
+  pbl_test_assert(activity_spo2_measure_poll(&percent, &confidence));
   pbl_test_assert_eq(percent, 95);
+  pbl_test_assert_eq(confidence, 60);
 
   prv_put_spo2(97, HRM_CONFIDENCE_HIGH, false);
-  pbl_test_assert(!activity_spo2_measure_poll(&percent));
+  pbl_test_assert(!activity_spo2_measure_poll(&percent, &confidence));
   pbl_test_assert_eq(percent, 97);
+  pbl_test_assert_eq(confidence, HRM_CONFIDENCE_HIGH);
   pbl_test_assert(!state->spo2.currently_sampling);
   pbl_test_assert_eq(s_hrm_manager_last_features, 0);
 
@@ -3217,16 +3222,46 @@ PBL_TEST(activity, spo2_measure_now_ends_on_good_reading) {
 PBL_TEST(activity, spo2_measure_now_times_out) {
   ActivityState *state = prv_start_spo2_measure_test();
   uint8_t percent = 1;
+  uint8_t confidence = 1;
 
+  pbl_test_assert_eq(ACTIVITY_SPO2_MANUAL_MAX_SEC, 120);
   fake_rtc_set_ticks(pbl_uptime_ticks() + ((ACTIVITY_SPO2_MANUAL_MAX_SEC - 1) * PBL_TICK_HZ));
   prv_put_spo2(0, 0, true /*invalid*/);
-  pbl_test_assert(activity_spo2_measure_poll(&percent));
+  pbl_test_assert(activity_spo2_measure_poll(&percent, &confidence));
   pbl_test_assert(state->spo2.currently_sampling);
 
   fake_rtc_set_ticks(pbl_uptime_ticks() + PBL_TICK_HZ);
   prv_put_spo2(0, 0, true /*invalid*/);
-  pbl_test_assert(!activity_spo2_measure_poll(&percent));
+  pbl_test_assert(!activity_spo2_measure_poll(&percent, &confidence));
   pbl_test_assert_eq(percent, 0);
+  pbl_test_assert_eq(confidence, 0);
+  pbl_test_assert(!state->spo2.currently_sampling);
+
+  activity_prefs_set_spo2_enabled(false);
+}
+
+// A low-confidence reading is kept for the warning, and the window still stops at the limit.
+PBL_TEST(activity, spo2_measure_now_reports_confidence_at_timeout) {
+  ActivityState *state = prv_start_spo2_measure_test();
+  uint8_t percent = 0;
+  uint8_t confidence = 0;
+
+  prv_put_spo2(93, 60, false);
+  pbl_test_assert(activity_spo2_measure_poll(&percent, &confidence));
+  pbl_test_assert_eq(percent, 93);
+  pbl_test_assert_eq(confidence, 60);
+
+  fake_rtc_set_ticks(pbl_uptime_ticks() + ((ACTIVITY_SPO2_MANUAL_MAX_SEC - 1) * PBL_TICK_HZ));
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(activity_spo2_measure_poll(&percent, &confidence));
+  pbl_test_assert_eq(percent, 93);
+  pbl_test_assert_eq(confidence, 60);
+
+  fake_rtc_set_ticks(pbl_uptime_ticks() + PBL_TICK_HZ);
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(!activity_spo2_measure_poll(&percent, &confidence));
+  pbl_test_assert_eq(percent, 93);
+  pbl_test_assert_eq(confidence, 60);
   pbl_test_assert(!state->spo2.currently_sampling);
 
   activity_prefs_set_spo2_enabled(false);
@@ -3235,9 +3270,10 @@ PBL_TEST(activity, spo2_measure_now_times_out) {
 PBL_TEST(activity, spo2_measure_now_stop) {
   ActivityState *state = prv_start_spo2_measure_test();
   uint8_t percent = 1;
+  uint8_t confidence = 1;
 
   activity_spo2_measure_stop();
-  pbl_test_assert(!activity_spo2_measure_poll(&percent));
+  pbl_test_assert(!activity_spo2_measure_poll(&percent, &confidence));
   fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert(!state->spo2.currently_sampling);
   pbl_test_assert_eq(s_hrm_manager_last_features, 0);

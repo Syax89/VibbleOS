@@ -117,8 +117,11 @@ typedef uint32_t ActivityScalarStore;
  */
 #define ACTIVITY_SPO2_EARLY_ABORT_SEC (45)
 
-/** @brief Longest a blood oxygen measurement asked for by the wearer runs, in seconds. */
-#define ACTIVITY_SPO2_MANUAL_MAX_SEC (60)
+/** @brief Longest a blood oxygen measurement asked for by the wearer runs, in seconds.
+ *
+ * Two minutes for now as a trial: on the one Time 2 attempted, a reading that succeeded came at
+ * 48 s; why earlier attempts took so long is not known. */
+#define ACTIVITY_SPO2_MANUAL_MAX_SEC (120)
 
 /** @brief Minimum heart rate samples in a minute to report a zone above zone 0. */
 #define ACTIVITY_MIN_NUM_SAMPLES_FOR_HR_ZONE (5)
@@ -590,6 +593,8 @@ typedef struct {
   bool manual_running;
   /** Saturation read in the wearer's window, in percent, 0 if none. */
   uint8_t manual_percent;
+  /** Algorithm confidence of @ref manual_percent, 0 if none. */
+  uint8_t manual_confidence;
 } ActivitySpO2Support;
 
 /** @brief Activity service state. */

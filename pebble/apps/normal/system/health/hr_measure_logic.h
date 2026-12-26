@@ -11,8 +11,9 @@
 
 #define HR_MEASURE_TIMEOUT_MS       45000
 #define HR_MEASURE_CANCEL_NOTICE_MS 2000
-//! The activity service ends a blood oxygen measurement on its own; this is only the backstop
-#define SPO2_MEASURE_TIMEOUT_MS 65000
+//! The activity service ends a blood oxygen measurement on its own; this is only the backstop,
+//! past the two-minute wearer limit.
+#define SPO2_MEASURE_TIMEOUT_MS 125000
 
 typedef enum HrMeasureBlock {
   HrMeasureBlock_None,
@@ -35,4 +36,9 @@ static inline HrMeasureBlock hr_measure_check_start(bool charger_plugged, bool h
 static inline bool hr_measure_reading_is_good(int32_t bpm, int32_t confidence) {
   return (bpm >= ACTIVITY_DEFAULT_MIN_HR) && (bpm <= ACTIVITY_DEFAULT_MAX_HR) &&
          (confidence >= HRM_CONFIDENCE_HIGH);
+}
+
+//! An accepted SpO2 reading below the confidence used for a good reading is shown as uncertain.
+static inline bool hr_measure_spo2_reading_is_uncertain(uint8_t percent, uint8_t confidence) {
+  return (percent > 0) && (confidence < HRM_CONFIDENCE_HIGH);
 }

@@ -16,9 +16,16 @@ section was checked on a watch.
 - Blood oxygen detail screen in the Health app: today's readings as a chart, with
   their range and number. Tap the card or press Select.
 - *Measure now* in the blood oxygen detail of the Health app: one SpO2 reading
-  on request, at most about a minute. It needs *SpO2* on. On the one Time 2
+  on request, at most two minutes (a trial: on the one Time 2 tried, a
+  successful reading came at 48 s). It needs *SpO2* on. On the one Time 2
   tried, a reading came out only on the fourth attempt; why the first three
   failed is not known.
+- Blood oxygen: a reading the sensor is not sure about now shows *Uncertain
+  reading* (*Lettura incerta*) with the value and *Keep still and try again.*,
+  with a warning icon instead of *Reading complete*. The measurement keeps
+  going until it gets a confident reading or reaches its time limit; the
+  reading still enters the card and today's chart as before. Not tried on a
+  watch.
 - For wrist tests, the watch log now records what each blood oxygen session
   produced, including the last value and the signal of each light
   ([diary](docs/vibbleos/guide.md#diary-in-the-watch-log)). The watch sends

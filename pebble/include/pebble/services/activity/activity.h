@@ -1076,9 +1076,10 @@ void activity_spo2_measure_stop(void);
  * @brief Follow the measurement started by @ref activity_spo2_measure_start.
  *
  * @param[out] percent The reading taken so far, 0 if none
+ * @param[out] confidence Algorithm confidence of @p percent, 0 if none
  * @return true while the measurement is running.
  */
-bool activity_spo2_measure_poll(uint8_t *percent);
+bool activity_spo2_measure_poll(uint8_t *percent, uint8_t *confidence);
 
 /** @brief Number of step averages per day, one per 15 minute interval. */
 #define ACTIVITY_NUM_METRIC_AVERAGES (4 * 24)

@@ -600,6 +600,7 @@ PBL_T_STATIC void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *cont
       s_activity_state.spo2.latest_time_utc = pbl_realtime();
       if (s_activity_state.spo2.manual_running) {
         s_activity_state.spo2.manual_percent = pct;
+        s_activity_state.spo2.manual_confidence = confidence;
       }
       // Keep today's readings on the watch for the SpO2 detail chart. Repeated samples from
       // the same measurement window update its one entry in the history.
@@ -622,6 +623,7 @@ static void prv_spo2_init(void) {
   s_activity_state.spo2.currently_sampling = false;
   s_activity_state.spo2.manual_wanted = false;
   s_activity_state.spo2.manual_running = false;
+  s_activity_state.spo2.manual_confidence = 0;
   s_activity_state.spo2.toggled_sampling_at_ts = time_get_uptime_seconds();
   // Dormant until a measurement window opens (see prv_spo2_set_sampling).
   s_activity_state.spo2.hrm_session = hrm_manager_subscribe_with_callback(
@@ -1809,6 +1811,7 @@ bool activity_spo2_measure_start(void) {
   }
   pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
   s_activity_state.spo2.manual_percent = 0;
+  s_activity_state.spo2.manual_confidence = 0;
   s_activity_state.spo2.manual_wanted = true;
   pbl_mutex_unlock(&s_activity_state.mutex);
   return pbl_sys_work_call(prv_spo2_manual_apply_cb, nullptr);
@@ -1829,9 +1832,10 @@ void activity_spo2_measure_stop(void) {
 #endif // CONFIG_SERVICE_HRM
 }
 
-bool activity_spo2_measure_poll(uint8_t *percent) {
+bool activity_spo2_measure_poll(uint8_t *percent, uint8_t *confidence) {
   pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
   *percent = s_activity_state.spo2.manual_percent;
+  *confidence = s_activity_state.spo2.manual_confidence;
   const bool running = s_activity_state.spo2.manual_wanted;
   pbl_mutex_unlock(&s_activity_state.mutex);
   return running;

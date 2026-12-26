@@ -146,6 +146,6 @@ bool PBL_WEAK activity_spo2_measure_start(void) {
 void PBL_WEAK activity_spo2_measure_stop(void) {
 }
 
-bool PBL_WEAK activity_spo2_measure_poll(uint8_t *percent) {
+bool PBL_WEAK activity_spo2_measure_poll(uint8_t *percent, uint8_t *confidence) {
   return true;
 }

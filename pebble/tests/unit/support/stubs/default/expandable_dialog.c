@@ -11,6 +11,11 @@ PBL_WEAK ExpandableDialog *expandable_dialog_create(const char *dialog_name) {
   return nullptr;
 }
 
+PBL_WEAK void expandable_dialog_init(ExpandableDialog *expandable_dialog,
+                                     const char *dialog_name) {
+  return;
+}
+
 PBL_WEAK ExpandableDialog *expandable_dialog_create_with_params(
     const char *dialog_name, uint32_t icon, const char *text, GColor text_color,
     GColor background_color, DialogCallbacks *callbacks, uint32_t select_icon,

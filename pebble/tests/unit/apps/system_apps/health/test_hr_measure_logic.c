@@ -21,3 +21,17 @@ PBL_TEST(hr_measure_logic, good_reading_bounds) {
   pbl_test_assert(!hr_measure_reading_is_good(72, 79));
   pbl_test_assert(!hr_measure_reading_is_good(0, 0));
 }
+
+PBL_TEST(hr_measure_logic, spo2_uncertain_reading_threshold) {
+  pbl_test_assert(!hr_measure_spo2_reading_is_uncertain(0, 0));
+  pbl_test_assert(!hr_measure_spo2_reading_is_uncertain(0, 60));
+  pbl_test_assert(hr_measure_spo2_reading_is_uncertain(93, 0));
+  pbl_test_assert(hr_measure_spo2_reading_is_uncertain(93, 79));
+  pbl_test_assert(!hr_measure_spo2_reading_is_uncertain(93, 80));
+  pbl_test_assert(!hr_measure_spo2_reading_is_uncertain(97, 100));
+}
+
+PBL_TEST(hr_measure_logic, spo2_measure_waits_two_minutes) {
+  pbl_test_assert_eq(SPO2_MEASURE_TIMEOUT_MS, 125000);
+  pbl_test_assert(SPO2_MEASURE_TIMEOUT_MS > 120 * 1000);
+}

@@ -3611,6 +3611,10 @@ msgid "Reading complete"
 msgstr "Misura completata"
 
 #. VibbleOS
+msgid "Uncertain reading"
+msgstr "Lettura incerta"
+
+#. VibbleOS
 msgid "Could not measure"
 msgstr "Misura non riuscita"
 

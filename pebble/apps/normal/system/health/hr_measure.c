@@ -7,12 +7,14 @@
 #include "spo2_icon.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
 
 #include <pebble/applib/app_timer.h>
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/applib/graphics/graphics.h>
@@ -22,9 +24,13 @@
 #include <pebble/applib/platform.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/action_bar_layer.h>
+#include <pebble/graphics/app.h>
 #include <pebble/graphics/draw/gdraw_command_frame.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
 #include <pebble/graphics/ui/click.h>
+#include <pebble/graphics/ui/layer.h>
+#include <pebble/graphics/ui/scroll_layer.h>
+#include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_stack.h>
 #include <pebble/services/activity/activity.h>
@@ -37,6 +43,13 @@
 #define ANIM_TICK_FALLBACK_MS 100
 //! Half a breath of the oxygen icon, in ticks of ANIM_TICK_FALLBACK_MS
 #define SPO2_BREATH_TICKS 6
+
+typedef struct CaptionedNotice {
+  ExpandableDialog dialog;
+  TextLayer caption_layer;
+  char caption[64];
+  uint8_t percent;
+} CaptionedNotice;
 
 typedef struct HrMeasureState {
   HrMeasureUiCallback callback;
@@ -56,6 +69,8 @@ typedef struct HrMeasureState {
   bool window_pushed;
   bool measuring;
   bool stopping;
+  CaptionedNotice *uncertain_notice;
+  uint8_t uncertain_shown_percent;
   const char *measuring_title;
   const char *measuring_hint;
   const char *measuring_cancel;
@@ -82,6 +97,112 @@ static void prv_notice(const char *header, const char *body, uint32_t icon, bool
                                       expandable_dialog_close_cb);
   pbl_i18n_free_all(d);
   app_expandable_dialog_push(dialog);
+}
+
+static void prv_uncertain_load(void *context) {
+  CaptionedNotice *notice = context;
+  ExpandableDialog *dialog = &notice->dialog;
+  Dialog *d = expandable_dialog_get_dialog(dialog);
+  GRect body_frame;
+  layer_get_frame(&d->text_layer.layer, &body_frame);
+
+  TextLayer *caption = &notice->caption_layer;
+  GRect caption_frame = body_frame;
+  caption_frame.origin.y += body_frame.size.h + 2;
+  caption_frame.size.h = 100;
+  text_layer_init_with_parameters(
+      caption, &caption_frame, notice->caption,
+      fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD), d->text_color, GColorClear,
+      PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft), GTextOverflowModeWordWrap);
+  if (d->text_follows_theme) {
+    text_layer_set_text_color_follows_theme(caption);
+  } else {
+    text_layer_set_text_color(caption, d->text_color);
+  }
+  const GSize caption_size =
+      text_layer_get_content_size(graphics_context_get_current_context(), caption);
+  text_layer_set_size(caption, GSize(body_frame.size.w, caption_size.h + 4));
+  scroll_layer_add_child(&dialog->scroll_layer, &caption->layer);
+
+  GSize content = scroll_layer_get_content_size(&dialog->scroll_layer);
+  content.h += caption_size.h + 6;
+  scroll_layer_set_content_size(&dialog->scroll_layer, content);
+}
+
+static void prv_uncertain_unload(void *context) {
+  CaptionedNotice *notice = context;
+  text_layer_deinit(&notice->caption_layer);
+  if (s_state.uncertain_notice == notice) {
+    s_state.uncertain_notice = nullptr;
+  }
+}
+
+static void prv_update_uncertain_notice(CaptionedNotice *notice, uint8_t percent) {
+  if (notice->percent == percent) {
+    return;
+  }
+  char body[8];
+  snprintf(body, sizeof(body), "%u%%", (unsigned)percent);
+  dialog_set_text(expandable_dialog_get_dialog(&notice->dialog), body);
+  notice->percent = percent;
+  s_state.uncertain_shown_percent = percent;
+}
+
+//! Show (or update) the warning for an accepted SpO2 reading below the good-confidence threshold.
+//! It floats over the measuring window and does not stop the measurement; if the wearer closes
+//! it, the same reading is not shown again until the measurement ends.
+static void prv_show_uncertain(uint8_t percent, bool final) {
+  if (percent == 0) {
+    return;
+  }
+  if (s_state.uncertain_notice) {
+    prv_update_uncertain_notice(s_state.uncertain_notice, percent);
+    return;
+  }
+  if (!final && (s_state.uncertain_shown_percent == percent)) {
+    return;
+  }
+
+  CaptionedNotice *notice = applib_malloc(sizeof(*notice));
+  if (!notice) {
+    return;
+  }
+  memset(notice, 0, sizeof(*notice));
+  notice->percent = percent;
+  s_state.uncertain_notice = notice;
+  s_state.uncertain_shown_percent = percent;
+
+  ExpandableDialog *dialog = &notice->dialog;
+  expandable_dialog_init(dialog, WINDOW_NAME("HR Measurement"));
+  Dialog *d = expandable_dialog_get_dialog(dialog);
+  char body[8];
+  snprintf(body, sizeof(body), "%u%%", (unsigned)percent);
+  dialog_set_text(d, body);
+  dialog_set_icon(d, RESOURCE_ID_GENERIC_WARNING_TINY);
+  dialog_set_colors_follow_theme(d, false /* dimmed */);
+  expandable_dialog_set_header(dialog, pbl_i18n_get(pbl_i18n_noop("Uncertain reading"), d));
+  snprintf(notice->caption, sizeof(notice->caption), "%s",
+           pbl_i18n_get(pbl_i18n_noop("Keep still and try again."), d));
+  dialog_set_callbacks(d, &(DialogCallbacks){
+                              .load = prv_uncertain_load,
+                              .unload = prv_uncertain_unload,
+                          },
+                       notice);
+  expandable_dialog_set_body_font(dialog, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD));
+  expandable_dialog_set_select_action(dialog, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
+                                      expandable_dialog_close_cb);
+  pbl_i18n_free_all(d);
+  app_expandable_dialog_push(dialog);
+}
+
+static void prv_dismiss_uncertain_notice(void) {
+  CaptionedNotice *notice = s_state.uncertain_notice;
+  if (!notice) {
+    return;
+  }
+  s_state.uncertain_notice = nullptr;
+  Dialog *d = expandable_dialog_get_dialog(&notice->dialog);
+  (void)window_stack_remove(&d->window, false /* animated */);
 }
 
 static void prv_notify(bool cancelled_notice) {
@@ -159,13 +280,21 @@ static void prv_fail(void) {
 }
 
 //! Close with the oxygen reading taken, or say that none came
-static void prv_finish_spo2(uint8_t percent) {
+static void prv_finish_spo2(uint8_t percent, uint8_t confidence) {
+  const bool uncertain = hr_measure_spo2_reading_is_uncertain(percent, confidence);
+  if (!uncertain) {
+    prv_dismiss_uncertain_notice();
+  }
   prv_close();
   if (percent == 0) {
     prv_fail();
     return;
   }
   prv_notify(false);
+  if (uncertain) {
+    prv_show_uncertain(percent, true);
+    return;
+  }
   char body[8];
   snprintf(body, sizeof(body), "%u%%", (unsigned)percent);
   prv_notice(pbl_i18n_noop("Reading complete"), body, RESOURCE_ID_GENERIC_CONFIRMATION_TINY, true);
@@ -179,6 +308,7 @@ static void prv_anim_tick(void *context) {
     return;
   }
   if (battery_get_precise_charge_state().is_plugged) {
+    prv_dismiss_uncertain_notice();
     prv_close();
     prv_notify(false);
     prv_charger_notice();
@@ -186,8 +316,13 @@ static void prv_anim_tick(void *context) {
   }
   if (s_state.spo2) {
     uint8_t percent = 0;
-    if (!activity_spo2_measure_poll(&percent)) {
-      prv_finish_spo2(percent);
+    uint8_t confidence = 0;
+    const bool running = activity_spo2_measure_poll(&percent, &confidence);
+    if (hr_measure_spo2_reading_is_uncertain(percent, confidence)) {
+      prv_show_uncertain(percent, false);
+    }
+    if (!running) {
+      prv_finish_spo2(percent, confidence);
       return;
     }
     s_state.heart_frame = (s_state.heart_frame + 1U) % (2U * SPO2_BREATH_TICKS);
@@ -209,8 +344,9 @@ static void prv_timeout(void *context) {
   }
   if (s_state.spo2) {
     uint8_t percent = 0;
-    (void)activity_spo2_measure_poll(&percent);
-    prv_finish_spo2(percent);
+    uint8_t confidence = 0;
+    (void)activity_spo2_measure_poll(&percent, &confidence);
+    prv_finish_spo2(percent, confidence);
     return;
   }
   prv_close();
@@ -221,6 +357,7 @@ static void prv_cancel_measurement(void) {
   if (!s_state.measuring) {
     return;
   }
+  prv_dismiss_uncertain_notice();
   prv_close();
   prv_show_cancelled_notice();
 }
@@ -389,9 +526,11 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   if (s_state.measuring) {
     return;
   }
+  prv_dismiss_uncertain_notice();
   s_state.spo2 = spo2;
   s_state.callback = callback;
   s_state.callback_context = context;
+  s_state.uncertain_shown_percent = 0;
 
   const bool enabled =
       spo2 ? activity_prefs_spo2_is_enabled() : activity_prefs_heart_rate_is_enabled();
