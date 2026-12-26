@@ -80,6 +80,9 @@ watch.
   connection has not changed.
 - After a microphone recording error the watch releases it and can sleep deeply
   again.
+- Bluetooth: an error sending to the radio controller now releases the sleep
+  block at once and is reported to the sender, instead of leaving it blocked for
+  up to a second (upstream issue 3525).
 - The Health notice about Insights is now translated.
 - A nearby device can no longer remove the pairing with your phone while the
   watch is not open to pairing (upstream fix). If the phone has forgotten the

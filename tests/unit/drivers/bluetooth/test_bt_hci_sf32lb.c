@@ -60,6 +60,7 @@ static int s_sram_users;
 static int s_starts;
 static int s_stops;
 static int s_doorbells;
+static int s_send_ret;
 static int s_idle_blocks;
 static uint64_t s_now_ms;
 
@@ -152,7 +153,7 @@ void pbl_mbox_free(const struct pbl_mbox_chan *chan) {
 int pbl_mbox_send(const struct pbl_mbox_chan *chan, const void *msg) {
   pbl_test_assert(chan == &s_chans[CHAN_TX]);
   s_doorbells++;
-  return 0;
+  return s_send_ret;
 }
 
 void pbl_idle_state_block(pbl_idle_state_id_t state) {
@@ -366,6 +367,7 @@ PBL_TEST_SETUP(bt_hci_sf32lb) {
   s_starts = 0;
   s_stops = 0;
   s_doorbells = 0;
+  s_send_ret = 0;
   s_idle_blocks = 0;
   s_now_ms = 0U;
   s_rx_len = 0U;
@@ -804,4 +806,59 @@ PBL_TEST(bt_hci_sf32lb, lost_tx_completion_clears_busy_after_a_timeout) {
   /* A late completion does not release the idle state twice. */
   s_clients[CHAN_TX]->tx_done(s_clients[CHAN_TX], nullptr, 0);
   pbl_test_assert_eq(s_idle_blocks, 0);
+}
+
+PBL_TEST(bt_hci_sf32lb, failed_tx_doorbell_blocks_nothing) {
+  const uint8_t cmd[] = {0x03U, 0x0cU, 0x00U};
+  uint8_t got[8];
+
+  s_send_ret = -EIO;
+  pbl_test_assert_eq(prv_send(0x01U, cmd, sizeof(cmd)), -EIO);
+  pbl_test_assert_eq(s_doorbells, 1);
+  pbl_test_assert_eq(s_idle_blocks, 0);
+  pbl_test_assert(fake_work_get_next() == nullptr);
+
+  /* The packet stays queued for the next send. */
+  pbl_test_assert_eq(prv_lcpu_read(got, sizeof(got)), 4);
+  pbl_test_assert_eq(got[0], 0x01);
+  pbl_test_assert(memcmp(&got[1], cmd, sizeof(cmd)) == 0);
+}
+
+PBL_TEST(bt_hci_sf32lb, completion_error_with_data_left_blocks_nothing) {
+  const uint8_t cmd[] = {0x03U, 0x0cU, 0x00U};
+  uint8_t got[8];
+
+  pbl_test_assert_eq(prv_send(0x01U, cmd, sizeof(cmd)), 0);
+  pbl_test_assert_eq(s_idle_blocks, 1);
+  pbl_test_assert(fake_work_get_next() != nullptr);
+
+  s_clients[CHAN_TX]->tx_done(s_clients[CHAN_TX], nullptr, -EIO);
+  pbl_test_assert_eq(s_doorbells, 1);
+  pbl_test_assert_eq(s_idle_blocks, 0);
+  pbl_test_assert(fake_work_get_next() == nullptr);
+
+  /* Nothing was retransmitted; the packet stays for the next send. */
+  pbl_test_assert_eq(prv_lcpu_read(got, sizeof(got)), 4);
+  pbl_test_assert_eq(got[0], 0x01);
+  pbl_test_assert(memcmp(&got[1], cmd, sizeof(cmd)) == 0);
+}
+
+PBL_TEST(bt_hci_sf32lb, failed_tx_retransmit_blocks_nothing) {
+  const uint8_t cmd[] = {0x03U, 0x0cU, 0x00U};
+  uint8_t got[8];
+
+  pbl_test_assert_eq(prv_send(0x01U, cmd, sizeof(cmd)), 0);
+  pbl_test_assert_eq(s_idle_blocks, 1);
+  pbl_test_assert(fake_work_get_next() != nullptr);
+
+  s_send_ret = -EIO;
+  s_clients[CHAN_TX]->tx_done(s_clients[CHAN_TX], nullptr, 0);
+  pbl_test_assert_eq(s_doorbells, 2);
+  pbl_test_assert_eq(s_idle_blocks, 0);
+  pbl_test_assert(fake_work_get_next() == nullptr);
+
+  /* The packet stays queued for the next send. */
+  pbl_test_assert_eq(prv_lcpu_read(got, sizeof(got)), 4);
+  pbl_test_assert_eq(got[0], 0x01);
+  pbl_test_assert(memcmp(&got[1], cmd, sizeof(cmd)) == 0);
 }

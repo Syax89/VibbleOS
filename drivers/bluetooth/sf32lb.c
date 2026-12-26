@@ -334,18 +334,33 @@ static void prv_mbox_tx_done(const struct pbl_mbox_client *cl, const void *msg, 
   struct pbl_bt_hci_sf32lb_state *state = PBL_CONTAINER_OF(cl, struct pbl_bt_hci_sf32lb_state, cl);
   const struct pbl_bt_hci_sf32lb *sf = state->sf;
   volatile struct ring *tx = prv_tx(sf);
+  int failed_ret = 0;
 
   pbl_irq_lock();
-  if (ring_used(tx->rd_idx, tx->wr_idx, (uint32_t)tx->size) == 0U) {
+  if (ret != 0) {
+    (void)pbl_delayed_work_cancel(&state->tx_timeout);
+    prv_set_busy(state, false);
+    failed_ret = ret;
+  } else if (ring_used(tx->rd_idx, tx->wr_idx, (uint32_t)tx->size) == 0U) {
     (void)pbl_delayed_work_cancel(&state->tx_timeout);
     prv_set_busy(state, false);
   } else {
     // The LCPU took the doorbell before draining the ring
-    (void)pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
-    (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &state->tx_timeout,
-                                      PBL_MSEC(TX_BUSY_TIMEOUT_MS));
+    const int send_ret = pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+    if (send_ret != 0) {
+      (void)pbl_delayed_work_cancel(&state->tx_timeout);
+      prv_set_busy(state, false);
+      failed_ret = send_ret;
+    } else {
+      (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &state->tx_timeout,
+                                        PBL_MSEC(TX_BUSY_TIMEOUT_MS));
+    }
   }
   pbl_irq_unlock();
+
+  if (failed_ret != 0) {
+    PBL_LOG_ERR("Bluetooth TX failed (%d); no longer blocking idle", failed_ret);
+  }
 }
 
 #ifdef CONFIG_BT_HCI_SF32LB_SCO
@@ -599,6 +614,7 @@ static int prv_tx_end(const struct pbl_bt_hci *hci) {
   const struct pbl_bt_hci_sf32lb *sf = prv_get(hci);
   struct pbl_bt_hci_sf32lb_state *state = sf->state;
   int ret = 0;
+  int send_ret;
 
 #ifdef CONFIG_BT_HCI_SF32LB_SCO
   if (state->tx_type == PBL_BT_HCI_H4_SCO) {
@@ -624,7 +640,17 @@ static int prv_tx_end(const struct pbl_bt_hci *hci) {
                                     PBL_MSEC(TX_BUSY_TIMEOUT_MS));
   pbl_irq_unlock();
 
-  (void)pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+  send_ret = pbl_mbox_send(pbl_rproc_sf32lb_get_tx_chan(sf->lcpu), nullptr);
+  if (send_ret != 0) {
+    pbl_irq_lock();
+    (void)pbl_delayed_work_cancel(&state->tx_timeout);
+    prv_set_busy(state, false);
+    pbl_irq_unlock();
+    PBL_LOG_ERR("Bluetooth TX doorbell failed (%d); no longer blocking idle", send_ret);
+    if (ret == 0) {
+      ret = send_ret;
+    }
+  }
 
   return ret;
 }
