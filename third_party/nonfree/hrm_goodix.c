@@ -439,10 +439,11 @@ static void prv_process_spo2(const struct hrm_ppg_frame *frame) {
     return;
   }
 
-  hrm_ppg_report_spo2((uint8_t)((result.final_spo2 + SPO2_SCALE / 2) / SPO2_SCALE),
-                      (uint8_t)PBL_CLAMP(result.final_confi_coeff, 0, UINT8_MAX),
-                      (uint8_t)PBL_CLAMP(result.final_valid_level, 0, UINT8_MAX),
-                      result.final_invalidFlg != 0);
+  hrm_ppg_report_spo2(
+      (uint8_t)PBL_CLAMP((result.final_spo2 + SPO2_SCALE / 2) / SPO2_SCALE, 0, UINT8_MAX),
+      (uint8_t)PBL_CLAMP(result.final_confi_coeff, 0, UINT8_MAX),
+      (uint8_t)PBL_CLAMP(result.final_valid_level, 0, UINT8_MAX),
+      result.final_invalidFlg != 0);
 }
 
 static void prv_process_hrv(const struct hrm_ppg_frame *frame) {
