@@ -363,6 +363,12 @@ int pbl_uart_write(const struct pbl_uart *uart, const void *data, size_t len,
 
     done += n;
     if (done < len && n == 0U && pbl_sem_take(&state->tx_room, timeout) != 0) {
+      // No taker remains: stop tx_done() from giving, then drop the token it may have given
+      // before the timeout (the semaphore holds at most one).
+      pbl_irq_lock();
+      state->tx_waiting = false;
+      pbl_irq_unlock();
+      (void)pbl_sem_take(&state->tx_room, PBL_NO_WAIT);
       break;
     }
   }
