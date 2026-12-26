@@ -88,6 +88,9 @@ watch.
 - With an app that reads motion quickly, a short delay no longer restarts the
   motion sensor stream (112 restarts in one night on one watch). The fix itself
   was not tried on a watch.
+- With a watchface or app that reads motion often, sleep and steps were not
+  counted: the shared sensor buffer was too small for the batch that activity
+  tracking waits for. The limit is also in PebbleOS. Not tried on a watch.
 
 ### Documentation
 
