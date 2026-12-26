@@ -196,8 +196,14 @@ static int prv_prep_dma_cyclic(const struct pbl_dma_controller *ctrl, uint8_t ch
     return -EINVAL;
   }
 
-  return prv_start(ctrl, channel, buf, buf_len, dir,
-                   DMAC_CCR_CIRC | DMAC_CCR_HTIE | DMAC_CCR_TCIE | DMAC_CCR_TEIE);
+  uint32_t irqs = 0U;
+  if (ctrl->chans[channel].callback != nullptr) {
+    irqs = DMAC_CCR_CIRC | DMAC_CCR_HTIE | DMAC_CCR_TCIE | DMAC_CCR_TEIE;
+  } else {
+    irqs = DMAC_CCR_CIRC;
+  }
+
+  return prv_start(ctrl, channel, buf, buf_len, dir, irqs);
 }
 
 static int prv_terminate(const struct pbl_dma_controller *ctrl, uint8_t channel) {
