@@ -70,6 +70,9 @@ int pbl_pwm_apply(const struct pbl_pwm *pwm, const struct pbl_pwm_state *state) 
 
   ret = pwm->ctrl->ops->apply(pwm->ctrl, pwm->channel, state);
   if (ret != 0) {
+    // The driver may have touched the hardware before failing, so the cached state no longer
+    // describes it; clear it to force the next apply through the driver.
+    *cur = (struct pbl_pwm_state){0};
     return ret;
   }
 
