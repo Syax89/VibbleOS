@@ -35,15 +35,23 @@ static time_t prv_widen(uint32_t t, time_t now) {
 }
 
 void tz_storage_save(const TimezoneInfo *tz_info) {
-  TzinfoFlashStorage storage = {
-    .version = TZINFO_VERSION,
-    .dst_id = tz_info->dst_id,
-    .timezone_id = tz_info->timezone_id,
-    .tm_gmtoff = tz_info->tm_gmtoff,
-    .dst_start = tz_info->dst_start,
-    .dst_end = tz_info->dst_end,
-  };
+  TzinfoFlashStorage storage;
+  // Padding included, so that an unchanged record compares equal below
+  memset(&storage, 0, sizeof(storage));
+  storage.version = TZINFO_VERSION;
+  storage.dst_id = tz_info->dst_id;
+  storage.timezone_id = tz_info->timezone_id;
+  storage.tm_gmtoff = tz_info->tm_gmtoff;
+  storage.dst_start = tz_info->dst_start;
+  storage.dst_end = tz_info->dst_end;
   memcpy(storage.tm_zone, tz_info->tm_zone, PBL_TZ_LEN - 1);
+
+  // The phone sends the same timezone at every connection: don't erase the sector for it
+  TzinfoFlashStorage stored;
+  if (pbl_flash_partition_read(PART_TZINFO, 0U, &stored, sizeof(stored)) == 0 &&
+      memcmp(&stored, &storage, sizeof(storage)) == 0) {
+    return;
+  }
 
   if (pbl_flash_needs_erase(FLASH) &&
       pbl_flash_partition_erase(PART_TZINFO, 0U, PART_TZINFO_SIZE) != 0) {

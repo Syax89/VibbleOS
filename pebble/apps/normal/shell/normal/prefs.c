@@ -1805,6 +1805,10 @@ void shell_prefs_set_time_source_manual(bool manual) {
 }
 
 void shell_prefs_set_automatic_timezone_id(int16_t timezone_id) {
+  // Set again at every time message from the phone: skip the flash write and the sync back
+  if (timezone_id == s_clock_phone_timezone_id) {
+    return;
+  }
   prv_pref_set(PREF_KEY_CLOCK_PHONE_TIMEZONE_ID, &timezone_id, sizeof(timezone_id));
 }
 

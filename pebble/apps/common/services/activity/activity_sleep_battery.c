@@ -184,9 +184,13 @@ void activity_sleep_battery_charger_plugged(void) {
   SleepBatteryRecord record;
   pbl_mutex_lock(&s_sleep_battery_mutex, PBL_FOREVER);
   if (prv_load(&record) && prv_slot_is_active(&record.current)) {
-    record.current.flags |= SLOT_CHARGING_SEEN;
-    record.current.flags &= (uint8_t)~SLOT_HAS_END_VALUE;
-    (void)prv_save(&record);
+    const uint8_t flags =
+        (uint8_t)((record.current.flags | SLOT_CHARGING_SEEN) & ~SLOT_HAS_END_VALUE);
+    // Called at every battery event on the charger: write only the first time
+    if (flags != record.current.flags) {
+      record.current.flags = flags;
+      (void)prv_save(&record);
+    }
   }
   pbl_mutex_unlock(&s_sleep_battery_mutex);
 }
