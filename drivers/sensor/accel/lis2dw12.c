@@ -1051,6 +1051,7 @@ static int prv_set_num_samples(uint32_t num_samples) {
     ret = prv_lis2dw12_enable_fifo((uint8_t)num_samples);
     if (!ret) {
       PBL_LOG_ERR("Could not enable FIFO");
+      prv_update_int1_watchdog();
       return -EIO;
     }
 
@@ -1062,6 +1063,7 @@ static int prv_set_num_samples(uint32_t num_samples) {
   ret = prv_configure_int1(s_dev->state->shake_detection_enabled, stream);
   if (!ret) {
     PBL_LOG_ERR("Could not configure INT1");
+    prv_update_int1_watchdog();
     return -EIO;
   }
 
@@ -1135,14 +1137,16 @@ static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
   ret = prv_lis2dw12_read(LIS2DW12_CTRL3, &ctrl3, 1);
   if (!ret) {
     PBL_LOG_ERR("Could not read CTRL3 register");
-    return -EIO;
+    err = -EIO;
+    goto end;
   }
 
   ctrl3 |= LIS2DW12_CTRL3_SLP_MODE_1;
   ret = prv_lis2dw12_write(LIS2DW12_CTRL3, &ctrl3, 1);
   if (!ret) {
     PBL_LOG_ERR("Could not write CTRL3 register");
-    return -EIO;
+    err = -EIO;
+    goto end;
   }
 
   // Poll for data ready (timeout after 100ms, ~5x the expected 20ms at 50Hz ODR)
