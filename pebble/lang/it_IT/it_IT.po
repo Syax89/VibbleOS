@@ -3707,3 +3707,23 @@ msgstr "Colore notte"
 #. VibbleOS
 msgid "Night Hours"
 msgstr "Orario notte"
+
+#. VibbleOS
+msgid "Transition"
+msgstr "Transizione"
+
+#. VibbleOS
+msgid "Instant"
+msgstr "Istantanea"
+
+#. VibbleOS
+msgid "Gradual"
+msgstr "Graduale"
+
+#. VibbleOS
+msgid "Sun Position"
+msgstr "Posizione del sole"
+
+#. VibbleOS
+msgid "Sun: No Location"
+msgstr "Sole: senza dati"

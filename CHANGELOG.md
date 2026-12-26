@@ -107,8 +107,19 @@ watch.
   Time 2. Existing colours and hours stay as they are; a colour set from the
   phone outside the 12 shows as *Custom*. *Change at Night* turns on only after
   a night colour different from the day colour is chosen, and turns off if the
-  two become equal (PebbleOS #3519, first of three; no blending or circadian
-  mode yet).
+  two become equal (PebbleOS #3519).
+- The night backlight colour can fade instead of switching abruptly: *Settings
+  > Display > Backlight Color > Transition* (*Colore luce > Transizione*)
+  offers *Instant* (*Istantanea*, default, as before), *Gradual* (*Graduale*,
+  over the hour around each night-hours boundary) and *Sun Position*
+  (*Posizione del sole*, following the sun from the phone's current weather
+  location). Without a location, *Sun Position* falls back to the gradual
+  blend around *Night Hours* and shows *Sun: No Location* (*Sole: senza dati*).
+  The row appears only with *Change at Night* on; with the light off or *Change
+  at Night* off there is no new timer or wake. A continuously lit screen
+  re-checks once a minute and rewrites the LED only when the colour changes.
+  Power was not measured; the circadian mode (PebbleOS #3521) is not included
+  (PebbleOS #3520).
 - Some internal audio clocks stayed on after a sound or a recording; they are
   now switched off with it. Switching off the whole audio block is only in the
   experimental power option. Not tried on a watch, no power measured (upstream

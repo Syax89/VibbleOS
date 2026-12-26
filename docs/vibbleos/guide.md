@@ -245,18 +245,53 @@ away from a passing glance, not from someone who wants to read them.
   it on: if the night colour is still the same as the day colour, the watch
   immediately opens *Night Color* (*Colore notte*). Choosing a colour different
   from the day colour turns the setting on; going back without choosing leaves
-  it *Off*. With it on, *Night Color* and *Night Hours* (*Orario notte*, for
-  example 18:00 - 6:00) appear; *Night Hours* uses the same start/end selector
-  as other schedules. Turning the day colour to the same colour as the night
-  colour turns *Change at Night* off.
+  it *Off*. With it on, *Night Color*, *Transition* (*Transizione*, see
+  [Night colour fade](#night-colour-fade)) and *Night Hours* (*Orario notte*,
+  for example 18:00 - 6:00) appear; *Night Hours* uses the same start/end
+  selector as other schedules. Turning the day colour to the same colour as
+  the night colour turns *Change at Night* off.
 - Limits: a colour set from the phone outside these 12 shows as *Custom* (*Su
-  misura*); from the watch only the 12 are offered. The night change simply
-  switches between the two colours; it does not blend them or follow sunrise.
-  Existing colours and night hours are unchanged by the update.
+  misura*); from the watch only the 12 are offered. Existing colours and night
+  hours are unchanged by the update.
 - Open points: read from the upstream change and its tests; not tried in the
   emulator or on a Time 2, at normal or large text. The row uses no power until
   the light is on and does not lengthen a light; whether a mixed colour draws
   more current than a pure one is not measured.
+
+## Night colour fade
+
+- Where: *Settings > Display > Backlight Color > Transition* (*Colore luce >
+  Transizione*), between *Night Color* and *Night Hours* when *Change at Night*
+  is *On*. Tap it or press Center to choose.
+- *Instant* (*Istantanea*): the default, as before. The colour switches at the
+  hours set in *Night Hours*.
+- *Gradual* (*Graduale*): blends from the day colour to the night colour over
+  one hour centred on each night-hours boundary: 30 minutes before the
+  boundary, halfway at the exact time, and the night colour 30 minutes after.
+  It uses *Night Hours*, not the real sun.
+- *Sun Position* (*Posizione del sole*): follows the sun's height within 6°
+  above and below the horizon, using the location already sent by the phone
+  for weather. It does not ask for a new location or turn on GPS. Without a
+  current location it falls back to the *Gradual* blend around *Night Hours*
+  and the row shows *Sun: No Location* (*Sole: senza dati*). When the phone
+  sends a location, the light switches to the sun on its own.
+- Layout: with *Change at Night* on, the *Backlight Color* page has five rows
+  and scrolls; *Transition* sits between *Night Color* and *Night Hours*.
+- Power: with the light off there is no extra timer or wake; with *Change at
+  Night* off the row is hidden and nothing runs. While the screen is held on
+  with *Gradual* or *Sun Position*, the colour is calculated once a minute and
+  the LED is written only if it changed. Normal timed wakes are too short for
+  this and keep the existing behaviour. *Instant* uses the two existing
+  sunrise and sunset timers. No extra screen-on time; power was not measured.
+- Limits: *Sun Position* uses the current weather location, not a forecast.
+  Blending runs only between the chosen day and night colours; the circadian
+  mode (keyframes and a daily schedule editor, upstream PR 3521) is not in
+  this change.
+- Open points: read from the upstream change and its tests; only unit tests so
+  far, not tried in the emulator or on a Time 2, at normal or large text. The
+  choice menu width with *Posizione del sole* is per UX measurement, not a
+  Time 2 capture. The phone app has no known row for *Transition*; set it on
+  the watch and check that a phone save does not undo it.
 
 ## Call Audio
 

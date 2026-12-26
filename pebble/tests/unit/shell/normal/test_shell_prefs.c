@@ -374,6 +374,21 @@ PBL_TEST(shell_prefs, backlight_color) {
   pbl_test_assert_eq(backlight_get_sunset_minute(), 18 * 60);
 }
 
+PBL_TEST(shell_prefs, backlight_color_transition) {
+  light_handle_color_prefs_changed_fake.call_count = 0;
+  pbl_test_assert_eq(backlight_get_color_transition(), BacklightColorTransition_Instant);
+  backlight_set_color_transition(BacklightColorTransition_Gradual);
+  pbl_test_assert_eq(backlight_get_color_transition(), BacklightColorTransition_Gradual);
+  backlight_set_color_transition(BacklightColorTransition_Sun);
+  pbl_test_assert_eq(backlight_get_color_transition(), BacklightColorTransition_Sun);
+  pbl_test_assert_eq(light_handle_color_prefs_changed_fake.call_count, 2);
+
+  const uint8_t bad_transition = BacklightColorTransitionCount;
+  prv_from_phone("lightColorTransition", &bad_transition, 1);
+  pbl_test_assert_eq(backlight_get_color_transition(), BacklightColorTransition_Instant);
+  pbl_test_assert_eq(prv_read_u8("lightColorTransition"), BacklightColorTransition_Instant);
+}
+
 PBL_TEST(shell_prefs, backlight_dynamic_mode) {
   backlight_set_dynamic_mode(BacklightDynamicMode_Off);
   pbl_test_assert(!backlight_is_dynamic_intensity_enabled());
