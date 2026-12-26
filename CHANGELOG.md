@@ -89,6 +89,8 @@ section was checked on a watch.
 
 ### Fixed
 
+- Health minute history, as apps read it, no longer returns minutes past the
+  requested end when the first records are missing.
 - Automatic blood oxygen measurements: a flat wrist resting on a desk is no
   longer skipped when the latest heart rate reading says the watch is on the
   wrist. Not tried on a watch.

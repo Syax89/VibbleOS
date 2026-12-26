@@ -1132,6 +1132,28 @@ PBL_TEST(health, get_minute_history) {
   pbl_test_assert_eq(0, written);
 }
 
+PBL_TEST(health, get_minute_history_leading_gap_stays_in_window) {
+  const time_t window_start = (pbl_realtime() / 60 * 60) - 10 * 60;
+  s_sys_activity_get_minute_history_values = (sys_activity_get_minute_history_values){
+    .out[0] = {
+      .num_records = 5,
+      .result = true,
+      // The first record available is three minutes into the five minute window
+      .utc_start = window_start + 3 * PBL_SEC_PER_MIN,
+    },
+  };
+
+  HealthMinuteData data[5] = {};
+  time_t time_start = window_start;
+  time_t time_end = window_start + 5 * PBL_SEC_PER_MIN;
+  const uint32_t written =
+      health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
+
+  pbl_test_assert_eq(2, written);
+  pbl_test_assert_eq(window_start + 3 * PBL_SEC_PER_MIN, time_start);
+  pbl_test_assert_eq(window_start + 5 * PBL_SEC_PER_MIN, time_end);
+}
+
 PBL_TEST(health, get_minute_history_respects_time_end) {
   s_sys_activity_get_minute_history_values.stage = 0;
   s_sys_activity_get_minute_history_values.out[0].asserts = false;

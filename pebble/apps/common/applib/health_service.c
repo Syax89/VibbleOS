@@ -1395,6 +1395,13 @@ uint32_t health_service_get_minute_history(HealthMinuteData *minute_data, uint32
   }
 
   if (time_end) {
+    // A gap before the first record moves the start forward: don't report records past the end
+    const uint64_t left =
+        (*time_end > *time_start) ? (uint64_t)*time_end - (uint64_t)*time_start : 0U;
+    const uint64_t minutes = left / PBL_SEC_PER_MIN + ((left % PBL_SEC_PER_MIN) != 0U);
+    if (minutes < num_records) {
+      num_records = (uint32_t)minutes;
+    }
     *time_end = *time_start + PBL_SEC_PER_MIN * num_records;
   }
   return num_records;
