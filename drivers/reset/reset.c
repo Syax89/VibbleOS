@@ -17,11 +17,11 @@ static int prv_call(const struct pbl_reset *rst, bool deassert) {
     return 0;
   }
 
-  PBL_ASSERTN(pbl_device_is_ready(&rst->ctrl->dev));
-
   if (rst->id >= rst->ctrl->num_resets) {
     return -EINVAL;
   }
+
+  PBL_ASSERTN(pbl_device_is_ready(&rst->ctrl->dev));
 
   ops = rst->ctrl->ops;
   pbl_irq_lock();
@@ -48,12 +48,26 @@ int pbl_reset_deassert(const struct pbl_reset *rst) {
 }
 
 int pbl_reset_reset(const struct pbl_reset *rst) {
+  const struct pbl_reset_controller_ops *ops;
   int ret;
 
-  ret = pbl_reset_assert(rst);
-  if (ret != 0) {
-    return ret;
+  if (!pbl_reset_is_connected(rst)) {
+    return 0;
   }
 
-  return pbl_reset_deassert(rst);
+  if (rst->id >= rst->ctrl->num_resets) {
+    return -EINVAL;
+  }
+
+  PBL_ASSERTN(pbl_device_is_ready(&rst->ctrl->dev));
+
+  ops = rst->ctrl->ops;
+  pbl_irq_lock();
+  ret = ops->assert(rst->ctrl, rst->id);
+  if (ret == 0) {
+    ret = ops->deassert(rst->ctrl, rst->id);
+  }
+  pbl_irq_unlock();
+
+  return ret;
 }
