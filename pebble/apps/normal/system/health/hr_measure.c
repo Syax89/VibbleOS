@@ -75,7 +75,7 @@ typedef struct HrMeasureState {
   bool measuring;
   bool stopping;
   CaptionedNotice *uncertain_notice;
-  uint8_t uncertain_shown_percent;
+  uint32_t measure_started_ms;
   const char *measuring_title;
   const char *measuring_hint;
   const char *measuring_cancel;
@@ -167,29 +167,10 @@ static void prv_uncertain_unload(void *context) {
   }
 }
 
-static void prv_update_uncertain_notice(CaptionedNotice *notice, uint8_t percent) {
-  if (notice->percent == percent) {
-    return;
-  }
-  char body[8];
-  snprintf(body, sizeof(body), "%u%%", (unsigned)percent);
-  dialog_set_text(expandable_dialog_get_dialog(&notice->dialog), body);
-  notice->percent = percent;
-  s_state.uncertain_shown_percent = percent;
-}
-
-//! Show (or update) the warning for an accepted SpO2 reading below the good-confidence threshold.
-//! It floats over the measuring window and does not stop the measurement; if the wearer closes
-//! it, the same reading is not shown again until the measurement ends.
-static void prv_show_uncertain(uint8_t percent, bool final) {
+//! Show the warning for an accepted oxygen reading below the good-confidence threshold, at the
+//! end of the measurement only. It replaces the reading-complete notice and names the value.
+static void prv_show_uncertain(uint8_t percent) {
   if (percent == 0) {
-    return;
-  }
-  if (s_state.uncertain_notice) {
-    prv_update_uncertain_notice(s_state.uncertain_notice, percent);
-    return;
-  }
-  if (!final && (s_state.uncertain_shown_percent == percent)) {
     return;
   }
 
@@ -200,7 +181,6 @@ static void prv_show_uncertain(uint8_t percent, bool final) {
   memset(notice, 0, sizeof(*notice));
   notice->percent = percent;
   s_state.uncertain_notice = notice;
-  s_state.uncertain_shown_percent = percent;
 
   ExpandableDialog *dialog = &notice->dialog;
   expandable_dialog_init(dialog, WINDOW_NAME("HR Measurement"));
@@ -312,9 +292,6 @@ static void prv_fail(void) {
 //! Close with the oxygen reading taken, or say that none came
 static void prv_finish_spo2(uint8_t percent, uint8_t confidence) {
   const bool uncertain = hr_measure_spo2_reading_is_uncertain(percent, confidence);
-  if (!uncertain) {
-    prv_dismiss_uncertain_notice();
-  }
   prv_close();
   if (percent == 0) {
     prv_fail();
@@ -322,7 +299,7 @@ static void prv_finish_spo2(uint8_t percent, uint8_t confidence) {
   }
   prv_notify(false);
   if (uncertain) {
-    prv_show_uncertain(percent, true);
+    prv_show_uncertain(percent);
     return;
   }
   char body[8];
@@ -348,9 +325,6 @@ static void prv_anim_tick(void *context) {
     uint8_t percent = 0;
     uint8_t confidence = 0;
     const bool running = activity_spo2_measure_poll(&percent, &confidence);
-    if (hr_measure_spo2_reading_is_uncertain(percent, confidence)) {
-      prv_show_uncertain(percent, false);
-    }
     if (!running) {
       prv_finish_spo2(percent, confidence);
       return;
@@ -443,12 +417,17 @@ static void prv_draw_measuring(Layer *layer, GContext *ctx) {
   int16_t title_y = 78;
   int16_t hint_y = 112;
   if (s_state.spo2) {
-    // Icon, title and hint sit as one block in the middle of that room
+    // The filling bar sits just above the cancel line; the block fits in the room above it
+    const int16_t bar_h = 6;
+    const int16_t bar_w = PBL_MIN(content.size.w - 24, 140);
+    const GRect bar_rect =
+        GRect(content.origin.x + ((content.size.w - bar_w) / 2),
+              bottom_rect.origin.y - bar_h - 8, bar_w, bar_h);
     const GSize hint_size = app_graphics_text_layout_get_content_size(
         s_state.measuring_hint, hint_font, GRect(0, 0, content.size.w - 16, 64),
         GTextOverflowModeWordWrap, GTextAlignmentCenter);
     int16_t hint_gap = 6;
-    int16_t top = (bottom_rect.origin.y - content.origin.y -
+    int16_t top = (bar_rect.origin.y - 6 - content.origin.y -
                    (SPO2_ICON_SIZE + 2 + title_h + hint_gap + hint_size.h)) /
                   2;
     if (top < 2) {
@@ -458,6 +437,20 @@ static void prv_draw_measuring(Layer *layer, GContext *ctx) {
     }
     title_y = top + SPO2_ICON_SIZE + 2;
     hint_y = title_y + title_h + hint_gap;
+
+    const int16_t progress =
+        hr_measure_spo2_progress_permille(pbl_uptime_ms() - s_state.measure_started_ms);
+    graphics_context_set_stroke_color(ctx, fg);
+    graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_rect(ctx, &bar_rect);
+    const int16_t fill_max = bar_rect.size.w - 4;
+    const int16_t fill_w = (int16_t)(((int32_t)fill_max * progress) / 1000);
+    if (fill_w > 0) {
+      graphics_context_set_fill_color(ctx, fg);
+      const GRect fill = GRect(bar_rect.origin.x + 2, bar_rect.origin.y + 2, fill_w,
+                               bar_rect.size.h - 4);
+      graphics_fill_rect(ctx, &fill);
+    }
 
     const GColor bg = system_theme_get_bg_color();
     // The ring breathes while the reading is taken
@@ -585,7 +578,6 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   s_state.spo2 = spo2;
   s_state.callback = callback;
   s_state.callback_context = context;
-  s_state.uncertain_shown_percent = 0;
 
   const bool enabled =
       spo2 ? activity_prefs_spo2_is_enabled() : activity_prefs_heart_rate_is_enabled();
@@ -613,6 +605,7 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   s_state.measuring = true;
   s_state.stopping = false;
   s_state.heart_frame = 0;
+  s_state.measure_started_ms = pbl_uptime_ms();
   prv_show_measuring_window();
   s_state.timeout_timer = app_timer_register(spo2 ? SPO2_MEASURE_TIMEOUT_MS : HR_MEASURE_TIMEOUT_MS,
                                              prv_timeout, nullptr);
