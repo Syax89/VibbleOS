@@ -222,8 +222,8 @@ away from a passing glance, not from someone who wants to read them.
   *Notification Light*. With *Call Backlight* off a call does not light the
   screen; vibration, Quiet Time and the other call behaviour do not change.
 - Default: *On*, because calls already light the screen today. If you had turned
-  *Notification Light* off, calls now stay lit until you turn *Call Backlight*
-  off too. With no vibration selected, a call lights the screen once.
+  *Notification Light* off, calls light the screen again until you turn *Call
+  Backlight* off too. With no vibration selected, a call lights the screen once.
 - Limit: the phone app does not know this setting yet; there is no row for it
   there, and a saved phone setting applies only to notifications. Set it on the
   watch.

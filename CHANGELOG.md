@@ -97,8 +97,10 @@ watch.
   low battery pop-ups follow the theme too (PebbleOS #3513).
 - Calls can light the screen separately from notifications: *Settings >
   Notifications > Call Backlight* (*Luce chiamate*), right below *Notification
-  Light*. It is On by default because calls already light the screen; the phone
-  app does not have this control yet (PebbleOS #3511).
+  Light*. It is On by default because calls already light the screen. If you had
+  turned *Notification Light* off, calls light the screen again: turn *Call
+  Backlight* off too. The phone app does not have this control yet (PebbleOS
+  #3511).
 - Backlight colour on the watch: *Settings > Display > Backlight Color*
   (*Colore luce*) offers 12 colours, *Change at Night* (*Cambia di notte*) with
   a night colour and night hours, on watches with a colour backlight such as
