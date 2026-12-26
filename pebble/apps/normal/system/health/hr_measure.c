@@ -41,6 +41,8 @@
 #include <resource/resource_ids.auto.h>
 
 #define ANIM_TICK_FALLBACK_MS 100
+//! Advance two heart frames per tick: half the full-window redraws for the same beat length
+#define HR_HEART_FRAME_STRIDE 2U
 //! Half a breath of the oxygen icon, in ticks of ANIM_TICK_FALLBACK_MS
 #define SPO2_BREATH_TICKS 6
 //! The oxygen octagon (see spo2_icon.h): its side, and where it starts below the draw offset
@@ -359,13 +361,15 @@ static void prv_anim_tick(void *context) {
       layer_mark_dirty(&s_state.layer);
     }
   }
+  uint32_t stride = 1U;
   if (s_state.heart_frames > 0) {
-    s_state.heart_frame = (s_state.heart_frame + 1U) % s_state.heart_frames;
+    stride = PBL_MIN(HR_HEART_FRAME_STRIDE, s_state.heart_frames);
+    s_state.heart_frame = (s_state.heart_frame + stride) % s_state.heart_frames;
     layer_mark_dirty(&s_state.layer);
   }
-  const uint32_t interval =
+  const uint32_t base_interval =
       s_state.heart_interval_ms ? s_state.heart_interval_ms : ANIM_TICK_FALLBACK_MS;
-  s_state.anim_timer = app_timer_register(interval, prv_anim_tick, nullptr);
+  s_state.anim_timer = app_timer_register(base_interval * stride, prv_anim_tick, nullptr);
 }
 
 static void prv_timeout(void *context) {

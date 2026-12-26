@@ -42,6 +42,8 @@ typedef struct HealthHrSummaryCardData {
 } HealthHrSummaryCardData;
 
 #define PULSING_HEART_TIMEOUT (30 * PBL_MSEC_PER_SEC)
+//! Advance two source frames per tick: half the redraws for the same pulse length
+#define PULSING_HEART_FRAME_STRIDE 2U
 
 #define PROGRESS_BACKGROUND_COLOR (PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack))
 #define PROGRESS_OUTLINE_COLOR    (PBL_IF_COLOR_ELSE(GColorClear, GColorBlack))
@@ -85,14 +87,16 @@ static void prv_pulsing_heart_timer_cb(void *context) {
   if ((duration == 0) || (num_frames == 0)) {
     return;
   }
-  const uint32_t timer_duration = duration / num_frames;
+  const uint32_t stride = PBL_MIN(PULSING_HEART_FRAME_STRIDE, num_frames);
+  const uint32_t timer_duration = (duration / num_frames) * stride;
   const uint32_t max_heart_beats = PULSING_HEART_TIMEOUT / duration;
 
-  data->pulsing_heart_frame_index++;
-
-  if (data->pulsing_heart_frame_index >= num_frames) {
-    data->pulsing_heart_frame_index = 0;
+  const uint32_t next_frame = data->pulsing_heart_frame_index + stride;
+  if (next_frame >= num_frames) {
+    data->pulsing_heart_frame_index = next_frame - num_frames;
     data->num_heart_beats++;
+  } else {
+    data->pulsing_heart_frame_index = next_frame;
   }
 
   if (data->num_heart_beats < max_heart_beats) {
