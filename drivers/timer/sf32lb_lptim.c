@@ -101,7 +101,6 @@ static int prv_start(const struct pbl_timer_sf32lb_lptim *lptim) {
   state->lptim = lptim;
   state->nb.clk = lptim->clk;
   state->nb.fn = prv_rate_changed;
-  pbl_clk_notifier_register(&state->nb);
 
   // Free running over the whole counter, on clk_rtc.
   prv_putreg(lptim, SF32LB52_LPTIM_CR_OFFSET, 0U);
@@ -119,6 +118,7 @@ static int prv_start(const struct pbl_timer_sf32lb_lptim *lptim) {
   prv_putreg(lptim, SF32LB52_LPTIM_CR_OFFSET, LPTIM_CR_ENABLE | LPTIM_CR_CNTSTRT);
   pbl_irq_enable(lptim->irq);
   state->started = true;
+  pbl_clk_notifier_register(&state->nb);
 
   return 0;
 }
