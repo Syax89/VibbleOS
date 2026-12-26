@@ -290,7 +290,8 @@ static void prv_group_window_draw_row(GContext *ctx, const Layer *cell_layer, Me
     message = attribute_get_string(&notification->attr_list, AttributeIdSubtitle, "");
   }
   if (PBL_IS_EMPTY_STRING(message)) {
-    message = attribute_get_string(&notification->attr_list, AttributeIdTitle, "[Empty]");
+    message = attribute_get_string(&notification->attr_list, AttributeIdTitle,
+                                   (char *)pbl_i18n_get("[No text]", group_window));
   }
 
   clock_get_since_time(group_window->time_buffer, sizeof(group_window->time_buffer),
@@ -346,6 +347,7 @@ static void prv_group_window_unload(Window *window) {
   NotificationGroupWindow *group_window = window_get_user_data(window);
   menu_layer_deinit(&group_window->menu_layer);
   text_layer_deinit(&group_window->sender_layer);
+  pbl_i18n_free_all(group_window);
   group_window->notifications_data->group_window = nullptr;
   app_free(group_window->notification_ids);
   app_free(group_window->sender);
@@ -756,14 +758,14 @@ static void prv_draw_row_callback(GContext *ctx, const Layer *cell_layer, MenuIn
   if (first_row) {
     // Draw "Clear all" box and exit
 #if PBL_ROUND
-    draw_cell(ctx, cell_layer, pbl_i18n_get("Clear All", data), nullptr, nullptr);
+    draw_cell(ctx, cell_layer, pbl_i18n_get("Clear history", data), nullptr, nullptr);
 #else
     const GFont font = system_theme_get_font(TextStyleFont_MenuCellTitle);
     GRect box = cell_layer->bounds;
     box.origin.y +=
         (box.size.h - fonts_get_font_height(font)) / 2 - fonts_get_font_cap_offset(font);
 
-    graphics_draw_text(ctx, pbl_i18n_get("Clear All", data), font, box,
+    graphics_draw_text(ctx, pbl_i18n_get("Clear history", data), font, box,
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, nullptr);
 #endif
     return;
@@ -801,7 +803,7 @@ static void prv_draw_row_callback(GContext *ctx, const Layer *cell_layer, MenuIn
     // we got neither, use the body
     if (PBL_IS_EMPTY_STRING(body)) {
       // we're screwed... empty message
-      title = "[Empty]";
+      title = pbl_i18n_get("[No text]", data);
     } else {
       // try to show as much content as possible in title + subtitle
       title = body;
@@ -1156,7 +1158,7 @@ const PebbleProcessMd *notifications_clear_history_app_get_info(void) {
           .uuid = NOTIFICATIONS_CLEAR_HISTORY_UUID,
           .visibility = ProcessVisibilityQuickLaunch,
         },
-    .name = pbl_i18n_noop("Clear Notification History"),
+    .name = pbl_i18n_noop("Clear history"),
   };
   return (const PebbleProcessMd *)&s_app_md;
 }

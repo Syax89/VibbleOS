@@ -238,7 +238,7 @@ static TimelineItem s_message_parsed_item = {
          .num_attributes = 2,
          .attributes = (Attribute[2]){
            {.id = AttributeIdAncsAction, .uint8 = PBL_BT_ANCS_ACTION_NEGATIVE},
-           {.id = AttributeIdTitle, .cstring = "Dismiss"}
+           {.id = AttributeIdTitle, .cstring = "Dismiss on phone"}
          }
        }}
     }
@@ -532,7 +532,7 @@ static TimelineItem s_app_name_title_parsed_item = {
          .num_attributes = 2,
          .attributes = (Attribute[2]){
            {.id = AttributeIdAncsAction, .uint8 = PBL_BT_ANCS_ACTION_NEGATIVE},
-           {.id = AttributeIdTitle, .cstring = "Dismiss"}
+           {.id = AttributeIdTitle, .cstring = "Dismiss on phone"}
          }
        }}
     }
@@ -600,7 +600,7 @@ static TimelineItem s_unknown_app_parsed_item = {
          .num_attributes = 2,
          .attributes = (Attribute[2]){
            {.id = AttributeIdAncsAction, .uint8 = PBL_BT_ANCS_ACTION_NEGATIVE},
-           {.id = AttributeIdTitle, .cstring = "Dismiss"}
+           {.id = AttributeIdTitle, .cstring = "Dismiss on phone"}
          }
        }}
     }
@@ -658,7 +658,7 @@ static TimelineItem s_unknown_app_unique_title_parsed_item = {
          .num_attributes = 2,
          .attributes = (Attribute[2]){
            {.id = AttributeIdAncsAction, .uint8 = PBL_BT_ANCS_ACTION_NEGATIVE},
-           {.id = AttributeIdTitle, .cstring = "Dismiss"}
+           {.id = AttributeIdTitle, .cstring = "Dismiss on phone"}
          }
        }}
     }
@@ -713,7 +713,7 @@ static TimelineItem s_mms_no_caption_parsed_item = {
          .num_attributes = 2,
          .attributes = (Attribute[2]){
            {.id = AttributeIdAncsAction, .uint8 = PBL_BT_ANCS_ACTION_NEGATIVE},
-           {.id = AttributeIdTitle, .cstring = "Dismiss"}
+           {.id = AttributeIdTitle, .cstring = "Dismiss on phone"}
          }
        }}
     }
@@ -772,7 +772,7 @@ static TimelineItem s_mms_with_caption_parsed_item = {
          .num_attributes = 2,
          .attributes = (Attribute[2]){
            {.id = AttributeIdAncsAction, .uint8 = PBL_BT_ANCS_ACTION_NEGATIVE},
-           {.id = AttributeIdTitle, .cstring = "Dismiss"}
+           {.id = AttributeIdTitle, .cstring = "Dismiss on phone"}
          }
        }}
     }

@@ -1290,7 +1290,7 @@ static ActionMenuLevel *prv_create_action_menu_for_item(TimelineItem *item,
   }
 
   if (has_dismiss_all_action) {
-    action_menu_level_add_action(root_level, pbl_i18n_get("Dismiss All", root_level),
+    action_menu_level_add_action(root_level, pbl_i18n_get("Dismiss all", root_level),
                                  prv_dismiss_all_action_cb, window_data);
   }
   if (has_quiet_time_action) {

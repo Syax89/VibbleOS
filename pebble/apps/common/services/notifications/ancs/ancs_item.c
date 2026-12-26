@@ -151,11 +151,11 @@ static uint8_t *prv_fill_native_ancs_action(uint8_t **buffer, TimelineItemAction
   uint8_t *rv = prv_add_pstring_to_attribute(*buffer, title, ANCS_ACTION_MAX_LENGTH,
                                              &action->attr_list.attributes[1], AttributeIdTitle);
 
-  // We want to rename the "Clear" action to "Dismiss"
+  // The phone's "Clear" removes the notification on the phone, so say where it acts
   if (strcmp(action->attr_list.attributes[1].cstring, "Clear") == 0) {
     // We leak this i18n'd string because not leaking it is really hard.
     // We make sure we only ever allocate it once though, so it's not the end of the world.
-    action->attr_list.attributes[1].cstring = (char *)pbl_i18n_get("Dismiss", __FILE__);
+    action->attr_list.attributes[1].cstring = (char *)pbl_i18n_get("Dismiss on phone", __FILE__);
   }
 
   // We want to rename the "Dial" action to "Call Back"

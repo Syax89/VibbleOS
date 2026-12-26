@@ -430,10 +430,10 @@ msgid "Dismiss All"
 msgstr "Chiudi tutto"
 
 msgid "End Quiet Time"
-msgstr "Fine silenzioso"
+msgstr "Fine Non disturbare"
 
 msgid "Start Quiet Time"
-msgstr "Avvia silenzioso"
+msgstr "Avvia Non disturbare"
 
 msgid "Call Accepted"
 msgstr "Accettata"
@@ -622,7 +622,7 @@ msgid "I didn't nap!?"
 msgstr "Non ho dormito!?"
 
 msgid "Dismiss"
-msgstr "Ignora"
+msgstr "Chiudi"
 
 msgid "Open Pin"
 msgstr "Apri pin"
@@ -1721,7 +1721,7 @@ msgid "Done"
 msgstr "Fatto"
 
 msgid "Clear history?"
-msgstr "Cancellare cronologia?"
+msgstr "Svuotare la cronologia?"
 
 #, c-format
 msgid "%s (%u)"
@@ -3798,3 +3798,16 @@ msgstr "Gli allenamenti richiedono Monitoraggio salute. Attivalo in Impostazioni
 
 msgid "This needs Health tracking. Turn it on in Settings > Health."
 msgstr "Serve Monitoraggio salute: attivalo in Impostazioni > Salute."
+
+msgid "Dismiss on phone"
+msgstr "Togli dal telefono"
+
+msgid "Dismiss all"
+msgstr "Togli tutte"
+
+msgid "Clear history"
+msgstr "Svuota cronologia"
+
+msgid "[No text]"
+msgstr "[Senza testo]"
+
