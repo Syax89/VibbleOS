@@ -451,6 +451,7 @@ static int prv_init(const struct pbl_charger *charger) {
   ret = pbl_intc_enable(&chg->irq);
   if (ret != 0) {
     PBL_LOG_ERR("Could not enable the interrupt (%d)", ret);
+    (void)pbl_intc_free(&chg->irq);
     return ret;
   }
 
@@ -604,6 +605,12 @@ static int prv_get_measurements(const struct pbl_charger *charger,
   }
 
   raw = prv_adc_raw(msb, lsb, NPM1300_ADCGP0RESULTLSBS_NTC_MASK);
+
+  // The conversion requires 0 < raw < 1024: raw == 0 divides by zero, raw >= 1024
+  // gives a non-positive argument to logf().
+  if (raw == 0U || raw >= 1024U) {
+    return -ERANGE;
+  }
 
   // Ref: PS v1.2 Section 7.1.4: Battery temperature (Kelvin)
   float log_result = logf((1024.f / (float)raw) - 1.0f);

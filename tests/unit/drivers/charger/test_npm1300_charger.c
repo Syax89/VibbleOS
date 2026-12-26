@@ -65,6 +65,11 @@ int pbl_intc_enable(const struct pbl_irq_spec *spec) {
   return 0;
 }
 
+int pbl_intc_free(const struct pbl_irq_spec *spec) {
+  (void)spec;
+  return 0;
+}
+
 bool pbl_sys_work_call_from_isr(pbl_work_call_fn_t fn, void *data) {
   (void)fn;
   (void)data;
