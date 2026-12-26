@@ -95,6 +95,10 @@ watch.
 - In dark mode, dialogs, progress windows, notification dismissal and their
   transitions are black instead of gray; vector icons and the charging and first
   low battery pop-ups follow the theme too (PebbleOS #3513).
+- Calls can light the screen separately from notifications: *Settings >
+  Notifications > Call Backlight* (*Luce chiamate*), right below *Notification
+  Light*. It is On by default because calls already light the screen; the phone
+  app does not have this control yet (PebbleOS #3511).
 - With an app that reads motion quickly, a short delay no longer restarts the
   motion sensor stream (112 restarts in one night on one watch). The fix itself
   was not tried on a watch.

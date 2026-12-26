@@ -33,6 +33,7 @@ says how to use it.
 | [Missing emoji](guide.md#missing-emoji): 42 emoji no longer show as boxes | Message text | On | Tests | Rendering not checked on a screen |
 | [No lone timestamp](guide.md#no-lone-timestamp-on-round-cards) on a last page | Round watches only, not Time 2 | On | Tests | Not checked on round hardware |
 | [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator, watch (Time 2) | In 1.0.0 the wrist movement that lights the screen can also close it (changed on `main`, not released or tried on a wrist); walking or gestures may too |
+| [Call light separate](guide.md#call-light-separate) (1.0.1): calls can light the screen even with notification light off (upstream PR 3511) | *Settings > Notifications > Call Backlight* | On, as calls already light the screen | Upstream tests; not tried on a Time 2 | Phone app has no control for it yet |
 
 ### Calls
 
@@ -178,6 +179,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Health detail without data | VibbleOS | VibbleOS |
 | Dark theme legibility | VibbleOS | VibbleOS |
 | Dark dialogs and windows | upstream PR 3513 | Joseph Mearman |
+| Call light separate | upstream PR 3511 | Vladislav Lapin |
 | Texts no longer cut off | VibbleOS | VibbleOS |
 | Swipe right in Weather | VibbleOS | VibbleOS |
 | Workout screens | VibbleOS | VibbleOS |

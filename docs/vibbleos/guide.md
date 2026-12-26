@@ -212,6 +212,25 @@ away from a passing glance, not from someone who wants to read them.
   for navigation.
 - Open points: the menu row does not say that a lit screen stays on.
 
+
+## Call light separate
+
+- Where: *Settings > Notifications > Call Backlight* (*Luce chiamate*), right
+  below *Notification Light* (*Luce notifica*). Tap it or press Center to switch
+  between *On* and *Off*.
+- What it does: only incoming calls use this choice; notifications still follow
+  *Notification Light*. With *Call Backlight* off a call does not light the
+  screen; vibration, Quiet Time and the other call behaviour do not change.
+- Default: *On*, because calls already light the screen today. If you had turned
+  *Notification Light* off, calls now stay lit until you turn *Call Backlight*
+  off too. With no vibration selected, a call lights the screen once.
+- Limit: the phone app does not know this setting yet; there is no row for it
+  there, and a saved phone setting applies only to notifications. Set it on the
+  watch.
+- Open points: read from the upstream change and its tests; not tried in the
+  emulator or on a Time 2. No power use while idle; a call that now lights the
+  screen costs one screen-on like any other.
+
 ## Call Audio
 
 - Where: on touch watches, during a call, only when the phone app reports audio

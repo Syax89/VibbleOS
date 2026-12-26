@@ -3495,6 +3495,10 @@ msgid "Notification Light"
 msgstr "Luce notifica"
 
 #. VibbleOS
+msgid "Call Backlight"
+msgstr "Luce chiamate"
+
+#. VibbleOS
 msgid "Light While Silent"
 msgstr "Luce in silenzio"
 

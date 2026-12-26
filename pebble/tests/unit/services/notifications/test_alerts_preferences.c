@@ -257,3 +257,39 @@ PBL_TEST(alerts_preferences, dnd_auto_dismiss_keeps_explicit_off) {
   bool stored = true;
   pbl_test_assert(!prv_dnd_auto_dismiss_stored(&stored));
 }
+
+PBL_TEST(alerts_preferences, call_backlight_defaults_on) {
+  alerts_preferences_init();
+  pbl_test_assert(alerts_preferences_get_call_backlight());
+}
+
+PBL_TEST(alerts_preferences, call_backlight_upgrade_from_notifications_off) {
+  alerts_preferences_set_notification_backlight(false);
+  alerts_preferences_init();
+  pbl_test_assert(!alerts_preferences_get_notification_backlight());
+  pbl_test_assert(alerts_preferences_get_call_backlight());
+
+  alerts_preferences_set_call_backlight(false);
+  alerts_preferences_set_notification_backlight(true);
+  alerts_preferences_init();
+  pbl_test_assert(!alerts_preferences_get_call_backlight());
+  pbl_test_assert(alerts_preferences_get_notification_backlight());
+}
+
+PBL_TEST(alerts_preferences, call_backlight_sync) {
+  uint8_t key[] = "callBacklight";
+  PebbleBlobDBEvent event = {
+    .type = BlobDBEventTypeInsert,
+    .key = key,
+    .key_len = sizeof(key) - 1,
+  };
+  alerts_preferences_init();
+  const uint8_t disabled = 0;
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, (const char *)key, event.key_len, &disabled,
+          sizeof(disabled));
+  alerts_preferences_handle_blob_db_event(&event);
+  pbl_test_assert(!alerts_preferences_get_call_backlight());
+  pbl_test_assert_str_eq(s_published_key, "callBacklight");
+  alerts_preferences_init();
+  pbl_test_assert(!alerts_preferences_get_call_backlight());
+}
