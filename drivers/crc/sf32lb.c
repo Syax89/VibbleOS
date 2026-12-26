@@ -84,17 +84,17 @@ static size_t prv_compute(const struct pbl_crc_sf32lb *unit, enum algo algo, uin
   const size_t total = len & ~(size_t)3;
   size_t done = 0;
 
+  // The gate is shared and counted: it stays open across the bursts of a call
+  if (total == 0U || pbl_clk_enable(&unit->clk) != 0) {
+    return 0;
+  }
+
   while (done < total) {
     const size_t burst = (total - done < BURST_LEN) ? (total - done) : BURST_LEN;
     uint32_t next = *value;
 
     pbl_irq_lock();
-    if (pbl_clk_enable(&unit->clk) != 0) {
-      pbl_irq_unlock();
-      break;
-    }
     const int ret = prv_burst(unit, algo, *value, &bytes[done], burst, &next);
-    pbl_clk_disable(&unit->clk);
     pbl_irq_unlock();
     if (ret != 0) {
       break;
@@ -102,6 +102,8 @@ static size_t prv_compute(const struct pbl_crc_sf32lb *unit, enum algo algo, uin
     *value = next;
     done += burst;
   }
+
+  pbl_clk_disable(&unit->clk);
 
   return done;
 }
