@@ -117,6 +117,17 @@ static struct {
   bool is_wear;
   bool spo2_assumed_wear;
   bool wear_before_spo2;
+  /* What the SpO2 session in progress has produced, logged when it stops. */
+  struct {
+    uint32_t frames;
+    uint16_t results;
+    uint16_t invalid;
+    uint16_t zero;
+    uint8_t percent;
+    uint8_t confidence;
+    uint8_t best_confidence;
+    uint8_t valid_level;
+  } spo2_log;
 } s_ppg = {
   .lock = PBL_MUTEX_INITIALIZER,
   /* Unknown until the first wear verdict, which can take minutes while moving. */
@@ -184,6 +195,14 @@ void hrm_ppg_report_spo2(uint8_t percent, uint8_t confidence, uint8_t valid_leve
 
   PBL_LOG_DBG("SpO2 %" PRIu8 " (confidence %" PRIu8 ", valid %" PRIu8 ", invalid %u, wear %u)",
               percent, confidence, valid_level, invalid, s_ppg.is_wear);
+
+  s_ppg.spo2_log.results++;
+  s_ppg.spo2_log.invalid += invalid ? 1U : 0U;
+  s_ppg.spo2_log.zero += (percent == 0U) ? 1U : 0U;
+  s_ppg.spo2_log.percent = percent;
+  s_ppg.spo2_log.confidence = confidence;
+  s_ppg.spo2_log.best_confidence = PBL_MAX(s_ppg.spo2_log.best_confidence, confidence);
+  s_ppg.spo2_log.valid_level = valid_level;
 
   hrm_manager_new_data_cb(&data);
 }
@@ -283,6 +302,7 @@ static void prv_handle_frame(const struct hrm_ppg_ring_frame *ring_frame) {
   }
 
   prv_frame_accel(&s_ppg.frame);
+  s_ppg.spo2_log.frames++;
   HRM_PPG_BACKEND.process(&s_ppg.frame);
 }
 
@@ -589,6 +609,8 @@ static int prv_start_locked(HRMFeature features, bool low_latency) {
   prv_map_roles();
 
   session->features = features;
+  memset(&s_ppg.spo2_log, 0, sizeof(s_ppg.spo2_log));
+  memset(&s_ppg.frame, 0, sizeof(s_ppg.frame));
 #ifdef CONFIG_HRM_HRV
   session->sample_rate_hz = (features & HRMFeature_HRV) ? HRV_RATE_HZ : HR_RATE_HZ;
 #else
@@ -675,6 +697,28 @@ int hrm_ppg_start(HRMFeature features, bool low_latency) {
   return ret;
 }
 
+/* The one trace a release build keeps of why an SpO2 session gave no reading. */
+static void prv_log_spo2_session(void) {
+  const struct hrm_ppg_session *session = &s_ppg.session;
+
+  if ((session->features & HRMFeature_SpO2) == 0U) {
+    return;
+  }
+
+  PBL_LOG_INFO("SpO2 session: %" PRIu32 " frames, %u results, %u invalid, %u zero",
+               s_ppg.spo2_log.frames, s_ppg.spo2_log.results, s_ppg.spo2_log.invalid,
+               s_ppg.spo2_log.zero);
+  PBL_LOG_INFO("SpO2 last: %u, confidence %u (best %u), valid level %u", s_ppg.spo2_log.percent,
+               s_ppg.spo2_log.confidence, s_ppg.spo2_log.best_confidence,
+               s_ppg.spo2_log.valid_level);
+
+  for (uint8_t i = 0U; i < session->num_channels; i++) {
+    PBL_LOG_INFO("SpO2 light %u: signal %" PRId32 ", led %" PRIu32 " uA, gain %" PRIu32 " ohm",
+                 (unsigned)session->channels[i].role, s_ppg.frame.value[i], s_ppg.frame.led_ua[i],
+                 s_ppg.frame.gain_ohm[i]);
+  }
+}
+
 void hrm_ppg_stop(void) {
   int ret;
 
@@ -699,6 +743,7 @@ void hrm_ppg_stop(void) {
   }
 
   HRM_PPG_BACKEND.stop();
+  prv_log_spo2_session();
 }
 
 bool hrm_ppg_is_running(void) {

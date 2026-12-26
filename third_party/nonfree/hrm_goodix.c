@@ -75,6 +75,7 @@ static struct {
   const struct hrm_ppg_session *session;
   bool hr;
   bool spo2;
+  bool spo2_error_logged;
   bool hrv;
   bool nadt;
   uint8_t decimation;
@@ -425,9 +426,16 @@ static void prv_process_spo2(const struct hrm_ppg_frame *frame) {
   prv_accel(frame, &raw.acc_x, &raw.acc_y, &raw.acc_z);
 
   ret = goodix_spo2_calc(&raw, &result);
-  if (((ret != GX_ALGO_SPO2_SUCCESS) && (ret != GX_ALGO_SPO2_FRAME_UNCOMPLETE) &&
-       (ret != GX_ALGO_SPO2_WIN_UNCOMPLETE)) ||
-      (result.final_calc_flg != 1)) {
+  if ((ret != GX_ALGO_SPO2_SUCCESS) && (ret != GX_ALGO_SPO2_FRAME_UNCOMPLETE) &&
+      (ret != GX_ALGO_SPO2_WIN_UNCOMPLETE)) {
+    if (!s_goodix.spo2_error_logged) {
+      s_goodix.spo2_error_logged = true;
+      PBL_LOG_WRN("SpO2 algorithm error %d", (int)ret);
+    }
+    return;
+  }
+
+  if (result.final_calc_flg != 1) {
     return;
   }
 
