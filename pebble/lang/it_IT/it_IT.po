@@ -3739,3 +3739,46 @@ msgstr "Posizione del sole"
 #. VibbleOS
 msgid "Sun: No Location"
 msgstr "Sole: senza dati"
+
+
+msgid "Oxygen"
+msgstr "Ossigeno"
+
+msgid "Oxygen checks"
+msgstr "Controlli ossigeno"
+
+msgid "10 min"
+msgstr "10 min"
+
+msgid "30 min"
+msgstr "30 min"
+
+msgid "Oxygen off"
+msgstr "Ossigeno spento"
+
+msgid "Oxygen · %s"
+msgstr "Ossigeno · %s"
+
+msgid "Oxygen · Yesterday %s"
+msgstr "Ossigeno · Ieri %s"
+
+msgid "Oxygen · Yesterday"
+msgstr "Ossigeno · Ieri"
+
+msgid "Oxygen · No data"
+msgstr "Ossigeno · Nessun dato"
+
+msgid "Oxygen · Off"
+msgstr "Ossigeno · Spento"
+
+msgid "Measure oxygen"
+msgstr "Misura ossigeno"
+
+msgid "Turn on oxygen"
+msgstr "Attiva ossigeno"
+
+msgid "Turn it on to measure."
+msgstr "Attivalo per misurare."
+
+msgid "Unplug the charger to measure your oxygen."
+msgstr "Stacca il caricatore per misurare l'ossigeno."

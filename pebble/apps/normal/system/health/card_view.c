@@ -110,21 +110,17 @@ static int prv_get_card_order(Card order[CardCount]) {
 #ifdef CONFIG_SERVICE_HRM
   const bool has_hrm = activity_is_hrm_present();
   const bool hr_enabled = has_hrm && activity_prefs_heart_rate_is_enabled();
-  const bool spo2_enabled = has_hrm && activity_prefs_spo2_is_enabled();
 
   if (hr_enabled) {
     order[count++] = Card_HrSummary;
-    if (spo2_enabled) {
-      order[count++] = Card_Spo2Summary;
-    }
+    order[count++] = Card_Spo2Summary;
     order[count++] = Card_SleepSummary;
   } else {
     order[count++] = Card_SleepSummary;
-    if (spo2_enabled) {
-      order[count++] = Card_Spo2Summary;
-    }
-    // With heart rate disabled its card comes last
+    // Oxygen stays listed while off, so it can be turned on from its card
     if (has_hrm) {
+      order[count++] = Card_Spo2Summary;
+      // With heart rate disabled its card comes last
       order[count++] = Card_HrSummary;
     }
   }

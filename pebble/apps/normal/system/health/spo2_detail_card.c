@@ -62,6 +62,7 @@ typedef struct HealthSpo2DetailCardData {
   const char *action_label;
   const char *action_ready_label;
   const char *action_cancelled_label;
+  const char *enable_label;
 } HealthSpo2DetailCardData;
 
 static GSize prv_measure_text(GContext *ctx, const char *text, GFont font, int16_t width,
@@ -208,10 +209,9 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
 
   switch (card_data->state) {
     case SpO2DetailState_Off: {
-      char text[160];
-      snprintf(text, sizeof(text), "%s\n%s\n%s", pbl_i18n_get("SpO2 off", card_data),
-               pbl_i18n_get("Settings > Health > SpO2", card_data),
-               pbl_i18n_get("SpO2 Monitoring / Interval", card_data));
+      char text[96];
+      snprintf(text, sizeof(text), "%s\n%s", pbl_i18n_get("Oxygen off", card_data),
+               pbl_i18n_get("Turn it on to measure.", card_data));
       prv_draw_centered_text(ctx, page, body_y, body_h, text, text_font, text_color, line_h);
       break;
     }
@@ -306,8 +306,8 @@ static void prv_load(HealthSpo2DetailCardData *card_data, const ActivitySpO2Hist
 
 static const char *prv_action_get_label(void *context) {
   HealthSpo2DetailCardData *card_data = context;
-  // With SpO2 off the page already says where to turn it on
-  return (card_data->state == SpO2DetailState_Off) ? nullptr : card_data->action_label;
+  // With oxygen off the same button turns it on, to measure right away
+  return (card_data->state == SpO2DetailState_Off) ? card_data->enable_label : card_data->action_label;
 }
 
 // The measurement screen calls this when it closes: show the reading that came in
@@ -328,6 +328,21 @@ static void prv_measure_notice_changed(void *context, bool cancelled_notice) {
 }
 
 static void prv_action_activate(void *context) {
+  HealthSpo2DetailCardData *card_data = context;
+  if (card_data->state == SpO2DetailState_Off) {
+#ifdef CONFIG_SERVICE_HRM
+    activity_prefs_set_spo2_enabled(true);
+#endif
+    card_data->enabled = true;
+    ActivitySpO2History *today = app_malloc_check(sizeof(*today));
+    health_data_spo2_get_today(today);
+    prv_load(card_data, today);
+    app_free(today);
+    if (card_data->detail_card) {
+      health_detail_card_mark_dirty(card_data->detail_card);
+    }
+    return;
+  }
   health_spo2_measure_start(prv_measure_notice_changed, context);
 }
 
@@ -335,9 +350,10 @@ Window *health_spo2_detail_card_create(HealthData *health_data, const ActivitySp
   HealthSpo2DetailCardData *card_data = app_zalloc_check(sizeof(HealthSpo2DetailCardData));
   card_data->health_data = health_data;
   card_data->enabled = activity_prefs_spo2_is_enabled();
-  card_data->action_ready_label = pbl_i18n_get(pbl_i18n_noop("Measure now"), card_data);
+  card_data->action_ready_label = pbl_i18n_get(pbl_i18n_noop("Measure oxygen"), card_data);
   card_data->action_cancelled_label =
       pbl_i18n_get(pbl_i18n_noop("Measurement cancelled"), card_data);
+  card_data->enable_label = pbl_i18n_get(pbl_i18n_noop("Turn on oxygen"), card_data);
   card_data->action_label = card_data->action_ready_label;
   prv_load(card_data, today);
 

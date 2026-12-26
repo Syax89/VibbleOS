@@ -298,7 +298,7 @@ static void prv_close(void) {
 
 static void prv_charger_notice(void) {
   prv_notice(pbl_i18n_noop("Charger connected"),
-             s_state.spo2 ? pbl_i18n_noop("Unplug the charger to measure your SpO2.")
+             s_state.spo2 ? pbl_i18n_noop("Unplug the charger to measure your oxygen.")
                           : pbl_i18n_noop("Unplug the charger to measure your heart rate."),
              RESOURCE_ID_GENERIC_WARNING_TINY, false);
 }
@@ -598,7 +598,7 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   }
   if (block == HrMeasureBlock_HrOff) {
     prv_notify(false);
-    prv_notice(spo2 ? pbl_i18n_noop("SpO2 off") : pbl_i18n_noop("HR Monitoring is off"),
+    prv_notice(spo2 ? pbl_i18n_noop("Oxygen off") : pbl_i18n_noop("HR Monitoring is off"),
                pbl_i18n_noop("To measure now, turn it on in Settings > Health."),
                spo2 ? RESOURCE_ID_GENERIC_WARNING_TINY : RESOURCE_ID_HEART_TINY, false);
     return;

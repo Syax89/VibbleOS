@@ -60,10 +60,10 @@ static const HRMonitoringInterval s_spo2_intervals[] = {
 };
 
 static const char *s_spo2_interval_labels[] = {
-  pbl_i18n_noop("10 Minutes"),
-  pbl_i18n_noop("30 Minutes"),
-  pbl_i18n_noop("1 Hour"),
-  pbl_i18n_noop("Disabled"),
+  pbl_i18n_noop("10 min"),
+  pbl_i18n_noop("30 min"),
+  pbl_i18n_noop("1 hour"),
+  pbl_i18n_noop("Never"),
 };
 
 static int prv_spo2_interval_to_index(HRMonitoringInterval interval) {
@@ -176,7 +176,7 @@ static void prv_spo2_interval_menu_push(SettingsHealthData *data) {
   const OptionMenuCallbacks callbacks = {
     .select = prv_spo2_interval_menu_select,
   };
-  const char *title = pbl_i18n_noop("SpO2 Monitoring");
+  const char *title = pbl_i18n_noop("Oxygen checks");
   settings_option_menu_push(title, OptionMenuContentType_SingleLine, index, &callbacks,
                             PBL_ARRAY_SIZE(s_spo2_interval_labels), true /* icons_enabled */,
                             s_spo2_interval_labels, data);
@@ -227,12 +227,12 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
     }
     case SettingsHealthSpO2Enabled: {
-      title = pbl_i18n_noop("SpO2");
+      title = pbl_i18n_noop("Oxygen");
       subtitle = activity_prefs_spo2_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;
     }
     case SettingsHealthSpO2MonitoringInterval: {
-      title = pbl_i18n_noop("SpO2 Monitoring");
+      title = pbl_i18n_noop("Oxygen checks");
       HRMonitoringInterval interval = activity_prefs_get_spo2_measurement_interval();
       int idx = prv_spo2_interval_to_index(interval);
       subtitle = s_spo2_interval_labels[idx];

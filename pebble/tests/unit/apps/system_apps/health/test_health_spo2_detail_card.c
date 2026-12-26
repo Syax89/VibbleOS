@@ -34,6 +34,10 @@ bool activity_prefs_spo2_is_enabled(void) {
   return s_spo2_enabled;
 }
 
+void activity_prefs_set_spo2_enabled(bool enabled) {
+  s_spo2_enabled = enabled;
+}
+
 // The measurement screen has its own code: the card only opens it from its button
 void health_spo2_measure_start(HrMeasureUiCallback callback, void *context) {
 }

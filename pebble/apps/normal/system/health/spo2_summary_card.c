@@ -17,6 +17,7 @@
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/platform.h>
 #include <pebble/graphics/fonts/codepoint.h>
+#include <pebble/services/activity/activity.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/app_window_stack.h>
@@ -55,6 +56,7 @@ static void prv_base_layer_update_proc(Layer *base_layer, GContext *ctx) {
   const HealthData *health_data = data->health_data;
   const time_t last_updated = health_data->spo2_last_updated;
   const bool has_reading = health_data_spo2_has_recent_reading(health_data);
+  const bool enabled = activity_prefs_spo2_is_enabled();
 
   const GRect *bounds = &base_layer->bounds;
   const int16_t icon_top = (bounds->size.h - SPO2_CONTENT_H) / 2;
@@ -80,26 +82,31 @@ static void prv_base_layer_update_proc(Layer *base_layer, GContext *ctx) {
   char value[8];
   char time_string[16];
   char line[32];
-  if (has_reading) {
+  if (!enabled) {
+    graphics_draw_text(ctx, EM_DASH, fonts_get_system_font(SPO2_MESSAGE_FONT), message_rect,
+                       GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
+    strncpy(line, pbl_i18n_get("Oxygen · Off", base_layer), sizeof(line) - 1);
+    line[sizeof(line) - 1] = '\0';
+  } else if (has_reading) {
     snprintf(value, sizeof(value), "%" PRId32 "%%", health_data->spo2_percent);
     graphics_draw_text(ctx, value, fonts_get_system_font(SPO2_VALUE_FONT), value_rect,
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
     clock_copy_time_string_timestamp(time_string, sizeof(time_string), last_updated);
     if (!health_data_spo2_is_from_yesterday(last_updated)) {
-      snprintf(line, sizeof(line), pbl_i18n_get("SpO2 · %s", base_layer), time_string);
+      snprintf(line, sizeof(line), pbl_i18n_get("Oxygen · %s", base_layer), time_string);
     } else {
 #ifdef HEALTH_DETAIL_LARGE
-      snprintf(line, sizeof(line), pbl_i18n_get("SpO2 · Yesterday %s", base_layer), time_string);
+      snprintf(line, sizeof(line), pbl_i18n_get("Oxygen · Yesterday %s", base_layer), time_string);
 #else
       // No room for the time on the small screens; the detail shows it
-      strncpy(line, pbl_i18n_get("SpO2 · Yesterday", base_layer), sizeof(line) - 1);
+      strncpy(line, pbl_i18n_get("Oxygen · Yesterday", base_layer), sizeof(line) - 1);
       line[sizeof(line) - 1] = '\0';
 #endif
     }
   } else {
     graphics_draw_text(ctx, EM_DASH, fonts_get_system_font(SPO2_MESSAGE_FONT), message_rect,
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
-    strncpy(line, pbl_i18n_get("SpO2 · No data", base_layer), sizeof(line) - 1);
+    strncpy(line, pbl_i18n_get("Oxygen · No data", base_layer), sizeof(line) - 1);
     line[sizeof(line) - 1] = '\0';
   }
   graphics_draw_text(ctx, line, fonts_get_system_font(SPO2_LABEL_FONT), label_rect,
