@@ -653,6 +653,11 @@ typedef struct {
   /** Minutes until the next settings file update. */
   int8_t update_settings_counter;
 
+  /** Stored metric values from the last successful settings update. */
+  ActivityScalarStore saved_metric_values[ActivityMetricNumMetrics];
+  /** @ref saved_metric_values matches the settings file for tracked metrics. */
+  bool saved_metric_values_valid;
+
   /** Number of valid entries in @ref activity_sessions. */
   uint16_t activity_sessions_count;
   /** Captured sessions. */

@@ -817,12 +817,37 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
   // so we need to surround it with mutex ownership
   pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
   {
+    // On an idle 15-minute boundary nothing changed: skip opening and scanning /activity.
+    bool unchanged =
+        s_activity_state.saved_metric_values_valid && !s_activity_state.need_activities_saved;
+    if (unchanged) {
+      for (ActivityMetric metric = ActivityMetricFirst; metric < ActivityMetricNumMetrics;
+           metric++) {
+        ActivityMetricInfo m_info;
+        activity_metrics_prv_get_metric_info(metric, &m_info);
+        if (m_info.settings_key == ActivitySettingsKeyInvalid) {
+          continue;
+        }
+        if (!m_info.value_p ||
+            (*m_info.value_p != s_activity_state.saved_metric_values[metric])) {
+          unchanged = false;
+          break;
+        }
+      }
+    }
+    if (unchanged) {
+      s_activity_state.update_settings_counter = ACTIVITY_SETTINGS_UPDATE_MIN;
+      pbl_mutex_unlock(&s_activity_state.mutex);
+      return;
+    }
+
     struct pbl_settings_file *file = activity_private_settings_open();
 
     if (file && (s_activity_state.update_settings_counter <= 0)) {
       // Periodically save current stats into settings, so that if watch resets or crashes we
       // don't lose too much info
       PBL_LOG_DBG("updating current stats in settings");
+      bool all_saved = true;
 
       for (ActivityMetric metric = ActivityMetricFirst; metric < ActivityMetricNumMetrics;
            metric++) {
@@ -838,8 +863,10 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
             continue;
           }
           history.values[0] = *m_info.value_p;
-          pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
-                           sizeof(history));
+          if (pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key), &history,
+                               sizeof(history)) < 0) {
+            all_saved = false;
+          }
         } else {
           if (m_info.settings_key != ActivitySettingsKeyInvalid) {
             ActivityScalarStore stored;
@@ -848,8 +875,10 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
                 (stored == *m_info.value_p)) {
               continue;
             }
-            pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key),
-                             m_info.value_p, sizeof(*m_info.value_p));
+            if (pbl_settings_set(file, &m_info.settings_key, sizeof(m_info.settings_key),
+                                 m_info.value_p, sizeof(*m_info.value_p)) < 0) {
+              all_saved = false;
+            }
           }
         }
       }
@@ -859,6 +888,20 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
         if (activity_sessions_prv_save(file) >= 0) {
           s_activity_state.need_activities_saved = false;
         }
+      }
+
+      if (all_saved) {
+        for (ActivityMetric metric = ActivityMetricFirst; metric < ActivityMetricNumMetrics;
+             metric++) {
+          ActivityMetricInfo m_info;
+          activity_metrics_prv_get_metric_info(metric, &m_info);
+          if ((m_info.settings_key != ActivitySettingsKeyInvalid) && m_info.value_p) {
+            s_activity_state.saved_metric_values[metric] = *m_info.value_p;
+          }
+        }
+        s_activity_state.saved_metric_values_valid = true;
+      } else {
+        s_activity_state.saved_metric_values_valid = false;
       }
 
       s_activity_state.update_settings_counter = ACTIVITY_SETTINGS_UPDATE_MIN;
