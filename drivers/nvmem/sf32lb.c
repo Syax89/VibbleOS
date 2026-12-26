@@ -43,10 +43,11 @@ static int prv_set_timing(const struct pbl_nvmem_sf32lb *efuse) {
     return ret;
   }
 
-  pclk_hz = (uint32_t)(rate_mhz / 1000U);
-  if (pclk_hz > PCLK_MAX_HZ) {
+  if (rate_mhz / 1000U > PCLK_MAX_HZ) {
     return -ERANGE;
   }
+
+  pclk_hz = (uint32_t)(rate_mhz / 1000U);
 
   thrck = (uint32_t)(((uint64_t)RD_STROBE_NS * pclk_hz) / PBL_NSEC_PER_SEC) + 1U;
   pbl_modifyl(EFUSEC_TIMR_THRCK_MASK, PBL_FIELD_PREP(EFUSEC_TIMR_THRCK_MASK, thrck),
