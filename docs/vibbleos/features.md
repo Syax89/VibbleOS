@@ -144,6 +144,7 @@ says how to use it.
 | [Dictation kept when a notification covers it](guide.md#more-fixes) (1.0.1) | Dictation | On | Tests | Not tried on a watch |
 | [Time shown at once after a time zone or hour change](guide.md#more-fixes) (1.0.1) | Watchface | On | Tests | Not tried on a watch |
 | [Sound, screen and contacts driver fixes](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On; contacts only with experimental hands-free | Tests | Not tried on a watch; no power measured |
+| [Driver fixes](guide.md#more-fixes) (1.0.1): rare error cases across the Time 2 drivers | Internal, no control changes | On | Unit tests; one start on a Time 2, about ten minutes of log without errors | The fixes themselves not tried on a watch |
 | [Sleep and steps with apps that read motion often](guide.md#more-fixes) (1.0.1) | Internal, no control changes | On | Tests, not for the sensor restart | Not tried on a watch |
 | [Experimental power options](battery.md#experimental-power-options): fewer wake-ups, sensor and audio changes (1.0.1) | `CONFIG_VIBBLE_POWER_EXPERIMENTS` | **Off; in no published package** | Tests, build | One trial package gave a [black screen](black-screen.md), from a change now removed; the rest not judged, no power measured |
 | [Heart sensor off while Health is open](guide.md#measure-heart-rate-now) (1.0.1) | Health app | On | Tests | Saving not measured |
@@ -196,6 +197,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Dictation kept when a notification covers it | upstream PR 3509 | Vladislav Lapin |
 | Time after a time zone or hour change | VibbleOS (upstream report 3507) | VibbleOS |
 | Sound, screen and contacts driver fixes | VibbleOS (upstream reports 3523, 3524, 3526) | VibbleOS |
+| Driver fixes | VibbleOS | VibbleOS |
 | Sleep and steps with apps that read motion often | VibbleOS | VibbleOS |
 | Texts no longer cut off | VibbleOS | VibbleOS |
 | Swipe right in Weather | VibbleOS | VibbleOS |

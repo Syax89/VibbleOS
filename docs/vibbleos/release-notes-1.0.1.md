@@ -63,6 +63,7 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 - Words are no longer lost when a notification covers a dictation.
 - The watchface shows the new time at once after a time zone change.
 - The last blood oxygen reading survives a restart.
+- Many small driver fixes for rare error cases.
 - Timed blood oxygen readings are no longer skipped with the wrist flat on a
   desk when the heart rate says the watch is worn. Not tried on a watch.
 - Some cases where the watch stayed awake or woke up for nothing, after a
@@ -78,7 +79,7 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   ([feature list](features.md)). The [watch check](watch-check.md) is the page to
   try it with.
 - Battery life: no saving has been measured.
-- The unit tests and the other GitHub checks passed on `main` at `b0df50ae4`.
+- Start and response times are in [firmware timing](performance.md).
 
 ## Install, update and go back
 

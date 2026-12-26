@@ -89,6 +89,11 @@ section was checked on a watch.
 
 ### Fixed
 
+- Drivers: 24 small fixes from a first pass over the Time 2 drivers, mostly
+  rare error cases in the light, audio, watchdog, vibration, sensors, keys,
+  touch, memory and pins. Normally nothing looks different. A build with them
+  started on one Time 2 and about ten minutes of its log showed no errors;
+  the fixes themselves were not tried.
 - Health minute history, as apps read it, no longer returns minutes past the
   requested end when the first records are missing.
 - Automatic blood oxygen measurements: a flat wrist resting on a desk is no

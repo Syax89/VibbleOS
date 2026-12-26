@@ -797,6 +797,8 @@ Nothing to enable. None of these was tried on a watch.
   saving was not measured.
 - **For app developers:** vibration patterns can set the strength of each pulse
   (SDK revision 125). Never tried on a watch.
+- **Drivers (on `main` for 1.0.1):** small fixes for rare error cases. Nothing
+  to set and normally nothing looks different.
 
 ## Design corrections
 

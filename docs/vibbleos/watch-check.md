@@ -1,13 +1,23 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for the code at
-`b0df50ae4` (26 December 2026). Install it as in
+`0fb3ff23d` (26 December 2026). Install it as in
 [Install on a Pebble Time 2](install.md), keeping the official firmware file at
 hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
 restarts by itself, note what you were doing and stop.
 
 Firmware line in *Settings > System > Information*: ______________________
+
+## Three checks for the next package
+
+Short of time? Do only these.
+
+| # | Try | Yes / No |
+| --- | --- | --- |
+| P1 | *Settings > System > Shut Down*, then turn the watch on again: the screen comes up as usual and the time is right. | |
+| P2 | Walk away from the phone until it disconnects, come back: it reconnects by itself and a new message arrives. | |
+| P3 | Walk for a few minutes, then open Health: steps, distance and calories have grown. | |
 
 ## Start here
 

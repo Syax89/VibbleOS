@@ -59,6 +59,8 @@ Checked in December 2026 on the PebbleOS code VibbleOS started from, on Ubuntu
   wrist.
 - [Battery and power saving](battery.md): the settings that matter.
 - [Sleep tracking](sleep.md): how it works, its limits and what could improve it.
+- [Firmware timing](performance.md): start and response times, and what is
+  measured and what is not.
 - `AGENTS.md`: the guide for AI agents (code map, commands, safety rules).
 - `CONTRIBUTING.md`: how to send a change.
 - [Graphic and interaction standard](design/Standard.md): the graphic and interaction standard for anything on
@@ -79,6 +81,7 @@ guide.md
 watch-check.md
 battery.md
 sleep.md
+performance.md
 features.md
 design/Standard.md
 design/Review-notes.md
