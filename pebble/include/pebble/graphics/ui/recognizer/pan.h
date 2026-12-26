@@ -32,7 +32,7 @@ Recognizer *pan_recognizer_create(RecognizerEventCb event_cb, void *user_data, P
 
 //! Bytes of pointer-aligned storage required to hold a static (by-value) pan recognizer plus its
 //! implementation data. A build-time assert in pan.c keeps it in sync with the real data size.
-#define PAN_RECOGNIZER_STATIC_SIZE (RECOGNIZER_INSTANCE_SIZE + 112)
+#define PAN_RECOGNIZER_STATIC_SIZE (RECOGNIZER_INSTANCE_SIZE + 192)
 
 //! Initialize a pan recognizer locked to \a axis into caller-provided storage without heap
 //! allocation.

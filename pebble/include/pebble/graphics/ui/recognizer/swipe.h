@@ -48,7 +48,7 @@ Recognizer *swipe_recognizer_create(RecognizerEventCb event_cb, void *user_data,
 
 //! Bytes of pointer-aligned storage required to hold a static (by-value) swipe recognizer plus its
 //! implementation data. A build-time assert in swipe.c keeps it in sync with the real data size.
-#define SWIPE_RECOGNIZER_STATIC_SIZE (RECOGNIZER_INSTANCE_SIZE + 112)
+#define SWIPE_RECOGNIZER_STATIC_SIZE (RECOGNIZER_INSTANCE_SIZE + 192)
 
 //! Initialize a swipe recognizer accepting \a direction_mask into caller-provided storage without
 //! heap allocation.

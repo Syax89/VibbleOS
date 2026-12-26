@@ -93,6 +93,12 @@ section was checked on a watch.
 
 ### Fixed
 
+- Menu scrolling: a quick flick no longer shoots far past the finger. The
+  finger's speed is now measured over several touch samples (up to 100 ms)
+  instead of the last two, a burst of events delivered late no longer counts
+  as a huge flick, and the fastest coast was halved (maximum 1800 px/s for
+  180 ms instead of 3600 px/s for 240 ms). Seen in the emulator, not tried on a
+  watch.
 - Workout: a right swipe now repeats Back on the Timer (active workout) and
   Choose Workout screens, instead of changing page or activity; a left swipe
   still goes to the next metric or activity. On the Weather warning shown when

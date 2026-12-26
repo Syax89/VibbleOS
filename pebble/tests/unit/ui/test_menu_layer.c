@@ -1905,8 +1905,8 @@ PBL_TEST(menu_layer, touch_flick_coasts_selection) {
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
   prv_reset_touch_counters();
-  // The drag left the selection at 110; projection = 110 + 500 * 240 / 1000 = 230, in row 5
-  // (220..264), whose centre is at 242 -> the full 3*TAU duration.
+  // The drag left the selection at 110; projection = 110 + 500 * 180 / 1000 = 200, in row 4
+  // (176..220), whose centre is at 198 -> d = 88, T = 3000*88/500 = 528 ms.
   prv_follow_pan(&l, -88);
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2);
   menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, -500));
@@ -1915,20 +1915,20 @@ PBL_TEST(menu_layer, touch_flick_coasts_selection) {
   pbl_test_assert(anim != nullptr);
   pbl_test_assert(animation_is_scheduled(anim));
   pbl_test_assert_eq(l.touch_follow_y, 110);
-  pbl_test_assert_eq(l.touch_follow_to, 242);
-  pbl_test_assert_eq(animation_get_duration(anim, false, false), TOUCH_FLING_MAX_DURATION_MS);
+  pbl_test_assert_eq(l.touch_follow_to, 198);
+  pbl_test_assert_eq(animation_get_duration(anim, false, false), 528);
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2); // no liftoff jump
 
-  // Three quarters of the way, at 209: row 4 (176..220) is the selection
-  prv_follow_coast_frame(&l, (ANIMATION_NORMALIZED_MAX / 4) * 3);
+  // Almost at the end, at 197: row 4 (176..220) is the selection
+  prv_follow_coast_frame(&l, ANIMATION_NORMALIZED_MAX - 1);
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 4);
 
   prv_follow_coast_end(&l);
   pbl_test_assert(!l.touch_fling_active);
   pbl_test_assert(l.touch_follow_animation == nullptr);
-  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 5);
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 90 - 242);
-  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 220);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 4);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 90 - 198);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 176);
   pbl_test_assert_eq(s_select_click_count, 0);
 }
 
@@ -1940,8 +1940,8 @@ PBL_TEST(menu_layer, touch_flick_stops_at_the_first_row) {
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
   prv_reset_touch_counters();
-  // The drag left the selection at 110; upward projection = 110 - 720 -> the centre of row 0;
-  // d = 88 -> raw T = 3000*88/3000 = 88 -> floored.
+  // The drag left the selection at 110; upward projection = 110 - 3000*180/1000 clamped to
+  // 110 - 324 = -214 -> the centre of row 0 (22); d = 88 -> raw T = 3000*88/1800 = 146.
   prv_follow_pan(&l, -88);
   menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, 3000));
   pbl_test_assert(l.touch_fling_active);
@@ -2027,7 +2027,7 @@ PBL_TEST(menu_layer, touch_fling_center_tracks_rows_and_settles) {
   prv_reset_touch_counters();
 
   // The drag lands at -32 (centre inside row 2, tracked live by the pan); the fast liftoff then
-  // schedules the coast toward -32 + (-800 * 240 / 1000) = -224, starting from the current offset
+  // schedules the coast toward -32 + (-800 * 180 / 1000) = -176, starting from the current offset
   // (no jump).
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 68), GPoint(0, -100));
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2);
@@ -2038,7 +2038,7 @@ PBL_TEST(menu_layer, touch_fling_center_tracks_rows_and_settles) {
   Animation *anim = property_animation_get_animation(l.scroll_layer.animation);
   pbl_test_assert(anim != nullptr);
   pbl_test_assert(animation_is_scheduled(anim));
-  pbl_test_assert_eq(s_anim_to.y, -224);
+  pbl_test_assert_eq(s_anim_to.y, -176);
   pbl_test_assert_eq(animation_get_duration(anim, false, false), TOUCH_FLING_MAX_DURATION_MS);
 
   // A coast frame at -120 puts the centre (content y 210) inside row 4: the offset-changed
@@ -2053,17 +2053,17 @@ PBL_TEST(menu_layer, touch_fling_center_tracks_rows_and_settles) {
   pbl_test_assert(animation_is_scheduled(anim));
   pbl_test_assert(l.touch_fling_active);
 
-  // The final coast frame lands at the target: centre (content y 314) is inside row 7.
-  prv_scroll_layer_set_content_offset_internal(&l.scroll_layer, GPoint(0, -224));
-  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 7);
+  // The final coast frame lands at the target: centre (content y 266) is inside row 6.
+  prv_scroll_layer_set_content_offset_internal(&l.scroll_layer, GPoint(0, -176));
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 6);
 
-  // Coast end: the stopped handler clears the flag, restores defaults, and glides row 7 to its
-  // exact centre (offset 68 - 44*7 = -240).
+  // Coast end: the stopped handler clears the flag, restores defaults, and glides row 6 to its
+  // exact centre (offset 68 - 44*6 = -196).
   animation_unschedule(anim);
   s_anim_handlers.stopped(anim, true /* finished */, s_anim_handlers_context);
   pbl_test_assert(!l.touch_fling_active);
   pbl_test_assert(animation_is_scheduled(anim)); // the settle glide was scheduled
-  pbl_test_assert_eq(s_anim_to.y, -240);
+  pbl_test_assert_eq(s_anim_to.y, -196);
   // (Defaults restoration is asserted in the unscheduled_no_settle test: the stubbed
   // property_animation_init zeroes the duration on the settle's re-init, unlike the real one.)
 }
@@ -2126,7 +2126,7 @@ PBL_TEST(menu_layer, touch_catch_stops_fling_and_swallows_tap) {
   prv_follow_pan(&l, -88);
   menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, -500));
   pbl_test_assert(l.touch_fling_active);
-  pbl_test_assert_eq(l.touch_follow_to, 242);
+  pbl_test_assert_eq(l.touch_follow_to, 198);
 
   // Finger down mid-coast: the selection, still at 110, glides onto its row, and the gesture is
   // marked as a catch.

@@ -7,12 +7,18 @@
 
 #include <pebble/graphics/draw/gtypes.h>
 
-// Number of most-recent position samples retained for the velocity estimate.
-#define RECOGNIZER_VELOCITY_SAMPLE_COUNT (3)
+// Number of most-recent position samples retained for the velocity estimate. Enough
+// to span the window at the touch controller's report rate, so a short burst of
+// queued samples cannot dominate the average.
+#define RECOGNIZER_VELOCITY_SAMPLE_COUNT (8)
 
 // Only samples no older than this (relative to the newest sample) contribute to
 // the velocity estimate. Value from the reference PT2 touch-nav gesture spec.
 #define RECOGNIZER_VELOCITY_WINDOW_MS (100)
+
+// A span shorter than this is a burst of events delivered back to back after the
+// app was busy, not a real finger speed; report zero instead of a huge flick.
+#define RECOGNIZER_VELOCITY_MIN_SPAN_MS (10)
 
 typedef struct RecognizerVelocitySample {
   GPoint point;

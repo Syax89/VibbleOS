@@ -229,3 +229,64 @@ PBL_TEST(pan, no_events_velocity_zero) {
   pbl_test_assert_eq(v.x, 0);
   pbl_test_assert_eq(v.y, 0);
 }
+
+// A burst of queued position updates after the app was busy must not turn a normal
+// scroll into a huge fling: the estimate spans the samples in the 100 ms window.
+PBL_TEST(pan, velocity_burst_after_stall_does_not_spike) {
+  NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Vertical);
+
+  prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
+  prv_advance_ms(20);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 60);
+  prv_advance_ms(20);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 70);
+  prv_advance_ms(20);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 80);
+  prv_advance_ms(20);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 90);
+  // The app stalls; two updates arrived meanwhile and are handled 1 ms apart.
+  prv_advance_ms(1);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 100);
+  prv_advance_ms(1);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 110);
+  prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
+
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  const GPoint v = pan_recognizer_get_velocity(r);
+  // 60 px over 82 ms, not 20 px over 2 ms (which used to become 10000 px/s).
+  pbl_test_assert(v.y > 600);
+  pbl_test_assert(v.y < 1000);
+}
+
+// A gesture whose whole sampled movement fits in a few ticks is a delivery burst, not
+// a speed: report zero so no coast starts.
+PBL_TEST(pan, velocity_too_short_span_is_zero) {
+  NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Vertical);
+
+  prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 80);
+  prv_advance_ms(1);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 110);
+  prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
+
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  const GPoint v = pan_recognizer_get_velocity(r);
+  pbl_test_assert_eq(v.x, 0);
+  pbl_test_assert_eq(v.y, 0);
+}
+
+// A very fast synthetic move saturates at the 16-bit limit instead of wrapping negative.
+PBL_TEST(pan, velocity_saturates_without_wrapping) {
+  NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Vertical);
+
+  prv_dispatch(r, TouchEvent_Touchdown, 50, 0);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 50);
+  prv_advance_ms(11);
+  prv_dispatch(r, TouchEvent_PositionUpdate, 50, 450);
+  prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
+
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  const GPoint v = pan_recognizer_get_velocity(r);
+  pbl_test_assert_eq(v.x, 0);
+  pbl_test_assert_eq(v.y, 32767);
+}

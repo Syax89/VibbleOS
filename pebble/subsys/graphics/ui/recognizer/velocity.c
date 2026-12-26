@@ -37,12 +37,15 @@ GPoint recognizer_velocity_compute(const RecognizerVelocity *velocity) {
   }
 
   const uint32_t dt_ms = pbl_ticks_to_ms(newest->ticks - oldest->ticks);
-  if (dt_ms == 0) {
+  if (dt_ms < RECOGNIZER_VELOCITY_MIN_SPAN_MS) {
     return GPointZero;
   }
   const int32_t vx =
       ((int32_t)(newest->point.x - oldest->point.x) * PBL_MSEC_PER_SEC) / (int32_t)dt_ms;
   const int32_t vy =
       ((int32_t)(newest->point.y - oldest->point.y) * PBL_MSEC_PER_SEC) / (int32_t)dt_ms;
-  return GPoint((int16_t)vx, (int16_t)vy);
+  // Clamp before the 16-bit cast so a very fast move cannot wrap and flip direction.
+  const int16_t clamped_x = (vx > INT16_MAX) ? INT16_MAX : (vx < -INT16_MAX) ? -INT16_MAX : vx;
+  const int16_t clamped_y = (vy > INT16_MAX) ? INT16_MAX : (vy < -INT16_MAX) ? -INT16_MAX : vy;
+  return GPoint(clamped_x, clamped_y);
 }

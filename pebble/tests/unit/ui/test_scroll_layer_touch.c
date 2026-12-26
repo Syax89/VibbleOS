@@ -559,13 +559,13 @@ PBL_TEST(scroll_layer_touch, snap_flings_toward_projection) {
   prv_make_tall_scroll(&sl, GRect(0, 0, 200, 300), 900);
   // The drag left the content at -100 (last throttled update == released offset here).
   scroll_layer_touch_handle_pan_update(&sl, GPoint(0, 0), GPoint(0, -100));
-  // Projection = -100 + (-1000 * 240 / 1000) = -340, inside [-600, 0].
+  // Projection = -100 + (-1000 * 180 / 1000) = -280, inside [-600, 0].
   scroll_layer_touch_handle_snap(&sl, GPoint(0, 0), GPoint(0, -100), GPoint(0, -1000));
   pbl_test_assert_eq(scroll_layer_get_content_offset(&sl).y, -100); // no liftoff jump
   Animation *anim = property_animation_get_animation(sl.animation);
   pbl_test_assert(anim != nullptr);
   pbl_test_assert(animation_is_scheduled(anim));
-  pbl_test_assert_eq(s_anim_to.y, -340);
+  pbl_test_assert_eq(s_anim_to.y, -280);
   // Unclamped distance: duration is exactly 3 * TAU (velocity continuity at liftoff).
   pbl_test_assert_eq(animation_get_duration(anim, false, false), TOUCH_FLING_MAX_DURATION_MS);
   scroll_layer_deinit(&sl);
@@ -583,7 +583,7 @@ PBL_TEST(scroll_layer_touch, snap_absorbs_unthrottled_residual) {
   Animation *anim = property_animation_get_animation(sl.animation);
   pbl_test_assert(anim != nullptr);
   pbl_test_assert(animation_is_scheduled(anim));
-  pbl_test_assert_eq(s_anim_to.y, -340); // target still projects from the released offset
+  pbl_test_assert_eq(s_anim_to.y, -280); // target still projects from the released offset
   scroll_layer_deinit(&sl);
 }
 
@@ -593,7 +593,7 @@ PBL_TEST(scroll_layer_touch, snap_clamped_target_shortens_duration) {
   ScrollLayer sl;
   prv_make_tall_scroll(&sl, GRect(0, 0, 200, 300), 900);
   scroll_layer_touch_handle_pan_update(&sl, GPoint(0, 0), GPoint(0, -500));
-  // released = -500; projection = -740 -> clamped to -600; d = -100 -> T = 3000*100/1000 = 300.
+  // released = -500; projection = -680 -> clamped to -600; d = -100 -> T = 3000*100/1000 = 300.
   scroll_layer_touch_handle_snap(&sl, GPoint(0, 0), GPoint(0, -500), GPoint(0, -1000));
   Animation *anim = property_animation_get_animation(sl.animation);
   pbl_test_assert(anim != nullptr);
@@ -619,8 +619,8 @@ PBL_TEST(scroll_layer_touch, snap_duration_floor) {
 }
 
 // The velocity clamp: an absurd velocity is capped at MAX before the projection, pinned through
-// the duration (v = -30000 capped to -3600: d = 600 full range -> T = 3000*600/3600 = 500; the
-// uncapped velocity would floor the duration at 100 instead).
+// the duration (v = -30000 capped to -1800: projection -324, d = 324 -> T = 3000*324/1800 = 540;
+// the uncapped velocity would floor the duration at 100 instead).
 PBL_TEST(scroll_layer_touch, snap_velocity_clamped) {
   ScrollLayer sl;
   prv_make_tall_scroll(&sl, GRect(0, 0, 200, 300), 900);
@@ -628,8 +628,8 @@ PBL_TEST(scroll_layer_touch, snap_velocity_clamped) {
   Animation *anim = property_animation_get_animation(sl.animation);
   pbl_test_assert(anim != nullptr);
   pbl_test_assert(animation_is_scheduled(anim));
-  pbl_test_assert_eq(s_anim_to.y, -600); // projection -864 clamped to the content range
-  pbl_test_assert_eq(animation_get_duration(anim, false, false), 500);
+  pbl_test_assert_eq(s_anim_to.y, -324);
+  pbl_test_assert_eq(animation_get_duration(anim, false, false), TOUCH_FLING_MAX_DURATION_MS);
   scroll_layer_deinit(&sl);
 }
 

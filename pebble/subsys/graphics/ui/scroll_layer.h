@@ -42,8 +42,8 @@ void scroll_layer_touch_handle_snap(ScrollLayer *scroll_layer, GPoint base, GPoi
 //! i.e. 3 * TAU unclamped). The cubic tail brakes hard early and then glides out, so a fast fling
 //! ends softly instead of stopping dead.
 #define TOUCH_FLING_MIN_VELOCITY_PX_S 250
-#define TOUCH_FLING_MAX_VELOCITY_PX_S 3600
-#define TOUCH_FLING_TAU_MS            240
+#define TOUCH_FLING_MAX_VELOCITY_PX_S 1800
+#define TOUCH_FLING_TAU_MS            180
 #define TOUCH_FLING_MIN_DURATION_MS   100
 #define TOUCH_FLING_MAX_DURATION_MS   (3 * TOUCH_FLING_TAU_MS)
 #define TOUCH_FLING_MIN_DISTANCE_PX   3
