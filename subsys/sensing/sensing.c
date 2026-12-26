@@ -45,6 +45,8 @@ struct pbl_sensing_stream {
   uint32_t seq;
   uint8_t *buf;
   uint16_t size;
+  uint16_t buf_frames;
+  uint8_t buf_stride;
   uint16_t tail;
   uint16_t head;
   uint16_t last;
@@ -376,18 +378,47 @@ static bool prv_merges(const struct prv_rec *rec, const struct prv_src *src) {
   return gap <= (int64_t)(rec->interval_us / 2U) && -gap <= (int64_t)(rec->interval_us / 2U);
 }
 
-static bool prv_buf_alloc(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stream *s,
-                          uint8_t stride) {
+static void prv_free_buf(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stream *s);
+
+// Frames the ring has to hold so every client can collect a full batch at its own rate. A
+// slower client decimates the stream, so it needs more source frames than its batch size;
+// keep one worst-case record on top since records are evicted whole.
+static uint32_t prv_buf_frames(const struct pbl_sensing_sensor *ctx,
+                               const struct pbl_sensing_stream *s) {
   int32_t batch_max = 1;
-  uint32_t size;
+  uint64_t frames;
 
   (void)pbl_sensor_attr_get(ctx->sensor, PBL_SENSOR_SPEC(s->type), PBL_SENSOR_ATTR_BATCH_MAX,
                             &batch_max);
+  frames = PBL_MAX(2U * (uint32_t)PBL_MAX(batch_max, 1), (uint32_t)CONFIG_SENSING_BUFFER_FRAMES);
 
-  size = PBL_MAX(2U * (uint32_t)PBL_MAX(batch_max, 1), (uint32_t)CONFIG_SENSING_BUFFER_FRAMES) *
-             stride +
-         8U * REC_HDR_SIZE;
-  size = PBL_MIN(size, UINT16_MAX + 1U - REC_ALIGN) / REC_ALIGN * REC_ALIGN;
+  if (s->interval_us != 0U) {
+    for (const struct pbl_sensing_client *c = ctx->clients; c != nullptr; c = c->next) {
+      if (c->stream != s || c->batch == 0U || c->interval_us == 0U) {
+        continue;
+      }
+
+      // Source frames for a full client batch, plus the first frame that starts the phase
+      // accumulator
+      uint64_t need =
+          ((uint64_t)c->batch * c->interval_us + s->interval_us - 1U) / s->interval_us + 1U;
+      // Add room for one whole driver batch and for a merged record (up to 1/REC_MERGE_DIV of
+      // the buffer) so evicting a record cannot cut the batch short
+      need += PBL_MAX((uint32_t)batch_max, 1U);
+      need = (need * REC_MERGE_DIV + (REC_MERGE_DIV - 2U)) / (REC_MERGE_DIV - 1U);
+      frames = PBL_MAX(frames, need);
+    }
+  }
+
+  return (uint32_t)PBL_MIN(frames, (uint64_t)UINT16_MAX);
+}
+
+static bool prv_buf_alloc(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stream *s,
+                          uint8_t stride, uint32_t frames) {
+  uint32_t size = frames * stride + 8U * REC_HDR_SIZE;
+
+  size = PBL_MIN(size, UINT16_MAX + 1U - REC_ALIGN);
+  size = PBL_DIV_ROUND_UP(size, REC_ALIGN) * REC_ALIGN;
 
   s->buf = pbl_malloc(size);
   if (s->buf == nullptr) {
@@ -396,9 +427,30 @@ static bool prv_buf_alloc(struct pbl_sensing_sensor *ctx, struct pbl_sensing_str
   }
 
   s->size = (uint16_t)size;
+  // Frames that fit with room for the record headers, not the requested target, so a size
+  // clamped to UINT16_MAX never claims more capacity than exists.
+  s->buf_frames = (uint16_t)((size - 8U * REC_HDR_SIZE) / stride);
+  s->buf_stride = stride;
   prv_reset(s);
 
   return true;
+}
+
+static bool prv_buf_ensure(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stream *s,
+                           uint8_t stride) {
+  const uint32_t max_frames =
+      (UINT16_MAX + 1U - REC_ALIGN - 8U * REC_HDR_SIZE - (REC_ALIGN - 1U)) / stride;
+  const uint32_t frames = PBL_MIN(prv_buf_frames(ctx, s), max_frames);
+
+  if (s->buf != nullptr && s->buf_stride == stride && s->buf_frames >= frames) {
+    return true;
+  }
+
+  if (s->buf != nullptr) {
+    prv_free_buf(ctx, s);
+  }
+
+  return prv_buf_alloc(ctx, s, stride, frames);
 }
 
 static void prv_store(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stream *s,
@@ -413,7 +465,7 @@ static void prv_store(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stream 
     return;
   }
 
-  if (s->buf == nullptr && !prv_buf_alloc(ctx, s, src.stride)) {
+  if (!prv_buf_ensure(ctx, s, src.stride)) {
     return;
   }
 
@@ -558,9 +610,13 @@ static bool prv_batch_has(const struct pbl_sensor_batch *batch, enum pbl_sensor_
 }
 
 static void prv_free_buf(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stream *s) {
+  // The stream sequence does not restart: advance every client past the frames the reset
+  // discards, as prv_evict() does, or its next find at the old position fails forever.
   for (struct pbl_sensing_client *c = ctx->clients; c != nullptr; c = c->next) {
     if (c->stream == s) {
-      c->lost += s->seq - c->pos;
+      if ((int32_t)(s->seq - c->pos) > 0) {
+        c->lost += s->seq - c->pos;
+      }
       c->pos = s->seq;
     }
   }
@@ -568,6 +624,8 @@ static void prv_free_buf(struct pbl_sensing_sensor *ctx, struct pbl_sensing_stre
   pbl_free(s->buf);
   s->buf = nullptr;
   s->size = 0U;
+  s->buf_frames = 0U;
+  s->buf_stride = 0U;
   prv_reset(s);
 }
 

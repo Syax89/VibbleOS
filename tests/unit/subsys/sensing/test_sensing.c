@@ -279,6 +279,26 @@ PBL_TEST(sensing, a_slower_client_gets_evenly_decimated_frames) {
   pbl_test_assert_eq(pbl_sensing_available(&s_b), 0);
 }
 
+PBL_TEST(sensing, a_slower_client_keeps_its_batch_when_another_raises_the_rate) {
+  int32_t xyz[125][3];
+
+  // A full 5 s activity batch at 25 Hz; the buffer is allocated while the sensor follows it.
+  prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 125U);
+  prv_feed(3);
+
+  // Another client asks 50 Hz: the slower client now needs about two source frames per sample.
+  prv_client(&s_b, PBL_SENSOR_ACCEL, 50000U, 15U);
+  pbl_sensing_arm(&s_a, 125U);
+
+  prv_feed(250);
+
+  // The three unread frames from before the resize are lost and the client continues at the
+  // new stream position instead of staying stuck on the old one.
+  pbl_test_assert_eq(pbl_sensing_lost(&s_a), 3U);
+  pbl_test_assert_eq(s_notified, 1);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 125U, nullptr), 125);
+}
+
 PBL_TEST(sensing, a_rate_that_does_not_divide_drops_one_frame_in_26) {
   s_forced_interval_us = 38461;
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 25U);

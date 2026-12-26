@@ -48,8 +48,11 @@ with the channel descriptors and timestamps of the batch. The frames of a
 batch whose driver finds them itself, such as tagged FIFO words, are packed
 a stride apart, keeping only those of the type. Consecutive batches merge,
 so a sensor reporting every frame does not pay for a record per frame.
-The buffer holds at least `CONFIG_SENSING_BUFFER_FRAMES` frames, or twice
-the FIFO depth, and is allocated while a client reads the type.
+The buffer holds at least `CONFIG_SENSING_BUFFER_FRAMES` frames, twice
+the FIFO depth, or enough source frames for a full batch of every client at
+its own rate, plus a driver batch and one merged record of slack. It is
+allocated while a client reads the type and grows on the next batch if a
+client asks for longer batches or the sensor rate rises.
 
 Each client has its own position in the buffer. `pbl_sensing_read()`
 decodes frames to the SI unit times the client's scale, in the device frame,
