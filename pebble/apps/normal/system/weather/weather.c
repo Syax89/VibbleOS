@@ -747,6 +747,18 @@ static PBL_NOINLINE void prv_init(void) {
   WeatherAppData *data = app_zalloc_check(sizeof(WeatherAppData));
   app_state_set_user_data(data);
   s_data = data;
+  // zalloc leaves coords at 0 — a VALID lat/lon (0°,0°). Unknown must be INT16_MIN so the
+  // "have GPS coords?" gates don't pass before prv_refresh reads the current-location record.
+  data->current_lat_e2 = INT16_MIN;
+  data->current_lon_e2 = INT16_MIN;
+
+  prv_refresh(data);
+  if (data->warning_dialog) {
+    // No data — the warning dialog is the only window; dismissing it exits the
+    // app. Skip the rest of the UI (globe, event subscription, base window).
+    // Keep the system touch bridge on for this dialog (tap on the check, right swipe Back).
+    return;
+  }
 #ifdef CONFIG_TOUCH
   // v4.32 runs a SYSTEM touch-navigation twin inside every system app by default: a system
   // subscription slot sees each touch first and holds gestures while it classifies swipes
@@ -757,17 +769,6 @@ static PBL_NOINLINE void prv_init(void) {
   // as they did on the v4.18 base.
   app_touch_navigation_enable(false);
 #endif
-  // zalloc leaves coords at 0 — a VALID lat/lon (0°,0°). Unknown must be INT16_MIN so the
-  // "have GPS coords?" gates don't pass before prv_refresh reads the current-location record.
-  data->current_lat_e2 = INT16_MIN;
-  data->current_lon_e2 = INT16_MIN;
-
-  prv_refresh(data);
-  if (data->warning_dialog) {
-    // No data — the warning dialog is the only window; dismissing it exits the
-    // app. Skip the rest of the UI (globe, event subscription, base window).
-    return;
-  }
 
   // Create the globe once (held for the app's lifetime; ~31KB of cubemap +
   // starfield + sequence resources). prv_refresh ran first, so lat/lon is set.

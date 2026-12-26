@@ -89,6 +89,11 @@ section was checked on a watch.
 
 ### Fixed
 
+- Workout: a right swipe now repeats Back on the Timer (active workout) and
+  Choose Workout screens, instead of changing page or activity; a left swipe
+  still goes to the next metric or activity. On the Weather warning shown when
+  there is no location, tapping the check and swiping right now work. Seen in
+  the emulator only, not tried on a watch.
 - Drivers: 24 small fixes from a first pass over the Time 2 drivers, mostly
   rare error cases in the light, audio, watchdog, vibration, sensors, keys,
   touch, memory and pins. Normally nothing looks different. A build with them

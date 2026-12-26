@@ -1238,7 +1238,10 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   const int dx = event->x - active_window->touch_start.x;
   const int dy = event->y - active_window->touch_start.y;
   const bool paused = !active_window->finished && active_window->workout_controller->is_paused();
-  if (PBL_ABS(dy) > 20 && PBL_ABS(dy) > PBL_ABS(dx)) {
+  if (dx >= 30 && dx > PBL_ABS(dy)) {
+    // A right swipe repeats Back, as the touch bridge does on other screens.
+    prv_back_click_handler(nullptr, active_window);
+  } else if (PBL_ABS(dy) > 20 && PBL_ABS(dy) > PBL_ABS(dx)) {
     if (!paused) {
       if (dy > 0) {
         prv_up_click_handler(nullptr, active_window);
@@ -1247,13 +1250,9 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
       }
     }
   } else if (PBL_ABS(dx) > 20 && PBL_ABS(dx) > PBL_ABS(dy)) {
-    if (!paused) {
-      if (dx > 0) {
-        prv_previous_page(active_window);
-      } else {
-        prv_cycle_scrollable_metrics(active_window);
-        prv_update_ui(active_window);
-      }
+    if (!paused && dx < 0) {
+      prv_cycle_scrollable_metrics(active_window);
+      prv_update_ui(active_window);
     }
   } else if (PBL_ABS(dx) <= 20 && PBL_ABS(dy) <= 20 && paused) {
     // Pausing is button only; taps just reach the sidebar actions.

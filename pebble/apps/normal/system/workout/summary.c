@@ -262,10 +262,13 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   summary_window->touch_active = false;
   const int dx = event->x - summary_window->touch_start.x;
   const int dy = event->y - summary_window->touch_start.y;
-  if (PBL_ABS(dy) > 20 && PBL_ABS(dy) > PBL_ABS(dx)) {
+  if (dx >= 30 && dx > PBL_ABS(dy)) {
+    // A right swipe leaves the picker as Back does; left still picks the next activity.
+    app_window_stack_pop(true);
+  } else if (PBL_ABS(dy) > 20 && PBL_ABS(dy) > PBL_ABS(dx)) {
     prv_cycle_activity(summary_window, dy < 0 ? 1 : -1);
-  } else if (PBL_ABS(dx) > 20 && PBL_ABS(dx) > PBL_ABS(dy)) {
-    prv_cycle_activity(summary_window, dx < 0 ? 1 : -1);
+  } else if (dx <= -20 && PBL_ABS(dx) > PBL_ABS(dy)) {
+    prv_cycle_activity(summary_window, 1);
   } else if (PBL_ABS(dx) <= 20 && PBL_ABS(dy) <= 20) {
     prv_select_click_handler(nullptr, summary_window);
   }
