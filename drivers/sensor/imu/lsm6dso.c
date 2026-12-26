@@ -803,6 +803,7 @@ static bool prv_lsm6dso_service_int1(enum int1_pass pass, bool *fifo_progress) {
           // WAKE_UP_SRC below so a wake gesture is not lost while buffers are full.
           samples = 0U;
           fifo_waiting = true;
+          s_dev->state->drain_pending = true;
         } else {
           if (!prv_lsm6dso_read_fifo(buf, samples)) {
             pbl_sensor_buf_free(&s_dev->sensor, buf);
@@ -1780,6 +1781,7 @@ static int prv_set_shake_detection(bool on) {
   ret = prv_configure_int1(on, s_dev->state->fifo_on, s_dev->state->wrist_tilt_enabled);
   if (!ret) {
     PBL_LOG_ERR("Could not configure INT1");
+    (void)prv_configure_odr(s_dev->state->req_interval_us, false);
     return -EIO;
   }
 
