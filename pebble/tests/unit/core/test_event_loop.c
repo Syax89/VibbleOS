@@ -70,6 +70,20 @@ FAKE_VOID_FUNC(dialog_set_text, Dialog *, const char *);
 FAKE_VOID_FUNC(dialog_set_timeout, Dialog *, uint32_t);
 FAKE_VOID_FUNC(simple_dialog_push, SimpleDialog *, WindowStack *);
 FAKE_VALUE_FUNC(WindowStack *, modal_manager_get_window_stack, ModalPriority);
+FAKE_VOID_FUNC(window_init, Window *, const char *);
+FAKE_VOID_FUNC(window_set_focusable, Window *, bool);
+FAKE_VOID_FUNC(window_set_transparent, Window *, bool);
+FAKE_VOID_FUNC(modal_window_push, Window *, ModalPriority, bool);
+FAKE_VALUE_FUNC(bool, window_stack_remove, Window *, bool);
+
+void graphics_draw_arc(GContext *ctx, GRect rect, GOvalScaleMode scale_mode, int32_t angle_start,
+                       int32_t angle_end) {
+  (void)ctx;
+  (void)rect;
+  (void)scale_mode;
+  (void)angle_start;
+  (void)angle_end;
+}
 
 // Battery and backlight
 FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
@@ -166,6 +180,11 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(dialog_set_timeout)                                \
   FAKE(simple_dialog_push)                                \
   FAKE(modal_manager_get_window_stack)                    \
+  FAKE(window_init)                                       \
+  FAKE(window_set_focusable)                              \
+  FAKE(window_set_transparent)                            \
+  FAKE(modal_window_push)                                 \
+  FAKE(window_stack_remove)                               \
   FAKE(battery_is_usb_connected)                          \
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
@@ -938,8 +957,24 @@ PBL_TEST(event_loop, comm_session) {
 // Watchface touch hold gesture
 ///////////////////////////////////////////////////////////
 
+static struct pbl_delayed_work *s_touch_hold_works[4];
+static uint32_t s_touch_hold_work_ticks[4];
+static int s_touch_hold_work_count;
+
+static bool prv_touch_hold_reschedule_cb(struct pbl_workq *workq,
+                                         struct pbl_delayed_work *dwork, pbl_timeout_t timeout) {
+  if (s_touch_hold_work_count < (int)PBL_ARRAY_SIZE(s_touch_hold_works)) {
+    s_touch_hold_works[s_touch_hold_work_count] = dwork;
+    s_touch_hold_work_ticks[s_touch_hold_work_count] = timeout.ticks;
+    s_touch_hold_work_count++;
+  }
+  return true;
+}
+
 static void prv_enable_touch_hold(void) {
   prv_run_calls(nullptr, 0);
+  s_touch_hold_work_count = 0;
+  pbl_delayed_work_reschedule_fake.custom_fake = prv_touch_hold_reschedule_cb;
   app_manager_is_watchface_running_fake.return_val = true;
   touch_service_is_globally_enabled_fake.return_val = true;
   quick_launch_touch_hold_is_enabled_fake.return_val = true;
@@ -947,17 +982,30 @@ static void prv_enable_touch_hold(void) {
   modal_manager_get_enabled_fake.return_val = false;
 }
 
+static void prv_fire_touch_hold_work(uint32_t ms) {
+  const uint32_t ticks = pbl_ms_to_ticks(ms);
+  for (int i = 0; i < s_touch_hold_work_count; i++) {
+    if (s_touch_hold_work_ticks[i] == ticks) {
+      s_touch_hold_works[i]->work.fn(&s_touch_hold_works[i]->work);
+      return;
+    }
+  }
+  pbl_test_assert(false);
+}
+
 static void prv_fire_touch_hold_timer(void) {
-  pbl_test_assert(pbl_delayed_work_reschedule_fake.call_count > 0);
-  struct pbl_delayed_work *dwork = pbl_delayed_work_reschedule_fake.arg1_val;
-  dwork->work.fn(&dwork->work);
+  prv_fire_touch_hold_work(800);
+}
+
+static void prv_fire_touch_hold_hint(void) {
+  prv_fire_touch_hold_work(150);
 }
 
 PBL_TEST(event_loop, touch_hold_launches_action) {
   prv_enable_touch_hold();
 
   prv_touch(TouchEvent_Touchdown, 10, 20);
-  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 2);
   pbl_test_assert_ptr_eq(pbl_delayed_work_reschedule_fake.arg0_val, &main_workq);
   pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.arg2_val.ticks, pbl_ms_to_ticks(800));
   // The touch is still delivered to the normal path.
@@ -968,6 +1016,43 @@ PBL_TEST(event_loop, touch_hold_launches_action) {
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.arg0_val, APP_ID_LAUNCHER_MENU);
   pbl_test_assert_eq(simple_dialog_create_fake.call_count, 0);
+}
+
+PBL_TEST(event_loop, touch_hold_shows_progress_hint_then_removes_it) {
+  prv_enable_touch_hold();
+
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert_eq(modal_window_push_fake.call_count, 0); // no flash on a plain tap
+  prv_fire_touch_hold_hint();
+  pbl_test_assert_eq(modal_window_push_fake.call_count, 1);
+  pbl_test_assert_eq(modal_window_push_fake.arg1_val, ModalPriorityDiscreet);
+  pbl_test_assert_eq(modal_window_push_fake.arg2_val, false);
+
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(window_stack_remove_fake.call_count, 1);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
+}
+
+PBL_TEST(event_loop, touch_hold_hint_cancels_with_the_hold) {
+  prv_enable_touch_hold();
+
+  // A tap lifted before the hint delay never shows the ring and schedules no callback work.
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_touch(TouchEvent_Liftoff, 10, 20);
+  prv_fire_touch_hold_hint();
+  pbl_test_assert_eq(modal_window_push_fake.call_count, 0);
+  pbl_test_assert_eq(window_stack_remove_fake.call_count, 0);
+
+  // Moving away after the ring is visible removes it at once and cancels the action.
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  prv_fire_touch_hold_hint();
+  pbl_test_assert_eq(modal_window_push_fake.call_count, 1);
+  prv_touch(TouchEvent_PositionUpdate, 50, 20);
+  pbl_test_assert_eq(window_stack_remove_fake.call_count, 1);
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
 }
 
 PBL_TEST(event_loop, touch_hold_ignores_a_modal_that_lets_input_through) {
@@ -988,16 +1073,16 @@ PBL_TEST(event_loop, touch_hold_cancels_on_move_liftoff_or_button) {
   prv_touch(TouchEvent_Touchdown, 10, 20);
   prv_touch(TouchEvent_PositionUpdate, 20, 30);
   pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 0);
-  // Moving past the tolerance cancels it.
+  // Moving past the tolerance cancels it (the hint work and the hold timer).
   prv_touch(TouchEvent_PositionUpdate, 40, 30);
-  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 2);
   prv_fire_touch_hold_timer();
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
 
   // Lifting early cancels it.
   prv_touch(TouchEvent_Touchdown, 10, 20);
   prv_touch(TouchEvent_Liftoff, 10, 20);
-  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 2);
+  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 4);
   prv_fire_touch_hold_timer();
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
 
@@ -1005,7 +1090,7 @@ PBL_TEST(event_loop, touch_hold_cancels_on_move_liftoff_or_button) {
   prv_touch(TouchEvent_Touchdown, 10, 20);
   prv_button(true, BUTTON_ID_UP);
   prv_button(false, BUTTON_ID_UP);
-  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 3);
+  pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 6);
   prv_fire_touch_hold_timer();
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
   pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
@@ -1083,7 +1168,7 @@ PBL_TEST(event_loop, touch_hold_respects_guards) {
   FFF_RESET_HISTORY();
   prv_enable_touch_hold();
   prv_touch(TouchEvent_Touchdown, 10, 20);
-  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 2);
   button_lock_is_locked_fake.return_val = true;
   prv_fire_touch_hold_timer();
   pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);

@@ -17,10 +17,12 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/task_wdt/task_wdt.h>
+#include <pbl/util/trig.h>
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/ui/vibes.h>
+#include <pebble/graphics/animation/animation.h>
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
@@ -163,6 +165,13 @@ static bool s_touch_extends_light;
 #define TOUCH_HOLD_TOLERANCE_PX      20
 #define TOUCH_HOLD_NOTICE_TIMEOUT_MS 3000
 #define TOUCH_HOLD_NOTICE_ACTION_LEN 24
+// Progress ring shown during the hold, after a short delay so a plain tap does not flash it.
+#define TOUCH_HOLD_HINT_DELAY_MS     150
+#define TOUCH_HOLD_HINT_DURATION_MS  (TOUCH_HOLD_MS - TOUCH_HOLD_HINT_DELAY_MS)
+#define TOUCH_HOLD_HINT_SIZE         26
+#define TOUCH_HOLD_HINT_MARGIN       12
+#define TOUCH_HOLD_HINT_STROKE       3
+#define TOUCH_HOLD_HINT_TRACK_STROKE 5
 
 static bool s_touch_hold_pending;
 static int16_t s_touch_hold_x;
@@ -171,6 +180,15 @@ static const PebbleProcessMd *s_touch_hold_app_md;
 
 static void prv_touch_hold_timer_cb(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_touch_hold_timer, prv_touch_hold_timer_cb);
+static void prv_touch_hold_hint_cb(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_touch_hold_hint_work, prv_touch_hold_hint_cb);
+
+static Window s_touch_hold_hint_window;
+static bool s_touch_hold_hint_initialized;
+static bool s_touch_hold_hint_armed;
+static bool s_touch_hold_hint_shown;
+static Animation *s_touch_hold_hint_animation;
+static AnimationProgress s_touch_hold_hint_progress;
 
 static bool prv_touch_hold_allowed(void) {
   if (low_power_is_active() || compositor_is_animating()) {
@@ -194,7 +212,83 @@ static bool prv_touch_hold_allowed(void) {
   return (app_id != INSTALL_ID_INVALID) && (app_id != APP_ID_QUICK_LAUNCH_NOTHING);
 }
 
+static void prv_touch_hold_hint_update_proc(Layer *layer, GContext *ctx) {
+  (void)layer;
+  const int16_t size = TOUCH_HOLD_HINT_SIZE;
+  const GRect ring = GRect((PBL_DISPLAY_WIDTH - size) / 2,
+                           PBL_DISPLAY_HEIGHT - TOUCH_HOLD_HINT_MARGIN - size, size, size);
+  graphics_context_set_antialiased(ctx, true);
+  // A dark track under a white arc stays visible on both light and dark watchfaces.
+  graphics_context_set_stroke_width(ctx, TOUCH_HOLD_HINT_TRACK_STROKE);
+  graphics_context_set_stroke_color(ctx, GColorDarkGray);
+  graphics_draw_arc(ctx, ring, GOvalScaleModeFitCircle, 0, TRIG_MAX_ANGLE);
+  if (s_touch_hold_hint_progress > 0) {
+    const int32_t end_angle =
+        (int32_t)(((int64_t)s_touch_hold_hint_progress * TRIG_MAX_ANGLE) /
+                  ANIMATION_NORMALIZED_MAX);
+    graphics_context_set_stroke_width(ctx, TOUCH_HOLD_HINT_STROKE);
+    graphics_context_set_stroke_color(ctx, GColorWhite);
+    graphics_draw_arc(ctx, ring, GOvalScaleModeFitCircle, 0, end_angle);
+  }
+}
+
+static void prv_touch_hold_hint_anim_update(Animation *animation, AnimationProgress progress) {
+  (void)animation;
+  s_touch_hold_hint_progress = progress;
+  if (s_touch_hold_hint_shown) {
+    layer_mark_dirty(&s_touch_hold_hint_window.layer);
+  }
+}
+
+static const AnimationImplementation s_touch_hold_hint_anim_impl = {
+  .update = prv_touch_hold_hint_anim_update,
+};
+
+static void prv_touch_hold_hint_stop(void) {
+  if (s_touch_hold_hint_armed) {
+    s_touch_hold_hint_armed = false;
+    pbl_delayed_work_cancel(&s_touch_hold_hint_work);
+  }
+  if (s_touch_hold_hint_animation) {
+    animation_unschedule(s_touch_hold_hint_animation);
+    animation_destroy(s_touch_hold_hint_animation);
+    s_touch_hold_hint_animation = nullptr;
+  }
+  if (s_touch_hold_hint_shown) {
+    s_touch_hold_hint_shown = false;
+    window_stack_remove(&s_touch_hold_hint_window, false);
+  }
+  s_touch_hold_hint_progress = 0;
+}
+
+static void prv_touch_hold_hint_cb(struct pbl_work *work) {
+  (void)work;
+  s_touch_hold_hint_armed = false;
+  if (!s_touch_hold_pending || !prv_touch_hold_allowed()) {
+    return;
+  }
+  if (!s_touch_hold_hint_initialized) {
+    window_init(&s_touch_hold_hint_window, "Touch Hold");
+    window_set_focusable(&s_touch_hold_hint_window, false);
+    window_set_transparent(&s_touch_hold_hint_window, true);
+    layer_set_update_proc(&s_touch_hold_hint_window.layer, prv_touch_hold_hint_update_proc);
+    s_touch_hold_hint_initialized = true;
+  }
+  s_touch_hold_hint_animation = animation_create();
+  if (!s_touch_hold_hint_animation) {
+    return;
+  }
+  animation_set_implementation(s_touch_hold_hint_animation, &s_touch_hold_hint_anim_impl);
+  animation_set_duration(s_touch_hold_hint_animation, TOUCH_HOLD_HINT_DURATION_MS);
+  animation_set_curve(s_touch_hold_hint_animation, AnimationCurveLinear);
+  s_touch_hold_hint_progress = 0;
+  s_touch_hold_hint_shown = true;
+  modal_window_push(&s_touch_hold_hint_window, ModalPriorityDiscreet, false);
+  animation_schedule(s_touch_hold_hint_animation);
+}
+
 static void prv_touch_hold_cancel(void) {
+  prv_touch_hold_hint_stop();
   if (!s_touch_hold_pending) {
     return;
   }
@@ -207,6 +301,9 @@ static void prv_touch_hold_start(const TouchEvent *touch) {
   s_touch_hold_y = touch->y;
   s_touch_hold_app_md = app_manager_get_current_app_md();
   s_touch_hold_pending = true;
+  s_touch_hold_hint_armed = true;
+  pbl_delayed_work_reschedule(&main_workq, &s_touch_hold_hint_work,
+                              PBL_MSEC(TOUCH_HOLD_HINT_DELAY_MS));
   pbl_delayed_work_reschedule(&main_workq, &s_touch_hold_timer, PBL_MSEC(TOUCH_HOLD_MS));
 }
 
@@ -263,6 +360,7 @@ static void prv_touch_hold_timer_cb(struct pbl_work *work) {
     return;
   }
   s_touch_hold_pending = false;
+  prv_touch_hold_hint_stop();
   if (!prv_touch_hold_allowed() || (app_manager_get_current_app_md() != s_touch_hold_app_md)) {
     return;
   }

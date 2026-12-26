@@ -67,6 +67,10 @@ section was checked on a watch.
 
 ### Changed
 
+- Hold on the watchface: while the finger rests, a small ring near the bottom
+  edge fills smoothly over the 0.8 seconds; lifting or moving early hides it.
+  The menu or action then opens as before. Seen in the emulator only, not tried
+  on a watch.
 - Settings reorganised into eleven entries, with new *Buttons & Gestures* and
   *Battery* menus and *Themes* moved into *Display*. Several entries were renamed,
   in English and in the Italian pack

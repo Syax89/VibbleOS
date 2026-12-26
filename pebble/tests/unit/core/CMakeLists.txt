@@ -28,6 +28,7 @@ pebble_unit_test(test_main_queue
 pebble_unit_test(test_event_loop
   SOURCES
     pebble/apps/common/core/event_loop.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
   DEFINES
     CONFIG_APP_SCALING
     CONFIG_SENSOR_MAG

@@ -75,8 +75,10 @@ not been tried on a watch.
   it opens the app menu (*Menu app*).
 - Steps: keep one finger still on the watchface for about 0.8 seconds. Lifting it
   earlier, moving it or pressing a button cancels.
-- What the wearer sees: a short vibration, then the chosen action. The first time,
-  "Hold on the watchface to open" and the name of the action shows for 3 seconds.
+- What the wearer sees: a small ring near the bottom edge fills while the
+  finger rests; lifting or moving early hides it. At the end, a short vibration,
+  then the chosen action. The first time, "Hold on the watchface to open" and
+  the name of the action shows for 3 seconds.
 - Change it: *Settings > Buttons & Gestures > Quick Actions > Hold on the
   watchface*, then *Actions* (which holds *Menu app*) or *Apps*. *No action*, at
   the top of the list, turns it off; the *Quick Actions* row then reads
