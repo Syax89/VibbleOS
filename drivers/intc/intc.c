@@ -220,19 +220,28 @@ int pbl_intc_set_wake(const struct pbl_irq_spec *spec, uint32_t type) {
 }
 
 void pbl_intc_dispatch(const struct pbl_intc *intc, uint32_t hwirq) {
-  const struct pbl_intc_line *line;
+  struct pbl_intc_line *line;
+  pbl_intc_handler_t handler;
+  void *arg;
 
   if (hwirq >= intc->num_irqs) {
     return;
   }
 
+  pbl_irq_lock();
+
   line = pbl_intc_line(intc, hwirq);
   if (line == nullptr || line->handler == nullptr) {
-    pbl_irq_lock();
     (void)intc->ops->disable(intc, hwirq);
+    prv_mark_enabled(intc, hwirq, false);
     pbl_irq_unlock();
     return;
   }
 
-  line->handler(line->arg);
+  handler = line->handler;
+  arg = line->arg;
+
+  pbl_irq_unlock();
+
+  handler(arg);
 }
