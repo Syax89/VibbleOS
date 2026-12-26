@@ -200,20 +200,19 @@ int pbl_led_aw2016_init(const struct pbl_device *d) {
   return prv_write_register(dev, AW2016_REG_GCR1, AW2016_REG_GCR1_CHGDIS_DIS);
 }
 
+static int prv_disable(const struct pbl_led_aw2016 *dev) {
+  // Mark the chip off even if the write fails, so the next brightness asks for a full setup.
+  dev->state->enabled = false;
+  return prv_write_register(dev, AW2016_REG_GCR1,
+                            AW2016_REG_GCR1_CHGDIS_DIS | AW2016_REG_GCR1_CHIPEN_DIS);
+}
+
 static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_color) {
   const struct pbl_led_aw2016 *dev = prv_get(led);
   int ret;
 
   if (brightness == 0U) {
-    if (!dev->state->enabled) {
-      return 0;
-    }
-    ret = prv_write_register(dev, AW2016_REG_GCR1,
-                             AW2016_REG_GCR1_CHGDIS_DIS | AW2016_REG_GCR1_CHIPEN_DIS);
-    if (ret == 0) {
-      dev->state->enabled = false;
-    }
-    return ret;
+    return prv_disable(dev);
   }
 
   if (dev->state->enabled) {
@@ -222,29 +221,31 @@ static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_c
 
   ret = prv_enable(dev);
   if (ret != 0) {
+    (void)prv_disable(dev);
     return ret;
   }
   dev->state->enabled = true;
 
   ret = prv_write_color(dev, rgb_color, brightness);
   if (ret != 0) {
+    (void)prv_disable(dev);
     return ret;
   }
 
   ret = prv_verify(dev, rgb_color, brightness);
   if (ret != 0) {
     // Leave the chip in a known off state so the next attempt starts from prv_enable() again.
-    const int disable_ret = prv_write_register(
-        dev, AW2016_REG_GCR1, AW2016_REG_GCR1_CHGDIS_DIS | AW2016_REG_GCR1_CHIPEN_DIS);
-    if (disable_ret == 0) {
-      dev->state->enabled = false;
-    }
+    (void)prv_disable(dev);
   }
 
   return ret;
 }
 
 static int prv_refresh(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_color) {
+  if (brightness == 0U) {
+    return prv_set(led, 0U, rgb_color);
+  }
+
   prv_get(led)->state->enabled = false;
 
   return prv_set(led, brightness, rgb_color);
