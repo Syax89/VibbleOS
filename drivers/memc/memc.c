@@ -32,5 +32,9 @@ int pbl_memc_pm_suspend(const struct pbl_memc *memc) {
 }
 
 void pbl_memc_pm_resume(const struct pbl_memc *memc) {
+  if (memc->ops == nullptr || memc->ops->pm_resume == nullptr) {
+    return;
+  }
+
   memc->ops->pm_resume(memc);
 }
