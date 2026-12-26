@@ -983,6 +983,15 @@ void activity_metrics_prv_set_raw_hr_offwrist(time_t now_utc);
 bool activity_metrics_prv_is_hrm_offwrist(time_t now_utc);
 
 /**
+ * @brief Check whether the HRM recently reported the watch on-wrist.
+ *
+ * @param now_utc Current UTC time.
+ * @return true if the last BPM event was on-wrist and arrived within
+ * @ref ACTIVITY_HRM_OFFWRIST_STALE_SEC.
+ */
+bool activity_metrics_prv_is_hrm_onwrist(time_t now_utc);
+
+/**
  * @brief Get the steps taken today.
  *
  * @return Steps.

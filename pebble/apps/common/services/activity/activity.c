@@ -499,10 +499,14 @@ static void prv_spo2_subscription_update(uint32_t now_ts) {
     // algorithm rejects it. is_hrm_offwrist fails open (only true on fresh positive off-wrist
     // evidence), so this never blocks a genuine on-wrist reading or a config where HR sampling
     // isn't running.
-    const bool hrm_offwrist = activity_metrics_prv_is_hrm_offwrist(pbl_realtime());
+    const time_t now_utc = pbl_realtime();
+    const bool hrm_offwrist = activity_metrics_prv_is_hrm_offwrist(now_utc);
+    // A wrist resting flat on a desk still looks "flat". If the last HR reading said on-wrist,
+    // let that better signal override the flat heuristic; otherwise keep skipping.
+    const bool hrm_onwrist = activity_metrics_prv_is_hrm_onwrist(now_utc);
 
-    const bool should_be_sampling =
-        !s_activity_state.spo2.currently_sampling && !watch_is_flat && !hrm_offwrist;
+    const bool should_be_sampling = !s_activity_state.spo2.currently_sampling && !hrm_offwrist &&
+                                    (!watch_is_flat || hrm_onwrist);
     prv_spo2_set_sampling(should_be_sampling, now_ts);
   }
 #endif // CONFIG_SERVICE_HRM

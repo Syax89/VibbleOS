@@ -648,6 +648,21 @@ bool activity_metrics_prv_is_hrm_offwrist(time_t now_utc) {
 }
 
 // --------------------------------------------------------------------------------------------
+bool activity_metrics_prv_is_hrm_onwrist(time_t now_utc) {
+  ActivityState *state = activity_private_state();
+  bool onwrist = false;
+  pbl_mutex_lock(&state->mutex, PBL_FOREVER);
+  {
+    if (state->hr.last_quality_event_utc != 0 && !state->hr.last_quality_was_offwrist &&
+        (now_utc - state->hr.last_quality_event_utc) <= ACTIVITY_HRM_OFFWRIST_STALE_SEC) {
+      onwrist = true;
+    }
+  }
+  pbl_mutex_unlock(&state->mutex);
+  return onwrist;
+}
+
+// --------------------------------------------------------------------------------------------
 void activity_metrics_prv_add_median_hr_sample(PebbleHRMEvent *hrm_event, time_t now_utc,
                                                time_t now_uptime, bool background_window) {
   ActivityState *state = activity_private_state();

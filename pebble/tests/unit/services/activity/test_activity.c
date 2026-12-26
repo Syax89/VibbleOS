@@ -3133,6 +3133,44 @@ PBL_TEST(activity, spo2_deferred_while_walking) {
   activity_prefs_set_spo2_enabled(false);
 }
 
+// A flat watch is skipped unless the latest heart-rate status says it is on the wrist.
+PBL_TEST(activity, spo2_flat_wrist_needs_hr_onwrist) {
+  activity_prefs_set_spo2_enabled(true);
+  activity_prefs_set_spo2_measurement_interval(HRMonitoringInterval_10Min);
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  ActivityState *state = activity_private_state();
+  state->hr.currently_sampling = false;
+  state->last_orientation = 0x00; // Flat
+  state->last_minute_steps = 0;
+  state->spo2.currently_sampling = false;
+  s_hrm_manager_last_features = 0;
+
+  // Flat with no recent heart-rate status: still skipped.
+  state->spo2.toggled_sampling_at_ts = time_get_uptime_seconds();
+  fake_rtc_set_ticks(pbl_uptime_ticks() + (11 * PBL_SEC_PER_MIN * PBL_TICK_HZ));
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(!state->spo2.currently_sampling);
+
+  // The latest heart-rate reading was off-wrist: skipped too.
+  activity_metrics_prv_set_hrm_worn_status(pbl_realtime(), true /*is_offwrist*/);
+  state->spo2.toggled_sampling_at_ts = time_get_uptime_seconds();
+  fake_rtc_set_ticks(pbl_uptime_ticks() + (11 * PBL_SEC_PER_MIN * PBL_TICK_HZ));
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(!state->spo2.currently_sampling);
+
+  // The latest heart-rate reading says on-wrist: flat no longer blocks the window.
+  activity_metrics_prv_set_hrm_worn_status(pbl_realtime(), false /*is_offwrist*/);
+  state->spo2.toggled_sampling_at_ts = time_get_uptime_seconds();
+  fake_rtc_set_ticks(pbl_uptime_ticks() + (11 * PBL_SEC_PER_MIN * PBL_TICK_HZ));
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(state->spo2.currently_sampling);
+  pbl_test_assert_eq(s_hrm_manager_last_features, HRMFeature_SpO2);
+
+  activity_prefs_set_spo2_enabled(false);
+}
+
 // ---------------------------------------------------------------------------------------
 static ActivityState *prv_start_spo2_measure_test(void) {
   activity_prefs_set_spo2_enabled(true);

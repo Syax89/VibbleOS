@@ -82,6 +82,9 @@ section was checked on a watch.
 
 ### Fixed
 
+- Automatic blood oxygen measurements: a flat wrist resting on a desk is no
+  longer skipped when the latest heart rate reading says the watch is on the
+  wrist. Not tried on a watch.
 - On round watches, an action bar tap now matches the icon above it on every
   action bar, instead of using three equal zones that could press the wrong
   icon (PebbleOS #3529). Not tried on round hardware.
