@@ -182,6 +182,10 @@ static int prv_configure_pin(const struct pbl_pinctrl_sf32lb52 *ctrl, uint32_t p
   }
 
   mask &= PAD_MSK;
+  // On PA39-PA42 SR selects the I2C mode, so changing FSEL must update it too
+  if (mode_pad && (mask & PINMUX_PAD_FSEL_MASK) != 0U) {
+    mask |= PINMUX_PAD_SR;
+  }
   pbl_modifyl(mask, val & mask, reg);
 
   if (pa && (mask & (PINMUX_PAD_PE | PINMUX_PAD_PS)) != 0U) {
