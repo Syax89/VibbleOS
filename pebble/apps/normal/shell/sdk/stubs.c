@@ -9,6 +9,8 @@
 
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/activity/activity.h>
+#include <pebble/applib/platform.h>
+#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/services/timeline/peek.h>
 #include <pebble/shell/prefs.h>
 
@@ -91,4 +93,11 @@ uint8_t activity_prefs_heart_get_zone2_threshold(void) {
 
 uint8_t activity_prefs_heart_get_zone3_threshold(void) {
   return 172;
+}
+
+int16_t notification_strip_get_obstruction_origin_y(void) {
+  return PBL_DISPLAY_HEIGHT;
+}
+
+void notification_strip_handle_process_kill(void) {
 }

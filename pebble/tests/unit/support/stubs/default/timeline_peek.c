@@ -32,6 +32,9 @@ void PBL_WEAK timeline_peek_set_show_before_time(unsigned int before_time_s) {
 void PBL_WEAK timeline_peek_set_enabled(bool enabled) {
 }
 
+void PBL_WEAK timeline_peek_set_suspended(bool suspended) {
+}
+
 bool PBL_WEAK timeline_peek_prefs_get_enabled() {
   return true;
 }

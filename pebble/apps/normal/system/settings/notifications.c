@@ -19,6 +19,7 @@
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/timeline/notification_layout.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/option_menu_window.h>
 #include <pebble/ui/ui.h>
@@ -42,6 +43,7 @@ enum NotificationsItem {
   NotificationsItemGroupBySender,
   NotificationsItemStatusBarStyle,
   NotificationsItemShakeToDismiss,
+  NotificationsItemWatchfaceStrip,
   NotificationsItemBacklight,
   NotificationsItemCallBacklight,
   NotificationsItem_Count,
@@ -413,6 +415,12 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
                                                                         : pbl_i18n_noop("Off");
       break;
     }
+    case NotificationsItemWatchfaceStrip: {
+      title = pbl_i18n_noop("Watchface Strip");
+      subtitle = shell_prefs_get_notification_strip_enabled() ? pbl_i18n_noop("On")
+                                                              : pbl_i18n_noop("Off");
+      break;
+    }
     default:
       pbl_panic();
   }
@@ -465,6 +473,9 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
     case NotificationsItemShakeToDismiss:
       alerts_preferences_set_notification_shake_to_dismiss(
           !alerts_preferences_get_notification_shake_to_dismiss());
+      break;
+    case NotificationsItemWatchfaceStrip:
+      shell_prefs_set_notification_strip_enabled(!shell_prefs_get_notification_strip_enabled());
       break;
     default:
       pbl_panic();

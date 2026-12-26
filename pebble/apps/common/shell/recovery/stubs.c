@@ -14,6 +14,7 @@
 #include <pebble/graphics/ui/click.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/popups/mic_banner.h>
+#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -192,4 +193,11 @@ void timeline_peek_handle_process_start(void) {
 }
 
 void timeline_peek_handle_process_kill(void) {
+}
+
+int16_t notification_strip_get_obstruction_origin_y(void) {
+  return PBL_DISPLAY_HEIGHT;
+}
+
+void notification_strip_handle_process_kill(void) {
 }

@@ -34,3 +34,7 @@ void notification_window_focus_notification(Uuid *id, bool animated);
 void app_notification_window_add_new_notification_by_id(Uuid *id);
 
 void app_notification_window_remove_notification_by_id(Uuid *id);
+
+//! Opens the full notification window for a notification that was shown as a watchface strip.
+//! It does not vibrate or light the screen again.
+void notification_window_show_from_strip(const Uuid *id);

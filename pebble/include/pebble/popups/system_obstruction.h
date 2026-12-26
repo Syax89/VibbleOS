@@ -8,6 +8,7 @@
 #include <pbl/util/math.h>
 
 #include <pebble/popups/mic_banner.h>
+#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/popups/timeline/peek.h>
 
 //! System overlays that reserve part of the app's screen through the unobstructed area service.
@@ -16,6 +17,7 @@ typedef enum SystemOverlay {
   SystemOverlayNone = 0,
   SystemOverlayTimelinePeek,
   SystemOverlayMicBanner,
+  SystemOverlayNotificationStrip,
 } SystemOverlay;
 
 //! `overlay_y`, a framebuffer origin y for `overlay` (e.g. mid-slide), combined with the current
@@ -27,6 +29,9 @@ static inline int16_t system_obstruction_compose(SystemOverlay overlay, int16_t 
   }
   if (overlay != SystemOverlayMicBanner) {
     y = PBL_MIN(y, mic_banner_get_obstruction_origin_y());
+  }
+  if (overlay != SystemOverlayNotificationStrip) {
+    y = PBL_MIN(y, notification_strip_get_obstruction_origin_y());
   }
   return y;
 }

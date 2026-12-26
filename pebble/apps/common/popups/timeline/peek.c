@@ -36,6 +36,7 @@
 #define TIMELINE_PEEK_MAX_CONCURRENT       (2)
 
 static TimelinePeek s_peek;
+static bool s_suspended;
 
 static unsigned int prv_get_concurrent_height(unsigned int num_concurrent) {
   // Height of the border and other concurrent contents
@@ -474,6 +475,9 @@ void timeline_peek_set_visible(bool visible, bool animated) {
     visible = false;
   }
 #endif
+  if (s_suspended) {
+    visible = false;
+  }
   prv_set_visible((app_manager_is_watchface_running() && peek->enabled && visible),
                   (prv_can_animate() && animated));
 }
@@ -559,6 +563,13 @@ void timeline_peek_set_enabled(bool enabled) {
   TimelinePeek *peek = &s_peek;
   peek->enabled = enabled;
   timeline_peek_set_visible(enabled, true /* animated */);
+}
+
+void timeline_peek_set_suspended(bool suspended) {
+  s_suspended = suspended;
+  if (suspended) {
+    timeline_peek_set_visible(false, true /* animated */);
+  }
 }
 
 void timeline_peek_handle_peek_changed(void) {

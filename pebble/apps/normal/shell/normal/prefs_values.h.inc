@@ -86,6 +86,7 @@
   PREFS_MACRO(PREF_KEY_DARK_MODE_SCHEDULE, s_dark_mode_schedule)
   PREFS_MACRO(PREF_KEY_WATCHFACE_SAVER_PAUSE_ANIMATIONS, s_watchface_saver_pause_animations)
   PREFS_MACRO(PREF_KEY_WATCHFACE_SAVER_AT_LOW_BATTERY, s_watchface_saver_at_low_battery)
+  PREFS_MACRO(PREF_KEY_NOTIFICATION_STRIP_ENABLED, s_notification_strip_enabled)
 
   PREFS_MACRO(PREF_KEY_MENU_SCROLL_WRAP_AROUND, s_menu_scroll_wrap_around)
   PREFS_MACRO(PREF_KEY_MENU_SCROLL_VIBE_BEHAVIOR, s_menu_scroll_vibe_behavior)

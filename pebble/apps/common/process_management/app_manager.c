@@ -23,6 +23,7 @@
 #include <pebble/core/task_init.h>
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/popups/mic_banner.h>
+#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/popups/system_obstruction.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_install_manager.h>
@@ -505,6 +506,7 @@ static void prv_app_cleanup(void) {
 
   timeline_peek_handle_process_kill();
   mic_banner_handle_process_kill();
+  notification_strip_handle_process_kill();
 }
 
 // ---------------------------------------------------------------------------------------------

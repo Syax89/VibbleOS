@@ -345,3 +345,11 @@ bool shell_prefs_get_accel_shake_log_info_enabled(void) {
 void shell_prefs_set_accel_shake_log_info_enabled(bool enabled) {
   // Not used in SDK shell
 }
+
+bool shell_prefs_get_notification_strip_enabled(void) {
+  return false;
+}
+
+void shell_prefs_set_notification_strip_enabled(bool enabled) {
+  // Not used in SDK shell
+}

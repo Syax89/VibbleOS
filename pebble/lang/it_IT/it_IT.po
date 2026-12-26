@@ -4249,3 +4249,11 @@ msgstr "Scegli città"
 
 msgid "None (stop)"
 msgstr "Nessuna (ferma)"
+
+#. VibbleOS
+msgid "Watchface Strip"
+msgstr "Striscia sul quadrante"
+
+#. VibbleOS
+msgid "Notification"
+msgstr "Notifica"

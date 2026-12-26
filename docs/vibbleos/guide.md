@@ -229,6 +229,36 @@ away from a passing glance, not from someone who wants to read them.
   is outlined and at least *Big*; without art it may use a smaller size
   than chosen to clear the artist line. *Default* restores the usual clock.
 
+## Watchface notification strip
+
+From the design note for PebbleOS issue 3505.
+
+- Where: *Settings > Notifications > Watchface Strip* (*Striscia sul quadrante*).
+  **Off by default.**
+- What it does: while the watchface is showing, a new phone notification slides
+  up as an opaque strip at the bottom instead of taking over the whole screen.
+  It uses the app colour and tiny icon, with the sender in Gothic 24 Bold and
+  the first line below in Gothic 18. Without a sender it shows the app name;
+  long text is cut with an ellipsis. With the largest notification text size
+  the strip is taller.
+- Controls: Up, Down, Select or a tap on the strip opens the full notification
+  from the start, without vibrating or lighting the screen again. Back or a
+  right swipe on the strip hides it; the message stays in history. If ignored,
+  it hides after *Notification Duration* (3 minutes by default); with *None* it
+  stays until closed or opened. A new notification replaces it and restarts the
+  time.
+- While the strip is visible, the watchface is told how much room is free and
+  Timeline Peek is paused.
+- Inside an app, notifications still open full screen. Calls, alarms, Quiet
+  Time and Privacy Lock keep their usual behaviour.
+- Open points: targeted unit tests (21/21 with the notification and preferences
+  tests) and the `obelix@pvt` build pass on Mac Studio; it was not seen in the
+  emulator or tried on a watch. The 231 ms Moook slide is the proposed timing,
+  not measured. Round screens
+  were not evaluated; watchfaces that ignore the free area may have the clock
+  partly covered. Power use was not measured. The phone app has no row for
+  *Watchface Strip* yet; set it on the watch.
+
 ## Backlight and touch
 
 - Where: *Settings > Quiet Time > Light While Silent > Light on touch*; applies

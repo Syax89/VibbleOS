@@ -601,6 +601,14 @@ PBL_TEST(shell_prefs, dark_mode) {
   pbl_test_assert_eq(shell_prefs_get_dark_mode(), DarkModeOff);
 }
 
+PBL_TEST(shell_prefs, notification_strip_defaults_off) {
+  pbl_test_assert(!shell_prefs_get_notification_strip_enabled());
+  shell_prefs_set_notification_strip_enabled(true);
+  pbl_test_assert(shell_prefs_get_notification_strip_enabled());
+  shell_prefs_set_notification_strip_enabled(false);
+  pbl_test_assert(!shell_prefs_get_notification_strip_enabled());
+}
+
 PBL_TEST(shell_prefs, watchface_saver) {
   pbl_test_assert(!shell_prefs_get_watchface_saver_pause_animations());
   pbl_test_assert(!shell_prefs_get_watchface_saver_at_low_battery());

@@ -29,6 +29,7 @@
 #include <pebble/graphics/ui/window.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/graphics/ui/window_stack.h>
+#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
 #include <pebble/process_management/process_manager.h>
@@ -1782,6 +1783,30 @@ void notification_window_focus_notification(Uuid *id, bool animated) {
   prv_reload_swap_layer(data);
 }
 
+void notification_window_show_from_strip(const Uuid *id) {
+  NotificationWindowData *data = &s_notification_window_data;
+  prv_init_notification_window(true /*is_modal*/, true /*allow_dismiss_all*/);
+  if (!data->is_modal) {
+    return;
+  }
+  WindowStack *window_stack = modal_manager_get_window_stack(NOTIFICATION_PRIORITY);
+  if (window_stack_contains_window(window_stack, &data->window)) {
+    notification_window_focus_notification((Uuid *)id, true /* animated */);
+    prv_refresh_pop_timer(data);
+    return;
+  }
+  Uuid copy = *id;
+  prv_notification_window_add_notification(&copy, NotificationMobile);
+  notification_window_focus_notification(&copy, false /* animated */);
+  data->first_notif_loaded = false;
+  if (swap_layer_get_current_layout(&data->swap_layer)) {
+    modal_window_push(&data->window, NOTIFICATION_PRIORITY, true /* animated */);
+  } else {
+    PBL_LOG_WRN("No layout for notification from strip");
+  }
+  prv_refresh_pop_timer(data);
+}
+
 void notification_window_service_init(void) {
   pbl_mutex_init(&s_notification_window_mutex);
   s_notification_window_data.pop_timer_id = EVENTED_TIMER_INVALID_ID;
@@ -1790,6 +1815,7 @@ void notification_window_service_init(void) {
   // Unconditional: prv_window_unload clears the slot on every platform, so the lock has to exist
   // even where images are never fetched.
   notification_image_service_init();
+  notification_strip_init();
 #if NOTIFICATION_IMAGE_SUPPORTED
   imaging_register_handler(ImagingImageTypeNotification, prv_imaging_notification_received);
   imaging_register_transfer_handlers(ImagingImageTypeNotification, nullptr,
@@ -1822,6 +1848,7 @@ static void prv_handle_action_result(PebbleSysNotificationActionResult *action_r
 
 static void prv_handle_notification_removed_common(Uuid *id, NotificationType type) {
   NotificationWindowData *data = &s_notification_window_data;
+  notification_strip_handle_removed(id);
 
   if (s_in_use && data->is_modal && !data->window_frozen) {
     prv_remove_notification(data, id, true /* close am */);
@@ -1830,6 +1857,7 @@ static void prv_handle_notification_removed_common(Uuid *id, NotificationType ty
 
 static void prv_handle_notification_acted_upon(Uuid *id) {
   NotificationWindowData *data = &s_notification_window_data;
+  notification_strip_handle_removed(id);
 
   if (data->is_modal) {
     prv_remove_notification(data, id, true /* close am */);
@@ -1838,22 +1866,7 @@ static void prv_handle_notification_acted_upon(Uuid *id) {
   }
 }
 
-static void prv_do_notification_vibe(NotificationWindowData *data, Uuid *id) {
-  prv_log_notification_vibe("play requested", id);
-  TimelineItem *item = prv_get_current_notification(data);
-  // Check if the current notification is the one we want to vibe for - if not then reload to make
-  // sure it is, before reading the attributes.
-  if (!item || !uuid_equal(&item->header.id, id)) {
-    prv_reload_swap_layer(data);
-    item = prv_get_current_notification(data);
-  }
-  if (!item) {
-    prv_log_notification_vibe("skipped: no item after reload", id);
-    return;
-  }
-  if (!uuid_equal(&item->header.id, id)) {
-    prv_log_notification_vibe("current item differs from requested", &item->header.id);
-  }
+static void prv_play_notification_vibe_for_item(const TimelineItem *item) {
   bool did_vibrate = false;
   Uint32List *vibeDurations =
       attribute_get_uint32_list(&item->attr_list, AttributeIdVibrationPattern);
@@ -1877,7 +1890,7 @@ static void prv_do_notification_vibe(NotificationWindowData *data, Uuid *id) {
       vibe_score_destroy(score);
       did_vibrate = true;
     } else {
-      prv_log_notification_vibe("skipped: no score", id);
+      prv_log_notification_vibe("skipped: no score", &item->header.id);
     }
   }
   // Timestamp set after call to vibrate since if something fails,
@@ -1885,6 +1898,25 @@ static void prv_do_notification_vibe(NotificationWindowData *data, Uuid *id) {
   if (did_vibrate) {
     alerts_set_notification_vibe_timestamp();
   }
+}
+
+static void prv_do_notification_vibe(NotificationWindowData *data, Uuid *id) {
+  prv_log_notification_vibe("play requested", id);
+  TimelineItem *item = prv_get_current_notification(data);
+  // Check if the current notification is the one we want to vibe for - if not then reload to make
+  // sure it is, before reading the attributes.
+  if (!item || !uuid_equal(&item->header.id, id)) {
+    prv_reload_swap_layer(data);
+    item = prv_get_current_notification(data);
+  }
+  if (!item) {
+    prv_log_notification_vibe("skipped: no item after reload", id);
+    return;
+  }
+  if (!uuid_equal(&item->header.id, id)) {
+    prv_log_notification_vibe("current item differs from requested", &item->header.id);
+  }
+  prv_play_notification_vibe_for_item(item);
 }
 
 static bool prv_notification_is_phone_silent(Uuid *id) {
@@ -1921,6 +1953,21 @@ static void prv_handle_notification_added_common(Uuid *id, NotificationType type
   if (type == NotificationMobile && alerts_preferences_get_notification_respect_phone_silence() &&
       prv_notification_is_phone_silent(id)) {
     prv_log_notification_vibe("skipped: silenced on the phone", id);
+    return;
+  }
+
+  if (!do_not_disturb_is_active() && notification_strip_try_show(id, type)) {
+    const AlertType alert_type = prv_alert_type_for_notification_type(type);
+    if (alerts_should_vibrate_for_type(alert_type)) {
+      TimelineItem item = {};
+      if (notification_storage_get(id, &item)) {
+        prv_play_notification_vibe_for_item(&item);
+        timeline_item_free_allocated_buffer(&item);
+      }
+    }
+    if (alerts_should_enable_backlight_for_type(alert_type)) {
+      light_enable_interaction();
+    }
     return;
   }
 
@@ -2044,6 +2091,7 @@ static void prv_remove_if_stale(Uuid *id, NotificationType type, void *cb_data) 
 // added meanwhile are not presented.
 static void prv_handle_notifications_lost(void) {
   NotificationWindowData *data = &s_notification_window_data;
+  notification_strip_dismiss();
   if (!s_in_use) {
     return;
   }
@@ -2100,7 +2148,11 @@ void notification_window_handle_dnd_event(bool is_active) {
 }
 
 void notification_window_handle_privacy_lock(bool locked) {
-  if (!locked || !s_in_use) {
+  if (!locked) {
+    return;
+  }
+  notification_strip_handle_privacy_lock();
+  if (!s_in_use) {
     return;
   }
   NotificationWindowData *data = &s_notification_window_data;

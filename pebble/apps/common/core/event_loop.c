@@ -24,6 +24,7 @@
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/graphics/animation/animation.h>
 #include <pebble/apps/system_app_ids.h>
+#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
@@ -443,9 +444,12 @@ static struct pbl_wire_subscriber s_motion_backlight_subscriber = {
 #ifdef CONFIG_TOUCH
 static void prv_touch_raw(void *data, void *context) {
   TouchEvent touch = touch_event_unpack(data);
+  const bool strip_handled = notification_strip_handle_touch(&touch);
 #ifdef TOUCH_HOLD_SUPPORTED
   // Observe the watchface hold gesture without consuming or altering the touch flow.
-  prv_touch_hold_handle(&touch);
+  if (!strip_handled) {
+    prv_touch_hold_handle(&touch);
+  }
 #endif
   // Raw touches only navigate (and hold the backlight) while the
   // interaction session is active; unarmed contact on the idle watchface
@@ -523,7 +527,9 @@ static void prv_touch_raw(void *data, void *context) {
   if (!is_modal_focused && !app_manager_is_watchface_running()) {
     prv_map_touch_to_app_framebuffer(&touch);
   }
-  touch_deliver(&touch, app_masked);
+  if (!strip_handled) {
+    touch_deliver(&touch, app_masked);
+  }
 }
 
 static struct pbl_wire_subscriber s_touch_raw_subscriber = {

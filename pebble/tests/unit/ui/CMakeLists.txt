@@ -644,3 +644,10 @@ pebble_unit_test(test_option_menu_window
 
 add_subdirectory(recognizer)
 add_subdirectory(touch_guard)
+
+pebble_unit_test(test_notification_strip
+  SOURCES
+    pebble/apps/common/popups/notifications/notification_strip_text.c
+    lib/util/utf8_string.c
+    lib/util/utf8.c
+)

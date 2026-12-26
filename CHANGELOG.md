@@ -59,6 +59,14 @@ section was checked on a watch.
 - A one-page [watch check](docs/vibbleos/watch-check.md) for trying a build on a
   wrist, and a [recipe](.agents/skills/add-feature/SKILL.md) that AI agents
   follow when asked for a new feature.
+- Watchface notification strip (PebbleOS #3505): *Settings > Notifications >
+  Watchface Strip* (*Striscia sul quadrante*), **off by default**. While the
+  watchface is showing, a notification slides up as a strip at the bottom with
+  the app colour and icon, sender and first line; Up, Down, Select or a tap
+  opens the full message, Back or a right swipe hides it, and it otherwise
+  hides after *Notification Duration* (or stays with *None*). New notifications
+  replace it; apps still show notifications full screen. Not tried in the
+  emulator or on a watch.
 - Dictation lock (PebbleOS #3529): dictation waits 2.5 seconds of silence
   instead of 2, and can record through a longer pause. While it says
   *Listening* (*In ascolto*), press Up or tap the padlock to lock it: the text

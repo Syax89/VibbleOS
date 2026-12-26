@@ -411,6 +411,9 @@ static DarkModeSchedule s_dark_mode_schedule = DEFAULT_DARK_MODE_SCHEDULE;
 static bool s_watchface_saver_pause_animations = false;
 static bool s_watchface_saver_at_low_battery = false;
 
+#define PREF_KEY_NOTIFICATION_STRIP_ENABLED "notificationStripEnabled"
+static bool s_notification_strip_enabled = false;
+
 #define PREF_KEY_MENU_SCROLL_WRAP_AROUND    "menuScrollWrapAround"
 #define PREF_KEY_MENU_SCROLL_VIBE_BEHAVIOR  "menuScrollVibeBehavior"
 #define PREF_KEY_MUSIC_SHOW_VOLUME_CONTROLS "musicShowVolumeControls"
@@ -1260,6 +1263,11 @@ static bool prv_set_s_watchface_saver_pause_animations(bool *enabled) {
 static bool prv_set_s_watchface_saver_at_low_battery(bool *enabled) {
   s_watchface_saver_at_low_battery = *enabled;
   watchface_saver_updater_prefs_changed();
+  return true;
+}
+
+static bool prv_set_s_notification_strip_enabled(bool *enabled) {
+  s_notification_strip_enabled = *enabled;
   return true;
 }
 
@@ -2904,4 +2912,12 @@ bool shell_prefs_get_watchface_saver_at_low_battery(void) {
 
 void shell_prefs_set_watchface_saver_at_low_battery(bool enabled) {
   prv_pref_set(PREF_KEY_WATCHFACE_SAVER_AT_LOW_BATTERY, &enabled, sizeof(enabled));
+}
+
+bool shell_prefs_get_notification_strip_enabled(void) {
+  return s_notification_strip_enabled;
+}
+
+void shell_prefs_set_notification_strip_enabled(bool enabled) {
+  prv_pref_set(PREF_KEY_NOTIFICATION_STRIP_ENABLED, &enabled, sizeof(enabled));
 }

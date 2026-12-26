@@ -418,3 +418,7 @@ void shell_prefs_set_watchface_saver_pause_animations(bool enabled);
 //! Turns the saver on at 20% battery or less, and off while charging. Off by default.
 bool shell_prefs_get_watchface_saver_at_low_battery(void);
 void shell_prefs_set_watchface_saver_at_low_battery(bool enabled);
+
+//! Shows phone notifications as a strip at the bottom of the watchface. Off by default.
+bool shell_prefs_get_notification_strip_enabled(void);
+void shell_prefs_set_notification_strip_enabled(bool enabled);

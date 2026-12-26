@@ -14,6 +14,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/low_power.h>
 #include <pebble/graphics/ui/click_internal.h>
+#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -290,6 +291,9 @@ void watchface_init(void) {
 
 void watchface_handle_button(ButtonId id, bool down) {
   if (prv_should_ignore_button_click()) {
+    return;
+  }
+  if (notification_strip_handle_button(id, down)) {
     return;
   }
   if (down) {

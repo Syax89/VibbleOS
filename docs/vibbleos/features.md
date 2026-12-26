@@ -35,6 +35,7 @@ says how to use it.
 | [No lone timestamp](guide.md#no-lone-timestamp-on-round-cards) on a last page | Round watches only, not Time 2 | On | Tests | Not checked on round hardware |
 | [Shake to close](guide.md#shake-to-close): shaking the wrist takes the notification off the screen | *Settings > Notifications > Shake to Close* | Off | Tests, emulator, watch (Time 2) | In 1.0.0 the wrist movement that lights the screen can also close it (changed on `main`, not released or tried on a wrist); walking or gestures may too |
 | [Call light separate](guide.md#call-light-separate) (1.0.1): calls can light the screen even with notification light off (upstream PR 3511) | *Settings > Notifications > Call Backlight* | On, as calls already light the screen | Upstream tests; not tried on a Time 2 | Phone app has no control for it yet |
+| [Watchface notification strip](guide.md#watchface-notification-strip) (1.0.1): notifications slide up at the bottom and leave the clock visible (PebbleOS 3505) | *Settings > Notifications > Watchface Strip* | Off | Targeted unit tests and `obelix@pvt` build pass on Mac Studio; not seen on a screen | Round screens not evaluated; watchfaces that ignore the free area may cover the clock; power not measured; phone app has no control for it yet |
 
 ### Calls
 
@@ -194,6 +195,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Backlight colour on the watch | upstream PR 3519 | Joseph Mearman |
 | Night colour fade | upstream PR 3520 | Joseph Mearman |
 | Dictation lock and action bar touch fixes | upstream PR 3529 | Eric Migicovsky |
+| Watchface notification strip | VibbleOS (PebbleOS issue 3505) | VibbleOS |
 | Bluetooth security fixes | upstream PR 3514, from Apache NimBLE | Ave Özkal, Joshua Jun, Apache NimBLE authors |
 | Dictation kept when a notification covers it | upstream PR 3509 | Vladislav Lapin |
 | Time after a time zone or hour change | VibbleOS (upstream report 3507) | VibbleOS |

@@ -95,6 +95,9 @@ void timeline_peek_push(void);
 //! Toggles whether TimelinePeek is enabled. Used by the qemu serial protocol for the SDK.
 void timeline_peek_set_enabled(bool enabled);
 
+//! Hides Timeline Peek while another bottom overlay, such as the notification strip, uses that space.
+void timeline_peek_set_suspended(bool suspended);
+
 //! Shows the current state of the Timeline Peek service
 void timeline_peek_handle_peek_changed(void);
 
