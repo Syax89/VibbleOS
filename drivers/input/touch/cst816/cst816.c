@@ -327,6 +327,7 @@ static int prv_wake(const struct pbl_touch_cst816 *cst) {
 
   state->palm_down = false;
   state->palm_click_pending = false;
+  state->last_irq_ticks = 0U;
   return pbl_intc_enable(&cst->irq);
 }
 
@@ -443,6 +444,9 @@ static int prv_sleep(const struct pbl_touch_cst816 *cst, bool awake) {
       (void)pbl_intc_enable(&cst->irq);
       return ret;
     }
+    state->palm_down = false;
+    state->palm_click_pending = false;
+    state->last_irq_ticks = 0U;
   }
 
   ret = prv_write(cst, CST816_POWER_MODE_REG, CST816_POWER_MODE_SLEEP);
@@ -452,6 +456,7 @@ static int prv_sleep(const struct pbl_touch_cst816 *cst, bool awake) {
     return ret;
   }
 
+  state->last_irq_ticks = 0U;
   state->enabled = false;
   return 0;
 }
