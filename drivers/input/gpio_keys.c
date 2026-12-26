@@ -4,17 +4,35 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/input/gpio_keys.h>
 #include <pbl/input/input.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/util/misc.h>
 
 static void prv_report(struct pbl_input_gpio_keys_key_state *state) {
-  int pressed = pbl_gpio_get(&state->key->gpio);
+  uint32_t generation;
+  int level;
+  bool pressed;
 
-  if (pressed < 0 || (pressed != 0) == state->pressed) {
+  pbl_irq_lock();
+  generation = state->generation;
+  pbl_irq_unlock();
+
+  // The pin may be on a sleeping expander, so read it without interrupts locked
+  level = pbl_gpio_get(&state->key->gpio);
+  if (level < 0) {
+    return;
+  }
+  pressed = level != 0;
+
+  pbl_irq_lock();
+  if (state->generation != generation || pressed == state->pressed) {
+    pbl_irq_unlock();
     return;
   }
 
-  state->pressed = pressed != 0;
-  pbl_input_report_key(state->key->code, state->pressed, true);
+  state->pressed = pressed;
+  pbl_irq_unlock();
+
+  pbl_input_report_key(state->key->code, pressed, true);
 }
 
 static void prv_debounced(struct pbl_timer *timer) {
@@ -30,6 +48,10 @@ static void prv_debounced_work(struct pbl_work *work) {
 static void prv_edge(void *arg) {
   struct pbl_input_gpio_keys_key_state *state = arg;
   pbl_timeout_t delay = PBL_MSEC(state->key->debounce_interval_ms);
+
+  pbl_irq_lock();
+  state->generation++;
+  pbl_irq_unlock();
 
 #ifdef CONFIG_GPIO_CAN_SLEEP
   if (pbl_gpio_can_sleep(&state->key->gpio)) {
@@ -58,6 +80,7 @@ static int prv_key_init(const struct pbl_input_gpio_keys_key *key,
 
   state->key = key;
   state->pressed = false;
+  state->generation = 0U;
   pbl_timer_init(&state->timer, prv_debounced);
 #ifdef CONFIG_GPIO_CAN_SLEEP
   pbl_delayed_work_init(&state->dwork, prv_debounced_work);

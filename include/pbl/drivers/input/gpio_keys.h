@@ -56,6 +56,8 @@ struct pbl_input_gpio_keys_key_state {
   struct pbl_delayed_work dwork;
 #endif
   bool pressed;
+  // Incremented on every edge, so a debounce sample overtaken by an edge is discarded
+  uint32_t generation;
 };
 /** @endcond */
 
