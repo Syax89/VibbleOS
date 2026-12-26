@@ -9,6 +9,7 @@
 #include <pbl/drivers/crc/driver.h>
 #include <pbl/drivers/crc/sf32lb.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/logging/logging.h>
@@ -30,6 +31,9 @@ PBL_LOG_MODULE_DECLARE(driver_crc, CONFIG_DRIVER_CRC_LOG_LEVEL);
 // Longest run fed to the unit with interrupts locked
 #define BURST_LEN 256U
 
+// A word takes well under a microsecond; wait generously before giving up on the unit
+#define DONE_TIMEOUT_US 1000U
+
 enum algo {
   ALGO_CRC32,
   ALGO_CRC32_LEGACY,
@@ -43,8 +47,10 @@ static inline void prv_putreg(const struct pbl_crc_sf32lb *unit, uint32_t offset
   pbl_writel(value, unit->base + offset);
 }
 
-static uint32_t prv_burst(const struct pbl_crc_sf32lb *unit, enum algo algo, uint32_t value,
-                          const uint8_t *data, size_t len) {
+// Processes a whole burst or nothing: on timeout the unit may have consumed part of the burst,
+// so the caller keeps the previous value and the whole burst is left to software.
+static int prv_burst(const struct pbl_crc_sf32lb *unit, enum algo algo, uint32_t value,
+                     const uint8_t *data, size_t len, uint32_t *result) {
   // The unit keeps its register unreflected: a reflected CRC-32 resumes from the bit-reversed
   // complement of its output.
   const uint32_t cr = (algo == ALGO_CRC32) ? CR_CRC32 : CR_CRC32_LEGACY;
@@ -59,13 +65,17 @@ static uint32_t prv_burst(const struct pbl_crc_sf32lb *unit, enum algo algo, uin
     memcpy(&word, &data[i], sizeof(word));
     // The unit consumes words in memory order; the legacy checksum takes each one MSB first.
     prv_putreg(unit, SF32LB52_CRC_DR_OFFSET, (algo == ALGO_CRC32) ? word : PBL_BSWAP32(word));
-    while ((prv_getreg(unit, SF32LB52_CRC_SR_OFFSET) & CRC_SR_DONE) == 0U) {
+    int ret = PBL_POLL_BUSY_US(
+        (prv_getreg(unit, SF32LB52_CRC_SR_OFFSET) & CRC_SR_DONE) != 0U, 1U, DONE_TIMEOUT_US);
+    if (ret != 0) {
+      return ret;
     }
   }
 
   value = prv_getreg(unit, SF32LB52_CRC_DR_OFFSET);
+  *result = (algo == ALGO_CRC32) ? ~value : value;
 
-  return (algo == ALGO_CRC32) ? ~value : value;
+  return 0;
 }
 
 static size_t prv_compute(const struct pbl_crc_sf32lb *unit, enum algo algo, uint32_t *value,
@@ -76,15 +86,20 @@ static size_t prv_compute(const struct pbl_crc_sf32lb *unit, enum algo algo, uin
 
   while (done < total) {
     const size_t burst = (total - done < BURST_LEN) ? (total - done) : BURST_LEN;
+    uint32_t next = *value;
 
     pbl_irq_lock();
     if (pbl_clk_enable(&unit->clk) != 0) {
       pbl_irq_unlock();
       break;
     }
-    *value = prv_burst(unit, algo, *value, &bytes[done], burst);
+    const int ret = prv_burst(unit, algo, *value, &bytes[done], burst, &next);
     pbl_clk_disable(&unit->clk);
     pbl_irq_unlock();
+    if (ret != 0) {
+      break;
+    }
+    *value = next;
     done += burst;
   }
 
