@@ -153,7 +153,12 @@ static int prv_set_rate_hw(uint8_t rate_hz) {
 }
 
 static pbl_tick_t prv_poll_period_ticks(uint8_t rate_hz) {
-  return pbl_ms_to_ticks(PBL_DIV_ROUND_UP(1000U, rate_hz));
+  // Floor the period so polling is never slower than the ODR: with tick rounding, polling a
+  // fraction of a tick early is safe while a late poll can miss a sample.
+  const uint64_t period_us = PBL_USEC_PER_SEC / rate_hz;
+  const pbl_tick_t ticks = (pbl_tick_t)(period_us * PBL_TICK_HZ / PBL_USEC_PER_SEC);
+  // A zero period would submit the work immediately, forever.
+  return ticks > 0U ? ticks : 1U;
 }
 
 static void prv_update_poll(void) {
