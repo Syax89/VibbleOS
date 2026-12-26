@@ -12,7 +12,7 @@
 static void prv_do_transition(VoiceUiData *data, VoiceUiState state) {
 }
 
-static void prv_disable_select_click(VoiceUiData *data) {
+static void prv_hide_action_bar(VoiceUiData *data) {
 }
 
 static void prv_show_retry_text(VoiceUiData *data, const VoiceEvent *event) {
