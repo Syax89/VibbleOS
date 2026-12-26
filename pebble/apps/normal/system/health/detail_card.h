@@ -73,10 +73,12 @@ typedef struct HealthDetailHeader {
   void *context;
 } HealthDetailHeader;
 
-//! Optional action button under the chart's first page. The label is asked at draw time so it can
-//! change without rebuilding the card.
+//! Optional action button under the chart's first page, or at the bottom of the header page on a
+//! card without a chart. The label is asked at draw time so it can change without rebuilding the
+//! card.
 typedef struct HealthDetailAction {
-  uint32_t icon;
+  uint32_t icon; //!< 0 for none
+  GColor fill;   //!< Button color, GColorClear for the default
   const char *(*get_label)(void *context);
   void (*activate)(void *context);
   void *context;
@@ -157,6 +159,9 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
 
 //! Destroys a HealthDetailCard
 void health_detail_card_destroy(HealthDetailCard *detail_card);
+
+//! Height a header page leaves free at its bottom for the action button, 0 without one
+int16_t health_detail_card_header_action_space(HealthDetailCard *detail_card);
 
 //! Redraw the card after its action label or content changed
 void health_detail_card_mark_dirty(HealthDetailCard *detail_card);

@@ -38,6 +38,7 @@ pebble_unit_test(test_health_card_view
     pebble/apps/normal/system/health/activity_summary_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
     pebble/apps/normal/system/health/hr_measure.c
+    pebble/apps/normal/system/health/spo2_icon.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/normal/system/health/hr_summary_card.c
     pebble/apps/normal/system/health/sleep_detail_card.c
@@ -181,6 +182,7 @@ pebble_unit_test(test_health_hr_summary_card
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
     pebble/apps/normal/system/health/hr_measure.c
+    pebble/apps/normal/system/health/spo2_icon.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/normal/system/health/hr_summary_card.c
     pebble/apps/common/applib/pbl_std/strftime.c
@@ -226,6 +228,7 @@ pebble_unit_test(test_health_spo2_summary_card
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
     pebble/apps/normal/system/health/hr_measure.c
+    pebble/apps/normal/system/health/spo2_icon.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/normal/system/health/spo2_summary_card.c
     pebble/apps/normal/system/health/spo2_detail_card.c
@@ -359,6 +362,7 @@ pebble_unit_test(test_health_hr_detail_card
     pebble/apps/normal/system/health/detail_card.c
     pebble/apps/normal/system/health/hr_detail_card.c
     pebble/apps/normal/system/health/hr_measure.c
+    pebble/apps/normal/system/health/spo2_icon.c
     pebble/apps/normal/system/health/hr_chart.c
     pebble/apps/common/applib/pbl_std/strftime.c
     pebble/apps/common/applib/pbl_std/timelocal.c

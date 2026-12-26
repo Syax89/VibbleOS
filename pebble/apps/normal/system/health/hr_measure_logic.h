@@ -11,6 +11,8 @@
 
 #define HR_MEASURE_TIMEOUT_MS       45000
 #define HR_MEASURE_CANCEL_NOTICE_MS 2000
+//! The activity service ends a blood oxygen measurement on its own; this is only the backstop
+#define SPO2_MEASURE_TIMEOUT_MS 65000
 
 typedef enum HrMeasureBlock {
   HrMeasureBlock_None,

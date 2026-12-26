@@ -7,6 +7,7 @@
 #include <pbl/util/math.h>
 
 #include <apps/normal/system/health/data.h>
+#include <apps/normal/system/health/hr_measure.h>
 #include <apps/normal/system/health/spo2_chart.h>
 #include <apps/normal/system/health/spo2_detail_card.h>
 #include <fake_rtc.h>
@@ -31,6 +32,13 @@ bool clock_is_24h_style(void) {
 
 bool activity_prefs_spo2_is_enabled(void) {
   return s_spo2_enabled;
+}
+
+// The measurement screen has its own code: the card only opens it from its button
+void health_spo2_measure_start(HrMeasureUiCallback callback, void *context) {
+}
+
+void hr_measure_detach(void) {
 }
 
 PBL_TEST_SETUP(health_spo2_detail_card) {
@@ -94,17 +102,20 @@ PBL_TEST(health_spo2_detail_card, render_off) {
   s_spo2_enabled = false;
   const ActivitySpO2History history = {};
   prv_render_detail(&history);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_spo2_detail_card, render_no_data) {
   const ActivitySpO2History history = {};
   prv_render_detail(&history);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_spo2_detail_card, render_one_reading) {
   ActivitySpO2History history = {};
   prv_add_reading(&history, 97, 100000 - 600);
   prv_render_detail(&history);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_spo2_detail_card, render_chart) {
@@ -115,6 +126,7 @@ PBL_TEST(health_spo2_detail_card, render_chart) {
   prv_add_reading(&history, 96, 100000 - 5 * PBL_SEC_PER_MIN);
   prv_add_reading(&history, 97, 100000 - 600);
   prv_render_detail(&history);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
 PBL_TEST(health_spo2_detail_card, chart_groups_hours_and_range) {

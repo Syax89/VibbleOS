@@ -88,6 +88,8 @@
 #define PAGE_DOT_SPACING     (9)
 #define MAX_NUM_PAGES        (5)
 #define ACTION_BUTTON_GAP    (6)
+//! Room under the button of a header page
+#define HEADER_ACTION_BOTTOM PBL_IF_ROUND_ELSE(22, 6)
 #define ACTION_BUTTON_PAD_Y  (6)
 #define ACTION_BUTTON_PAD_X  (4)
 #define ACTION_ICON_GAP      (3)
@@ -568,7 +570,10 @@ static void prv_draw_action(HealthDetailCard *detail_card, GContext *ctx, const 
     detail_card->action_rect = GRectZero;
     return;
   }
-  const GColor fill = PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack);
+  const GColor fill = PBL_IF_COLOR_ELSE(gcolor_equal(detail_card->action.fill, GColorClear)
+                                            ? GColorDarkCandyAppleRed
+                                            : detail_card->action.fill,
+                                        GColorBlack);
   const GColor fg = gcolor_legible_over(fill);
   graphics_context_set_fill_color(ctx, fill);
   graphics_fill_round_rect(ctx, rect, CORNER_RADIUS, GCornersAll);
@@ -714,6 +719,38 @@ static void prv_draw_zones_page(HealthDetailCard *detail_card, GContext *ctx, in
   }
 }
 
+// A header page with a button keeps it at its bottom
+static GRect prv_header_action_rect(HealthDetailCard *detail_card) {
+  const GRect bounds = detail_card->window.layer.bounds;
+#if PBL_ROUND
+  // As wide as the circle allows where the button sits
+  int16_t width = bounds.size.w * 2 / 3;
+  const int16_t first_height = prv_action_height(detail_card, width);
+  width = PBL_MIN(
+      prv_round_column(&bounds, bounds.size.h - HEADER_ACTION_BOTTOM - first_height, first_height)
+          .size.w,
+      width);
+#else
+  const int16_t width = bounds.size.w - (2 * PAGE_MARGIN) + 8;
+#endif
+  const int16_t height = prv_action_height(detail_card, width);
+  return GRect((bounds.size.w - width) / 2, bounds.size.h - HEADER_ACTION_BOTTOM - height, width,
+               height);
+}
+
+static bool prv_has_header_action(const HealthDetailCard *detail_card) {
+  return detail_card->header.draw && !detail_card->chart.draw &&
+         (prv_action_label(detail_card) != nullptr);
+}
+
+int16_t health_detail_card_header_action_space(HealthDetailCard *detail_card) {
+  if (!prv_has_header_action(detail_card)) {
+    return 0;
+  }
+  return detail_card->window.layer.bounds.size.h - prv_header_action_rect(detail_card).origin.y +
+         ACTION_BUTTON_GAP;
+}
+
 static void prv_draw_page(HealthDetailCard *detail_card, GContext *ctx,
                           const HealthDetailPages *pages, int page) {
   switch (pages->pages[page]) {
@@ -722,6 +759,11 @@ static void prv_draw_page(HealthDetailCard *detail_card, GContext *ctx,
           GRect(0, page * prv_page_height(detail_card), detail_card->window.layer.bounds.size.w,
                 detail_card->header.height);
       detail_card->header.draw(ctx, &header_rect, detail_card->header.context);
+      if (prv_has_header_action(detail_card)) {
+        GRect action_rect = prv_header_action_rect(detail_card);
+        action_rect.origin.y += header_rect.origin.y;
+        prv_draw_action(detail_card, ctx, &action_rect);
+      }
       break;
     }
     case HealthDetailPage_Header2: {

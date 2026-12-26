@@ -3134,6 +3134,82 @@ PBL_TEST(activity, spo2_deferred_while_walking) {
 }
 
 // ---------------------------------------------------------------------------------------
+static ActivityState *prv_start_spo2_measure_test(void) {
+  activity_prefs_set_spo2_enabled(true);
+  activity_prefs_set_spo2_measurement_interval(HRMonitoringInterval_10Min);
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  ActivityState *state = activity_private_state();
+  // Flat and walking: both hold a periodic window back, neither holds back the wearer's
+  state->hr.currently_sampling = false;
+  state->last_orientation = 0x00;
+  state->last_minute_steps = ACTIVITY_SPO2_MAX_STEPS_PER_MIN + 1;
+  s_hrm_manager_last_features = 0;
+
+  pbl_test_assert(activity_spo2_measure_start());
+  uint8_t percent = 1;
+  pbl_test_assert(activity_spo2_measure_poll(&percent));
+  pbl_test_assert_eq(percent, 0);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(state->spo2.currently_sampling);
+  pbl_test_assert_eq(s_hrm_manager_last_features, HRMFeature_SpO2);
+  return state;
+}
+
+// A measurement asked for by the wearer ends at the first high-confidence reading.
+PBL_TEST(activity, spo2_measure_now_ends_on_good_reading) {
+  ActivityState *state = prv_start_spo2_measure_test();
+  uint8_t percent = 0;
+
+  prv_put_spo2(95, 60, false);
+  pbl_test_assert(activity_spo2_measure_poll(&percent));
+  pbl_test_assert_eq(percent, 95);
+
+  prv_put_spo2(97, HRM_CONFIDENCE_HIGH, false);
+  pbl_test_assert(!activity_spo2_measure_poll(&percent));
+  pbl_test_assert_eq(percent, 97);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(s_hrm_manager_last_features, 0);
+
+  activity_prefs_set_spo2_enabled(false);
+}
+
+// It keeps going past the periodic early abort and stops at its own limit.
+PBL_TEST(activity, spo2_measure_now_times_out) {
+  ActivityState *state = prv_start_spo2_measure_test();
+  uint8_t percent = 1;
+
+  fake_rtc_set_ticks(pbl_uptime_ticks() + ((ACTIVITY_SPO2_MANUAL_MAX_SEC - 1) * PBL_TICK_HZ));
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(activity_spo2_measure_poll(&percent));
+  pbl_test_assert(state->spo2.currently_sampling);
+
+  fake_rtc_set_ticks(pbl_uptime_ticks() + PBL_TICK_HZ);
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(!activity_spo2_measure_poll(&percent));
+  pbl_test_assert_eq(percent, 0);
+  pbl_test_assert(!state->spo2.currently_sampling);
+
+  activity_prefs_set_spo2_enabled(false);
+}
+
+PBL_TEST(activity, spo2_measure_now_stop) {
+  ActivityState *state = prv_start_spo2_measure_test();
+  uint8_t percent = 1;
+
+  activity_spo2_measure_stop();
+  pbl_test_assert(!activity_spo2_measure_poll(&percent));
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(s_hrm_manager_last_features, 0);
+
+  // Off means it does not start
+  activity_prefs_set_spo2_enabled(false);
+  pbl_test_assert(!activity_spo2_measure_start());
+}
+
+// ---------------------------------------------------------------------------------------
 // Today is Thursday
 PBL_TEST(activity, prv_set_metric) {
   activity_start_tracking(false /*test_mode*/);

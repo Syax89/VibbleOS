@@ -3587,6 +3587,10 @@ msgid "Measure HR now"
 msgstr "Misura ora il battito"
 
 #. VibbleOS
+msgid "Measure now"
+msgstr "Misura ora"
+
+#. VibbleOS
 msgid "Measurement cancelled"
 msgstr "Misura annullata"
 
@@ -3621,6 +3625,10 @@ msgstr "Caricatore collegato"
 #. VibbleOS
 msgid "Unplug the charger to measure your heart rate."
 msgstr "Stacca il caricatore per misurare il battito."
+
+#. VibbleOS
+msgid "Unplug the charger to measure your SpO2."
+msgstr "Stacca il caricatore per misurare l'ossigeno."
 
 #. VibbleOS
 msgid "HR Monitoring is off"

@@ -352,15 +352,25 @@ is a change: before, the sensor ran for every manual workout.
 - **Detail screen:** tap the card or press Select; Back returns. It shows the
   last reading and its time, a chart of today's readings, the lowest and highest
   and how many there are. With one reading or none it says why there is no chart.
-- The history covers today only and starts again at midnight. There is no
-  on-demand measurement. **It is not a medical device.**
+- **Measure now:** on the detail screen press Select or tap the button *Measure
+  now*, with the watch worn snugly and the charger unplugged, and keep your arm
+  still. "Measuring…" shows with the lungs icon for at most about a minute.
+  Select (the X) or Back cancels, and the button then reads *Measurement
+  cancelled* for 2 seconds. The first good reading shows as "Reading complete"
+  with the percentage, and goes into the card and today's chart; otherwise
+  "Could not measure". Both [stay until you close them](#notices-that-stay).
+  With the charger plugged in nothing is measured and a notice says why. With
+  *SpO2* off the button is not shown.
+- The history covers today only and starts again at midnight. **It is not a
+  medical device.**
 - *Stand-By Mode* (*Settings > Battery*, on by default) stops the automatic
   readings after about 30 minutes without movement, so gaps are expected. From
   reading the code, not checked on a wrist.
 - Usability check: the card without a reading and the order of the cards were
   seen in Italian in the emulator; readings, *Yesterday* and the detail only in
   automated screen tests with sample values. **A real reading has never been
-  seen**, and neither screen was tried on a watch.
+  seen**, and neither screen was tried on a watch. *Measure now* has tests only:
+  no successful on-demand reading has been seen.
 
 ## Sleep and heart rate
 
@@ -798,7 +808,8 @@ never installed from a phone.
   lacks the VibbleOS texts. A watchface that looks only for `it_IT` may not
   recognize the watch as Italian.
 - New screens on `main` are translated too: *Stanotte* (Last night), *Misura
-  ora il battito* (Measure HR now) and *Carica in pausa* (Charging paused).
+  ora il battito* (Measure HR now), *Misura ora* (Measure now, blood oxygen) and
+  *Carica in pausa* (Charging paused).
   Several Settings and Health texts are shorter than before.
 - Open points: at `9b36e30e6` an emulator walk of the Settings menus, their
   notices and the built-in apps at the largest text size found no cut text;

@@ -406,10 +406,40 @@ static bool prv_spo2_wearer_is_still(void) {
 #endif // CONFIG_SERVICE_HRM
 
 // ------------------------------------------------------------------------------------------------
+// Close the window the wearer asked for. The next periodic one is a full period away.
+#ifdef CONFIG_SERVICE_HRM
+static void prv_spo2_manual_finish(uint32_t now_ts) {
+  s_activity_state.spo2.manual_wanted = false;
+  s_activity_state.spo2.manual_running = false;
+  if (s_activity_state.spo2.currently_sampling) {
+    prv_spo2_set_sampling(false, now_ts);
+  }
+  if (s_activity_state.spo2.manual_percent > 0) {
+    PBL_LOG_INFO("Diary: SpO2 measure now: %" PRIu8 " percent",
+                 s_activity_state.spo2.manual_percent);
+  } else {
+    PBL_LOG_INFO("Diary: SpO2 measure now: no reading");
+  }
+}
+#endif // CONFIG_SERVICE_HRM
+
+// ------------------------------------------------------------------------------------------------
 // If necessary, change the sampling period of our SpO2 subscription. Mirrors the heart rate
 // scheduler but runs on its own independent interval.
 static void prv_spo2_subscription_update(uint32_t now_ts) {
 #ifdef CONFIG_SERVICE_HRM
+  // The wearer's window follows its own rules: no wait for stillness, no early abort, and one
+  // high-confidence reading is enough
+  if (s_activity_state.spo2.manual_running) {
+    const bool expired =
+        now_ts >= s_activity_state.spo2.toggled_sampling_at_ts + ACTIVITY_SPO2_MANUAL_MAX_SEC;
+    if (!activity_prefs_spo2_is_enabled() || expired ||
+        (s_activity_state.spo2.num_high_confidence_samples > 0)) {
+      prv_spo2_manual_finish(now_ts);
+    }
+    return;
+  }
+
   // If SpO2 monitoring is disabled (master toggle off or "Disabled" interval), make sure
   // we're not sampling and skip.
   if (!activity_prefs_spo2_is_enabled() ||
@@ -502,8 +532,10 @@ static void prv_schedule_hr_spo2_review_locked(uint32_t now_ts) {
 
   if (s_activity_state.spo2.currently_sampling) {
     const uint32_t started_ts = s_activity_state.spo2.toggled_sampling_at_ts;
-    const uint32_t early = started_ts + ACTIVITY_SPO2_EARLY_ABORT_SEC;
-    const uint32_t off = started_ts + ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC;
+    const bool manual = s_activity_state.spo2.manual_running;
+    const uint32_t early = started_ts + (manual ? 0 : ACTIVITY_SPO2_EARLY_ABORT_SEC);
+    const uint32_t off =
+        started_ts + (manual ? ACTIVITY_SPO2_MANUAL_MAX_SEC : ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC);
     if (early > now_ts) {
       next_deadline = PBL_MIN(next_deadline, early);
     }
@@ -562,6 +594,9 @@ PBL_T_STATIC void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *cont
       s_activity_state.spo2.pending_quality = protobuf_log_hr_quality(confidence, false);
       s_activity_state.spo2.latest_percent = pct;
       s_activity_state.spo2.latest_time_utc = pbl_realtime();
+      if (s_activity_state.spo2.manual_running) {
+        s_activity_state.spo2.manual_percent = pct;
+      }
       // Keep today's readings on the watch for the SpO2 detail chart. Repeated samples from
       // the same measurement window update its one entry in the history.
       activity_spo2_history_record(pct, s_activity_state.spo2.latest_time_utc);
@@ -581,6 +616,8 @@ PBL_T_STATIC void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *cont
 static void prv_spo2_init(void) {
 #ifdef CONFIG_SERVICE_HRM
   s_activity_state.spo2.currently_sampling = false;
+  s_activity_state.spo2.manual_wanted = false;
+  s_activity_state.spo2.manual_running = false;
   s_activity_state.spo2.toggled_sampling_at_ts = time_get_uptime_seconds();
   // Dormant until a measurement window opens (see prv_spo2_set_sampling).
   s_activity_state.spo2.hrm_session = hrm_manager_subscribe_with_callback(
@@ -595,6 +632,9 @@ static void prv_spo2_init(void) {
 static void prv_spo2_deinit(void) {
 #ifdef CONFIG_SERVICE_HRM
   sys_hrm_manager_unsubscribe(s_activity_state.spo2.hrm_session);
+  s_activity_state.spo2.manual_wanted = false;
+  s_activity_state.spo2.manual_running = false;
+  s_activity_state.spo2.currently_sampling = false;
 #endif // CONFIG_SERVICE_HRM
 }
 
@@ -1736,6 +1776,63 @@ bool activity_get_spo2_today(ActivitySpO2History *history) {
 }
 
 // ------------------------------------------------------------------------------------------------
+#ifdef CONFIG_SERVICE_HRM
+// Open or close the wearer's window to match what the app last asked for. Runs on the system work
+// queue, like everything else that drives the sensor.
+static void prv_spo2_manual_apply_cb(void *context) {
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  if (s_activity_state.started) {
+    const uint32_t now_ts = time_get_uptime_seconds();
+    ActivitySpO2Support *spo2 = &s_activity_state.spo2;
+    if (spo2->manual_wanted && !spo2->manual_running) {
+      // Restarts a periodic window if one is open, so its time and counters are the wearer's
+      prv_spo2_set_sampling(true, now_ts);
+      spo2->manual_running = true;
+      PBL_LOG_INFO("Diary: SpO2 measure now started");
+    } else if (!spo2->manual_wanted && spo2->manual_running) {
+      prv_spo2_manual_finish(now_ts);
+    }
+    prv_schedule_hr_spo2_review_locked(now_ts);
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+}
+#endif // CONFIG_SERVICE_HRM
+
+bool activity_spo2_measure_start(void) {
+#ifdef CONFIG_SERVICE_HRM
+  if (!s_activity_state.started || !activity_prefs_spo2_is_enabled()) {
+    return false;
+  }
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  s_activity_state.spo2.manual_percent = 0;
+  s_activity_state.spo2.manual_wanted = true;
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  return pbl_sys_work_call(prv_spo2_manual_apply_cb, nullptr);
+#else
+  return false;
+#endif // CONFIG_SERVICE_HRM
+}
+
+void activity_spo2_measure_stop(void) {
+#ifdef CONFIG_SERVICE_HRM
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  const bool was_wanted = s_activity_state.spo2.manual_wanted;
+  s_activity_state.spo2.manual_wanted = false;
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  if (was_wanted) {
+    (void)pbl_sys_work_call(prv_spo2_manual_apply_cb, nullptr);
+  }
+#endif // CONFIG_SERVICE_HRM
+}
+
+bool activity_spo2_measure_poll(uint8_t *percent) {
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  *percent = s_activity_state.spo2.manual_percent;
+  const bool running = s_activity_state.spo2.manual_wanted;
+  pbl_mutex_unlock(&s_activity_state.mutex);
+  return running;
+}
+
 bool activity_get_spo2_last(ActivitySpO2Reading *last) {
   if (!last) {
     return false;

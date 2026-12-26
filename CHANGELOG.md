@@ -15,6 +15,8 @@ watch.
   Gestures > Quick Actions*.
 - Blood oxygen detail screen in the Health app: today's readings as a chart, with
   their range and number. Tap the card or press Select.
+- *Measure now* in the blood oxygen detail of the Health app: one SpO2 reading
+  on request, at most about a minute. It needs *SpO2* on. Not tried on a watch.
 - *Measure HR now* in the heart rate detail of the Health app: one reading on
   request, at most 45 seconds.
 - *Last night*, the first page of the sleep detail: time slept, from when to

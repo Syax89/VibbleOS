@@ -109,6 +109,7 @@ says how to use it.
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *HR During Activity* | *Settings > Health > HR During Activity* | **Off: manual workouts record no heart rate**; 1.0.1 says so in the row and once in *Workout* | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > SpO2* | On for apps; SpO2 measuring is Off | Tests | Needs a measured value to read |
 | [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card shown only with SpO2 on; measuring is Off | Tests, emulator (without a reading) | A real reading never seen; today only; *Stand-By Mode* leaves gaps; not a medical reading |
+| [Measure blood oxygen now](guide.md#blood-oxygen-on-the-watch) (1.0.1) | *Health >* blood oxygen detail | Button shown only with SpO2 on; measures only when asked | Tests, build | A successful reading never seen; not tried in the emulator or on a watch; not a medical reading |
 
 | [Sleep and sensor diary](guide.md#diary-in-the-watch-log) in the watch log (1.0.1) | Watch log; no screen | On with *Health Tracking* | Tests | Download from the phone app not tried; daily count restarts with the watch |
 

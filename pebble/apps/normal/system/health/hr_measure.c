@@ -4,6 +4,7 @@
 #include "hr_measure.h"
 
 #include "hr_measure_logic.h"
+#include "spo2_icon.h"
 
 #include <stdio.h>
 
@@ -34,10 +35,13 @@
 #include <resource/resource_ids.auto.h>
 
 #define ANIM_TICK_FALLBACK_MS 100
+//! Half a breath of the oxygen icon, in ticks of ANIM_TICK_FALLBACK_MS
+#define SPO2_BREATH_TICKS 6
 
 typedef struct HrMeasureState {
   HrMeasureUiCallback callback;
   void *callback_context;
+  bool spo2; //!< Which reading: blood oxygen, else heart rate
   Window window;
   Layer layer;
   ActionBarLayer action_bar;
@@ -120,7 +124,51 @@ static void prv_timeout_timer_cancel(void) {
 }
 
 static void prv_stop_sensor(void) {
-  (void)health_service_set_heart_rate_sample_period(0 /* interval_s */);
+  if (s_state.spo2) {
+    activity_spo2_measure_stop();
+  } else {
+    (void)health_service_set_heart_rate_sample_period(0 /* interval_s */);
+  }
+}
+
+//! End the running measurement and close its screen
+static void prv_close(void) {
+  s_state.measuring = false;
+  s_state.stopping = true;
+  prv_stop_sensor();
+  prv_anim_timer_cancel();
+  prv_timeout_timer_cancel();
+  if (s_state.window_pushed) {
+    window_stack_remove(&s_state.window, false /* animated */);
+    s_state.window_pushed = false;
+  }
+  s_state.stopping = false;
+}
+
+static void prv_charger_notice(void) {
+  prv_notice(pbl_i18n_noop("Charger connected"),
+             s_state.spo2 ? pbl_i18n_noop("Unplug the charger to measure your SpO2.")
+                          : pbl_i18n_noop("Unplug the charger to measure your heart rate."),
+             RESOURCE_ID_GENERIC_WARNING_TINY, false);
+}
+
+static void prv_fail(void) {
+  prv_notify(false);
+  prv_notice(pbl_i18n_noop("Could not measure"), pbl_i18n_noop("Keep still and try again."),
+             RESOURCE_ID_GENERIC_WARNING_TINY, false);
+}
+
+//! Close with the oxygen reading taken, or say that none came
+static void prv_finish_spo2(uint8_t percent) {
+  prv_close();
+  if (percent == 0) {
+    prv_fail();
+    return;
+  }
+  prv_notify(false);
+  char body[8];
+  snprintf(body, sizeof(body), "%u%%", (unsigned)percent);
+  prv_notice(pbl_i18n_noop("Reading complete"), body, RESOURCE_ID_GENERIC_CONFIRMATION_TINY, true);
 }
 
 static void prv_draw_measuring(Layer *layer, GContext *ctx);
@@ -131,21 +179,19 @@ static void prv_anim_tick(void *context) {
     return;
   }
   if (battery_get_precise_charge_state().is_plugged) {
-    s_state.measuring = false;
-    s_state.stopping = true;
-    prv_stop_sensor();
-    prv_anim_timer_cancel();
-    prv_timeout_timer_cancel();
-    if (s_state.window_pushed) {
-      window_stack_remove(&s_state.window, false /* animated */);
-      s_state.window_pushed = false;
-    }
-    s_state.stopping = false;
+    prv_close();
     prv_notify(false);
-    prv_notice(pbl_i18n_noop("Charger connected"),
-               pbl_i18n_noop("Unplug the charger to measure your heart rate."),
-               RESOURCE_ID_GENERIC_WARNING_TINY, false);
+    prv_charger_notice();
     return;
+  }
+  if (s_state.spo2) {
+    uint8_t percent = 0;
+    if (!activity_spo2_measure_poll(&percent)) {
+      prv_finish_spo2(percent);
+      return;
+    }
+    s_state.heart_frame = (s_state.heart_frame + 1U) % (2U * SPO2_BREATH_TICKS);
+    layer_mark_dirty(&s_state.layer);
   }
   if (s_state.heart_frames > 0) {
     s_state.heart_frame = (s_state.heart_frame + 1U) % s_state.heart_frames;
@@ -161,34 +207,21 @@ static void prv_timeout(void *context) {
   if (!s_state.measuring) {
     return;
   }
-  s_state.measuring = false;
-  s_state.stopping = true;
-  prv_stop_sensor();
-  prv_anim_timer_cancel();
-  if (s_state.window_pushed) {
-    window_stack_remove(&s_state.window, false /* animated */);
-    s_state.window_pushed = false;
+  if (s_state.spo2) {
+    uint8_t percent = 0;
+    (void)activity_spo2_measure_poll(&percent);
+    prv_finish_spo2(percent);
+    return;
   }
-  s_state.stopping = false;
-  prv_notify(false);
-  prv_notice(pbl_i18n_noop("Could not measure"), pbl_i18n_noop("Keep still and try again."),
-             RESOURCE_ID_GENERIC_WARNING_TINY, false);
+  prv_close();
+  prv_fail();
 }
 
 static void prv_cancel_measurement(void) {
   if (!s_state.measuring) {
     return;
   }
-  s_state.measuring = false;
-  s_state.stopping = true;
-  prv_stop_sensor();
-  prv_anim_timer_cancel();
-  prv_timeout_timer_cancel();
-  if (s_state.window_pushed) {
-    window_stack_remove(&s_state.window, false /* animated */);
-    s_state.window_pushed = false;
-  }
-  s_state.stopping = false;
+  prv_close();
   prv_show_cancelled_notice();
 }
 
@@ -226,7 +259,15 @@ static void prv_draw_measuring(Layer *layer, GContext *ctx) {
   const GFont bottom_font =
       fonts_get_system_font(large ? FONT_KEY_GOTHIC_28_BOLD : FONT_KEY_GOTHIC_24_BOLD);
 
-  if (s_state.heart && s_state.heart_frames > 0) {
+  if (s_state.spo2) {
+    const GColor bg = system_theme_get_bg_color();
+    // The ring breathes while the reading is taken
+    const GColor ring = PBL_IF_COLOR_ELSE(
+        (s_state.heart_frame < SPO2_BREATH_TICKS) ? GColorTiffanyBlue : GColorCeleste, fg);
+    const GPoint offset =
+        GPoint(content.origin.x + (content.size.w / 2) - 100, content.origin.y - 46);
+    health_spo2_icon_draw(ctx, offset, ring, bg, fg);
+  } else if (s_state.heart && s_state.heart_frames > 0) {
     GDrawCommandFrame *frame =
         gdraw_command_sequence_get_frame_by_index(s_state.heart, s_state.heart_frame);
     const GSize heart_size = gdraw_command_sequence_get_bounds_size(s_state.heart);
@@ -246,7 +287,8 @@ static void prv_draw_measuring(Layer *layer, GContext *ctx) {
 
   graphics_context_set_text_color(ctx, fg);
   const int16_t title_h = fonts_get_font_height(title_font);
-  const GRect title_rect = GRect(content.origin.x, content.origin.y + 78, content.size.w, title_h);
+  const GRect title_rect =
+      GRect(content.origin.x, content.origin.y + (s_state.spo2 ? 82 : 78), content.size.w, title_h);
   graphics_draw_text(ctx, s_state.measuring_title, title_font, title_rect, GTextOverflowModeFill,
                      GTextAlignmentCenter, nullptr);
 
@@ -269,7 +311,12 @@ static void prv_measuring_load(Window *window) {
   s_state.measuring_title = pbl_i18n_get(pbl_i18n_noop("Measuring…"), &s_state);
   s_state.measuring_hint = pbl_i18n_get(pbl_i18n_noop("Keep your arm still."), &s_state);
   s_state.measuring_cancel = pbl_i18n_get(pbl_i18n_noop("Tap to cancel"), &s_state);
-  s_state.heart = gdraw_command_sequence_create_with_resource(RESOURCE_ID_HEALTH_APP_PULSING_HEART);
+  s_state.heart =
+      s_state.spo2
+          ? nullptr
+          : gdraw_command_sequence_create_with_resource(RESOURCE_ID_HEALTH_APP_PULSING_HEART);
+  s_state.heart_frames = 0;
+  s_state.heart_interval_ms = 0;
   if (s_state.heart) {
     s_state.heart_frames = gdraw_command_sequence_get_num_frames(s_state.heart);
     const uint32_t duration = gdraw_command_sequence_get_total_duration(s_state.heart);
@@ -323,7 +370,7 @@ static void prv_show_measuring_window(void) {
   if (s_state.window_pushed) {
     return;
   }
-  window_init(&s_state.window, WINDOW_NAME("Measuring HR"));
+  window_init(&s_state.window, WINDOW_NAME("Measuring"));
   window_set_background_color(&s_state.window, system_theme_get_bg_color());
   window_set_user_data(&s_state.window, &s_state);
   window_set_window_handlers(&s_state.window, &(WindowHandlers){
@@ -336,47 +383,58 @@ static void prv_show_measuring_window(void) {
   app_window_stack_push(&s_state.window, true);
 }
 
-void hr_measure_start(HrMeasureUiCallback callback, void *context) {
+static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   // A new request replaces any notice still showing the previous cancellation.
   prv_clear_notice();
+  if (s_state.measuring) {
+    return;
+  }
+  s_state.spo2 = spo2;
   s_state.callback = callback;
   s_state.callback_context = context;
 
-  const HrMeasureBlock block = hr_measure_check_start(battery_get_precise_charge_state().is_plugged,
-                                                      activity_prefs_heart_rate_is_enabled());
+  const bool enabled =
+      spo2 ? activity_prefs_spo2_is_enabled() : activity_prefs_heart_rate_is_enabled();
+  const HrMeasureBlock block =
+      hr_measure_check_start(battery_get_precise_charge_state().is_plugged, enabled);
   if (block == HrMeasureBlock_Charger) {
     prv_notify(false);
-    prv_notice(pbl_i18n_noop("Charger connected"),
-               pbl_i18n_noop("Unplug the charger to measure your heart rate."),
-               RESOURCE_ID_GENERIC_WARNING_TINY, false);
+    prv_charger_notice();
     return;
   }
   if (block == HrMeasureBlock_HrOff) {
     prv_notify(false);
-    prv_notice(pbl_i18n_noop("HR Monitoring is off"),
+    prv_notice(spo2 ? pbl_i18n_noop("SpO2 off") : pbl_i18n_noop("HR Monitoring is off"),
                pbl_i18n_noop("To measure now, turn it on in Settings > Health."),
-               RESOURCE_ID_HEART_TINY, false);
+               spo2 ? RESOURCE_ID_GENERIC_WARNING_TINY : RESOURCE_ID_HEART_TINY, false);
     return;
   }
-  if (s_state.measuring) {
-    return;
-  }
-  if (!health_service_set_heart_rate_sample_period(1 /* interval_s */)) {
-    prv_notify(false);
-    prv_notice(pbl_i18n_noop("Could not measure"), pbl_i18n_noop("Keep still and try again."),
-               RESOURCE_ID_GENERIC_WARNING_TINY, false);
+  const bool started = spo2 ? activity_spo2_measure_start()
+                            : health_service_set_heart_rate_sample_period(1 /* interval_s */);
+  if (!started) {
+    prv_fail();
     return;
   }
 
   s_state.measuring = true;
   s_state.stopping = false;
+  s_state.heart_frame = 0;
   prv_show_measuring_window();
-  s_state.timeout_timer = app_timer_register(HR_MEASURE_TIMEOUT_MS, prv_timeout, nullptr);
+  s_state.timeout_timer = app_timer_register(spo2 ? SPO2_MEASURE_TIMEOUT_MS : HR_MEASURE_TIMEOUT_MS,
+                                             prv_timeout, nullptr);
   s_state.anim_timer = app_timer_register(0, prv_anim_tick, nullptr);
 }
 
+void hr_measure_start(HrMeasureUiCallback callback, void *context) {
+  prv_start(false /* spo2 */, callback, context);
+}
+
+void health_spo2_measure_start(HrMeasureUiCallback callback, void *context) {
+  prv_start(true /* spo2 */, callback, context);
+}
+
 void hr_measure_on_health_event(void) {
-  if (!s_state.measuring) {
+  if (!s_state.measuring || s_state.spo2) {
     return;
   }
   if (battery_get_precise_charge_state().is_plugged) {
@@ -390,16 +448,7 @@ void hr_measure_on_health_event(void) {
     return;
   }
 
-  s_state.measuring = false;
-  s_state.stopping = true;
-  prv_stop_sensor();
-  prv_anim_timer_cancel();
-  prv_timeout_timer_cancel();
-  if (s_state.window_pushed) {
-    window_stack_remove(&s_state.window, false /* animated */);
-    s_state.window_pushed = false;
-  }
-  s_state.stopping = false;
+  prv_close();
   prv_notify(false);
 
   char body[24];
@@ -410,16 +459,7 @@ void hr_measure_on_health_event(void) {
 void hr_measure_detach(void) {
   prv_clear_notice();
   if (s_state.measuring) {
-    s_state.measuring = false;
-    s_state.stopping = true;
-    prv_stop_sensor();
-    prv_anim_timer_cancel();
-    prv_timeout_timer_cancel();
-    if (s_state.window_pushed) {
-      window_stack_remove(&s_state.window, false /* animated */);
-      s_state.window_pushed = false;
-    }
-    s_state.stopping = false;
+    prv_close();
   }
   s_state.callback = nullptr;
   s_state.callback_context = nullptr;

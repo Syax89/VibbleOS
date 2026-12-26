@@ -4,6 +4,7 @@
 #include "spo2_detail_card.h"
 
 #include "detail_card.h"
+#include "hr_measure.h"
 #include "spo2_chart.h"
 
 #include <stdio.h>
@@ -57,6 +58,10 @@ typedef struct HealthSpo2DetailCardData {
   uint16_t num_readings;
   SpO2DetailState state;
   HealthSpo2Chart chart;
+  HealthDetailCard *detail_card;
+  const char *action_label;
+  const char *action_ready_label;
+  const char *action_cancelled_label;
 } HealthSpo2DetailCardData;
 
 static GSize prv_measure_text(GContext *ctx, const char *text, GFont font, int16_t width,
@@ -172,7 +177,7 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
     }
   } else {
     graphics_context_set_text_color(ctx, text_color);
-    graphics_draw_text(ctx, EM_DASH, value_font,
+    graphics_draw_text(ctx, "--", value_font,
                        GRect(top_column.origin.x, top_y, top_column.size.w, value_h),
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
     graphics_draw_text(ctx, pbl_i18n_get("No readings today", card_data), text_font,
@@ -180,11 +185,15 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
   }
 
-  // Bottom: short disclaimer, wrapped to fit the column
+  // Bottom: short disclaimer, wrapped to fit the column, above the button that measures now
+  const int16_t bottom_pad =
+      card_data->detail_card
+          ? PBL_MAX(health_detail_card_header_action_space(card_data->detail_card), SPO2_DETAIL_PAD)
+          : SPO2_DETAIL_PAD;
   const char *disclaimer = pbl_i18n_get("Not a medical device", card_data);
   const int16_t disclaimer_h =
-      prv_disclaimer_height(ctx, page, disclaimer, text_font, line_h, SPO2_DETAIL_PAD);
-  const int16_t disclaimer_y = page->size.h - SPO2_DETAIL_PAD - disclaimer_h;
+      prv_disclaimer_height(ctx, page, disclaimer, text_font, line_h, bottom_pad);
+  const int16_t disclaimer_y = page->size.h - bottom_pad - disclaimer_h;
   const GRect disclaimer_column = health_detail_card_page_column(page, disclaimer_y, disclaimer_h);
   graphics_context_set_text_color(ctx, text_color);
   graphics_draw_text(ctx, disclaimer, text_font, disclaimer_column, GTextOverflowModeWordWrap,
@@ -251,11 +260,8 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
   }
 }
 
-Window *health_spo2_detail_card_create(HealthData *health_data, const ActivitySpO2History *today) {
-  HealthSpo2DetailCardData *card_data = app_zalloc_check(sizeof(HealthSpo2DetailCardData));
-  card_data->health_data = health_data;
-  card_data->enabled = activity_prefs_spo2_is_enabled();
-
+// Take in today's readings and pick what the page shows
+static void prv_load(HealthSpo2DetailCardData *card_data, const ActivitySpO2History *today) {
   if (today) {
     card_data->count = today->count;
     card_data->min_percent = today->min_percent;
@@ -296,6 +302,44 @@ Window *health_spo2_detail_card_create(HealthData *health_data, const ActivitySp
   } else {
     card_data->state = SpO2DetailState_Chart;
   }
+}
+
+static const char *prv_action_get_label(void *context) {
+  HealthSpo2DetailCardData *card_data = context;
+  // With SpO2 off the page already says where to turn it on
+  return (card_data->state == SpO2DetailState_Off) ? nullptr : card_data->action_label;
+}
+
+// The measurement screen calls this when it closes: show the reading that came in
+static void prv_measure_notice_changed(void *context, bool cancelled_notice) {
+  HealthSpo2DetailCardData *card_data = context;
+  card_data->action_label =
+      cancelled_notice ? card_data->action_cancelled_label : card_data->action_ready_label;
+
+  health_data_update_spo2(card_data->health_data);
+  ActivitySpO2History *today = app_malloc_check(sizeof(*today));
+  health_data_spo2_get_today(today);
+  prv_load(card_data, today);
+  app_free(today);
+
+  if (card_data->detail_card) {
+    health_detail_card_mark_dirty(card_data->detail_card);
+  }
+}
+
+static void prv_action_activate(void *context) {
+  health_spo2_measure_start(prv_measure_notice_changed, context);
+}
+
+Window *health_spo2_detail_card_create(HealthData *health_data, const ActivitySpO2History *today) {
+  HealthSpo2DetailCardData *card_data = app_zalloc_check(sizeof(HealthSpo2DetailCardData));
+  card_data->health_data = health_data;
+  card_data->enabled = activity_prefs_spo2_is_enabled();
+  card_data->action_ready_label = pbl_i18n_get(pbl_i18n_noop("Measure now"), card_data);
+  card_data->action_cancelled_label =
+      pbl_i18n_get(pbl_i18n_noop("Measurement cancelled"), card_data);
+  card_data->action_label = card_data->action_ready_label;
+  prv_load(card_data, today);
 
   const HealthDetailCardConfig config = {
     .bg_follows_theme = true,
@@ -305,12 +349,21 @@ Window *health_spo2_detail_card_create(HealthData *health_data, const ActivitySp
           .draw = prv_draw_page,
           .context = card_data,
         },
+    .action =
+        &(HealthDetailAction){
+          .fill = PBL_IF_COLOR_ELSE(GColorTiffanyBlue, GColorClear),
+          .get_label = prv_action_get_label,
+          .activate = prv_action_activate,
+          .context = card_data,
+        },
     .data = card_data,
   };
-  return (Window *)health_detail_card_create(&config);
+  card_data->detail_card = health_detail_card_create(&config);
+  return (Window *)card_data->detail_card;
 }
 
 void health_spo2_detail_card_destroy(Window *window) {
+  hr_measure_detach();
   HealthDetailCard *card = (HealthDetailCard *)window;
   HealthSpo2DetailCardData *card_data = card->data;
   pbl_i18n_free_all(card_data);

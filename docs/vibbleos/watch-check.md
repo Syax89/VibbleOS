@@ -18,10 +18,11 @@ Firmware line in *Settings > System > Information*: ______________________
 | 4 | With *Health Tracking* and *SpO2* on, keeping still: a reading appears on the card, and a tap opens its detail. | |
 | 5 | Heart rate card, Select, *Measure HR now*, charger unplugged: a number in BPM comes out within 45 seconds. | |
 | 6 | Start it again and press Back: it stops and says *Measurement cancelled*. | |
-| 7 | *Battery > Stand-By Mode*, off and on again: the notice stays until you close it. | |
-| 8 | With *HR During Activity* off: *Workout* says once that heart rate is hidden. | |
-| 9 | Optional, *Charge Limit* at 80% on the charger: *Charging paused* shows with 80%, and charging stops there. | |
-| 10 | With *Text Size > Larger*: the screens above can be read in full. | |
+| 7 | Blood oxygen detail, *Measure now*, charger unplugged, arm still: a percentage comes out within about a minute. | |
+| 8 | *Battery > Stand-By Mode*, off and on again: the notice stays until you close it. | |
+| 9 | With *HR During Activity* off: *Workout* says once that heart rate is hidden. | |
+| 10 | Optional, *Charge Limit* at 80% on the charger: *Charging paused* shows with 80%, and charging stops there. | |
+| 11 | With *Text Size > Larger*: the screens above can be read in full. | |
 
 ## One night
 

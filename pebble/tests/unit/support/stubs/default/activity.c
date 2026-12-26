@@ -138,3 +138,14 @@ bool PBL_WEAK activity_start_tracking(bool test_mode) {
 bool PBL_WEAK activity_stop_tracking(void) {
   return true;
 }
+
+bool PBL_WEAK activity_spo2_measure_start(void) {
+  return true;
+}
+
+void PBL_WEAK activity_spo2_measure_stop(void) {
+}
+
+bool PBL_WEAK activity_spo2_measure_poll(uint8_t *percent) {
+  return true;
+}

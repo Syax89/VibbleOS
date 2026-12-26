@@ -117,6 +117,9 @@ typedef uint32_t ActivityScalarStore;
  */
 #define ACTIVITY_SPO2_EARLY_ABORT_SEC (45)
 
+/** @brief Longest a blood oxygen measurement asked for by the wearer runs, in seconds. */
+#define ACTIVITY_SPO2_MANUAL_MAX_SEC (60)
+
 /** @brief Minimum heart rate samples in a minute to report a zone above zone 0. */
 #define ACTIVITY_MIN_NUM_SAMPLES_FOR_HR_ZONE (5)
 
@@ -579,6 +582,14 @@ typedef struct {
   ActivityScalarStore latest_percent;
   /** UTC time of latest_percent, 0 if none. */
   uint32_t latest_time_utc;
+
+  // A measurement the wearer asked for from the Health app
+  /** Set by the app while it wants a reading. */
+  bool manual_wanted;
+  /** The sampling window now open is the wearer's one. */
+  bool manual_running;
+  /** Saturation read in the wearer's window, in percent, 0 if none. */
+  uint8_t manual_percent;
 } ActivitySpO2Support;
 
 /** @brief Activity service state. */

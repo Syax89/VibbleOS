@@ -1058,6 +1058,28 @@ bool activity_get_spo2_today(ActivitySpO2History *history);
  */
 bool activity_get_spo2_last(ActivitySpO2Reading *last);
 
+/**
+ * @brief Measure blood oxygen now, because the wearer asked for it.
+ *
+ * Unlike the periodic windows it does not wait for the watch to be still or off a flat position. It
+ * ends at the first high-confidence reading or after ACTIVITY_SPO2_MANUAL_MAX_SEC, and its readings
+ * are stored and logged like the periodic ones.
+ *
+ * @return false if it cannot start: activity tracking stopped, SpO2 off or no sensor.
+ */
+bool activity_spo2_measure_start(void);
+
+/** @brief Stop the measurement started by @ref activity_spo2_measure_start, if still running. */
+void activity_spo2_measure_stop(void);
+
+/**
+ * @brief Follow the measurement started by @ref activity_spo2_measure_start.
+ *
+ * @param[out] percent The reading taken so far, 0 if none
+ * @return true while the measurement is running.
+ */
+bool activity_spo2_measure_poll(uint8_t *percent);
+
 /** @brief Number of step averages per day, one per 15 minute interval. */
 #define ACTIVITY_NUM_METRIC_AVERAGES (4 * 24)
 /** @brief Step average value meaning unknown. */
