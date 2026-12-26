@@ -96,10 +96,6 @@ you have to install one, official or VibbleOS, before the watch works again.
 4. In *Devices*, tap *+*, pair the watch again and accept the update, or install
    the official file.
 
-If the watch works and only the phone has forgotten it, forget the phone on the
-watch too (*Settings > Bluetooth*), then pair again: from the code, the watch
-ignores a new pairing from a phone it still remembers.
-
 These steps come from the official help pages on
 [recovery mode](https://help.repebble.com/en/articles/14489518-recovery-sos-mode)
 and
@@ -107,3 +103,12 @@ and
 One Time 2 running VibbleOS was recovered from a black screen, without a record
 of the exact steps. Neither the released file nor a build made
 as above includes the bootloader or the recovery firmware.
+
+### If the phone no longer finds the watch
+
+If you tapped *Forget* on the phone but the watch still remembers it, pairing
+again is ignored: the watch only accepts a new bond when it is open to pairing,
+to protect it from nearby devices. On the watch open *Settings > Bluetooth*, tap
+the phone's name, choose *Forget* and close "You're all set" with the check.
+Then tap *+* in the Pebble app and pair again. This comes from the code and has
+not been tried on a watch.

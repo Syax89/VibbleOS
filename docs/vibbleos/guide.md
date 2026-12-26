@@ -60,6 +60,15 @@ watch.
   the check icon.
 - Open points: seen in the emulator and in tests; not tried on a watch.
 
+## Pairing again
+
+If you tapped *Forget* on the phone but the watch still remembers it, pairing
+again is ignored: the watch only accepts a new bond when it is open to pairing,
+to protect it from nearby devices. On the watch open *Settings > Bluetooth*, tap
+the phone's name, choose *Forget* and close "You're all set" with the check.
+Then tap *+* in the Pebble app and pair again. This comes from the code and has
+not been tried on a watch.
+
 ## Hold on the watchface
 
 - Where: the watchface, on touch watches such as Time 2. **On by default**, and

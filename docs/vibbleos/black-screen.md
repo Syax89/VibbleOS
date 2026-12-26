@@ -28,6 +28,9 @@ If the QR code never appears, take the watch off the charger, let the battery
 run out completely (this can take days), charge it and start again. This has not
 been tried.
 
+While the watch is in recovery these steps are enough. Once it works normally,
+see [If the phone no longer finds the watch](install.md#if-the-phone-no-longer-finds-the-watch).
+
 ## Which file to install
 
 The watch keeps **two copies** of the firmware and starts the one with the
