@@ -59,8 +59,8 @@ PBL_LOG_MODULE_DECLARE(driver_flash, CONFIG_DRIVER_FLASH_LOG_LEVEL);
 #define BFPT_DW1_READ_1_1_4      PBL_BIT(22)
 #define BFPT_DW2_DENSITY_EXP     PBL_BIT(31)
 #define BFPT_DW11_PAGE_SHIFT(dw) (((dw) >> 4) & 0xFU)
-#define BFPT_DW16_EN4B_WREN      PBL_BIT(15)
-#define BFPT_DW16_EX4B_WREN      PBL_BIT(25)
+#define BFPT_DW16_EN4B_WREN      PBL_BIT(25)
+#define BFPT_DW16_EX4B_WREN      PBL_BIT(15)
 
 // 4-byte address instruction table, DWORD 1
 #define FBAIT_FAST_1_1_1  PBL_BIT(1)
