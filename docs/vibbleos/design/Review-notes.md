@@ -38,7 +38,10 @@ The wording of every menu, with proposals, is in [menu texts](Menu-texts.md).
 
 A second review, on 26 December 2026, of screenshots, one watch log and the code.
 No emulator run and nothing tried on a wrist: touch, timing and readability are
-still to be checked. The five points below are open, in order of priority.
+still to be checked. The five points below were open, in order of priority.
+The menu text changes of 26 December (oxygen card and name, progress bar,
+warning only at the end, phone action labels, Health off) answer them in the
+code; none was tried on a wrist.
 
 | # | What the wearer meets | Proposed change | Based on |
 | --- | --- | --- | --- |

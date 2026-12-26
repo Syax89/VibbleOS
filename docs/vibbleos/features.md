@@ -57,7 +57,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Hold on the watchface](guide.md#hold-on-the-watchface): opens the app menu or a chosen action (1.0.1) | *Settings > Buttons & Gestures > Quick Actions* | **On**, app menu, touch watches | Tests | Not tried on a watch; accidental starts unknown |
+| [Hold on the watchface](guide.md#hold-on-the-watchface): opens the app menu or a chosen action (1.0.1) | *Settings > Buttons & Gestures > Quick Actions* | **On**, app menu, touch watches | Tests, emulator (ring shown while holding) | Not tried on a watch; accidental starts unknown |
 | [Reorganised Settings](guide.md#menus-in-101): new *Buttons & Gestures* and *Battery* menus (1.0.1) | *Settings* | On | Tests, emulator | Not tried on a watch |
 | [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > Buttons & Gestures > Button Lock* and *Quick Actions* | Off | Tests; pop-ups seen in the emulator | Setup split between two screens; no hint when the locked screen is tapped |
 | [Privacy Lock](guide.md#privacy-lock): no notification pop-ups while locked | *Settings > Buttons & Gestures > Button Lock* | Off; needs an unlock gesture first | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |

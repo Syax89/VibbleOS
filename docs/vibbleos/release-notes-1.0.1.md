@@ -16,10 +16,12 @@ while.
 
 ## New since 1.0.0
 
-- **Hold on the watchface** to open the app menu, on by default.
-- **Blood oxygen:** a detail screen with today's chart, and *Measure now* for one
-  reading on request, up to two minutes, with a warning when the reading is
-  uncertain.
+- **Hold on the watchface** to open the app menu, on by default. A small ring
+  fills while you hold.
+- **Blood oxygen:** a detail screen with today's chart, and *Measure oxygen* for
+  one reading on request, up to two minutes, with a filling bar and, at the end,
+  a warning when the reading is uncertain. The card is there also while oxygen
+  is off, with a button to turn it on.
 - **Heart rate:** *Measure HR now* for one reading on request.
 - **Sleep:** a *Last night* page. With heart rate monitoring on, the watch can
   also use it to check that it is on your wrist.
@@ -35,13 +37,20 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 
 - **Settings** are reorganised into eleven entries
   ([what moved](guide.md#menus-in-101)).
+- **Names** are plainer in English and Italian: *Oxygen* instead of SpO2,
+  *Battito* instead of FC, *Sì/No* in switches, *Quadranti*, *Linea tempo*,
+  *Elenco app*, one name *Non disturbare*; notification actions say when they
+  act on the phone.
+- **Health off:** the Health and Workout apps say where to turn it on, and the
+  greyed rows explain what to do when tapped.
+- **Workout:** a right swipe goes back on the Timer and Choose Workout screens.
 - **Dictation** waits 2.5 seconds of silence instead of 2, and a tap outside the
   two icons no longer stops it.
 - **Calls** light the screen even if you had turned *Notification Light* off.
   Turn off *Call Backlight* too to keep it dark.
 - **Health app:** opening it no longer keeps the heart sensor on.
 - **Green light at night:** the watch may take a heart rate reading to check that
-  it is worn, also in *Stand-By Mode*, unless *HR Monitoring* is disabled.
+  it is worn, also in *Stand-By Mode*, unless *Heart rate checks* is off.
 - **Watchface Saver** is disabled until a watchface supports it, and a choice
   left on from 1.0.0 is switched off.
 - **Notices** for *Stand-By Mode* and sunset dark mode stay until you close them,
@@ -53,6 +62,10 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 
 ## Fixed
 
+- A quick flick no longer makes a menu shoot far past the finger. Seen in the
+  emulator only.
+- The Weather warning without a location answers to touch. Seen in the emulator
+  only.
 - The wrist movement that lights the screen no longer counts towards closing a
   notification with *Shake to Close*. Not tried on a wrist.
 - Bluetooth security: nearby devices can no longer remove your pairing, block
@@ -74,8 +87,8 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 
 ## Known limits
 
-- On the one Time 2 tried, *Measure now* for blood oxygen gave a reading only on
-  the fourth attempt, and the cause is not known. The blood oxygen card once
+- On the one Time 2 tried, *Measure oxygen* gave a reading only on the fourth
+  attempt, and the cause is not known. The blood oxygen card once
   stayed on *Yesterday*.
 - Most of what is new has not been checked on a watch
   ([feature list](features.md)). The [watch check](watch-check.md) is the page to
@@ -97,17 +110,20 @@ The 1.0.1 files are not published. Once they are, follow
 prova.
 
 - **Novità:** tieni il dito sul quadrante per aprire il menu (acceso di serie);
-  dettaglio dell'ossigeno con grafico di oggi e *Misura ora* (fino a due
-  minuti, con avviso *Lettura incerta*); *Misura ora il
+  anello che si riempie mentre tieni; dettaglio dell'ossigeno con grafico di
+  oggi e *Misura ossigeno* (fino a due minuti, con barra di avanzamento e
+  avviso *Lettura incerta* alla fine); *Misura ora il
   battito*; pagina *Stanotte*; colore della luce scelto dall'orologio; luce
   delle chiamate separata; lucchetto della dettatura (**Su** mentre è
   *In ascolto*, al massimo 15 secondi).
 - **Cambia per te:** impostazioni riordinate; la dettatura aspetta 2,5 secondi di
   silenzio; le chiamate accendono lo schermo anche se avevi spento la luce delle
-  notifiche; di notte può accendersi la luce verde del sensore; nel registro
+  notifiche; nomi più chiari (*Ossigeno*, *Battito*, *Sì/No*, *Quadranti*,
+  *Linea tempo*); in Allenamento lo scorrimento a destra torna indietro;
+  di notte può accendersi la luce verde del sensore; nel registro
   dell'orologio ci sono anche i valori dell'ossigeno.
-- **Corretti:** sicurezza Bluetooth; sonno e passi non contati con certi
-  quadranti; dettatura persa quando arriva una notifica; ora dopo il cambio di
+- **Corretti:** scorrimento dei menu troppo veloce; sicurezza Bluetooth; sonno
+  e passi non contati con certi quadranti; dettatura persa quando arriva una notifica; ora dopo il cambio di
   fuso.
 - **Ossigeno e telefono:** oggi l'app del telefono non lo scrive in Salute di
   iPhone né in Health Connect.

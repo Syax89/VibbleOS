@@ -1,9 +1,9 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for the code at
-`0fb3ff23d` (26 December 2026). Install it as in
-[Install on a Pebble Time 2](install.md), keeping the official firmware file at
-hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
+`8984795f1` with the touch and menu text changes of 26 December 2026. Install
+it as in [Install on a Pebble Time 2](install.md), keeping the official
+firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
 restarts by itself, note what you were doing and stop.
 
@@ -15,9 +15,9 @@ Short of time? Do only these.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| P1 | *Settings > System > Shut Down*, then turn the watch on again: the screen comes up as usual and the time is right. | |
-| P2 | Walk away from the phone until it disconnects, come back: it reconnects by itself and a new message arrives. | |
-| P3 | Walk for a few minutes, then open Health: steps, distance and calories have grown. | |
+| P1 | Rest a finger on the watchface: a ring fills at the bottom and the app menu opens; lift early and nothing opens. In a long menu, a quick flick moves a few rows and stops. | |
+| P2 | *Health Tracking* on, *Oxygen* off: Health shows the oxygen card as off. Open it, *Turn on oxygen*, then *Measure oxygen*: a bar fills while it measures. | |
+| P3 | Walk a few minutes and note the steps, then *Settings > System > Shut Down* and turn on again: steps, distance and last night's sleep are still there. | |
 
 ## Start here
 
@@ -52,19 +52,19 @@ For example, a voice reply to a message.
 
 ## Health
 
-*Health Tracking* and *SpO2* on.
+*Health Tracking* and *Oxygen* on.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
 | H1 | Keeping still, a blood oxygen reading appears on its card, and a tap opens its detail. | |
 | H2 | Heart rate card, Select, *Measure HR now*, charger unplugged: a number in BPM comes out within 45 seconds. | |
 | H3 | Start it again and press Back: it stops and says *Measurement cancelled*. | |
-| H4 | Blood oxygen detail, *Measure now*, charger unplugged, arm still: a percentage comes out within two minutes. Write down the seconds and how many tries it took. | |
+| H4 | Blood oxygen detail, *Measure oxygen*, charger unplugged, arm still: a percentage comes out within two minutes. Write down the seconds and how many tries it took. | |
 | H5 | While measuring and at the result, icon and text are centred and nothing touches an edge. | |
 | H6 | *Battery > Stand-By Mode*, off and on again: the notice stays until you close it. | |
-| H7 | With *HR During Activity* off: *Workout* says once that heart rate is hidden. | |
-| H8 | If *Lettura incerta* (*Uncertain reading*) shows: it has a value and a warning, and stays until you close it or a good reading replaces it. | |
-| H9 | With *HR Monitoring* on, after an hour with the wrist flat on a desk: the card has a reading from that hour. | |
+| H7 | With *Active heart rate* off: *Workout* says once that heart rate is hidden. | |
+| H8 | If a measurement ends with *Lettura incerta* (*Uncertain reading*): it has a value and a warning, and stays until you close it. | |
+| H9 | With *Heart rate checks* on, after an hour with the wrist flat on a desk: the card has a reading from that hour. | |
 
 ## Charging and large text
 
@@ -75,7 +75,7 @@ For example, a voice reply to a message.
 
 ## One night
 
-*Health Tracking* and *HR Monitoring* on, watch on the wrist.
+*Health Tracking* and *Heart rate checks* on, watch on the wrist.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
