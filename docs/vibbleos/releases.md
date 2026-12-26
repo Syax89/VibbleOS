@@ -8,7 +8,8 @@ line in *Settings > System > Information*: `VibbleOS 1.0.0`.
 
 The first release is **[VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0)**,
 published on 24 December 2026 as an experimental pre-release. See its
-[release notes](release-notes.md).
+[release notes](release-notes.md). 1.0.1 is not released yet; its
+[draft notes](release-notes-1.0.1.md) are being prepared.
 
 The *Recovery* line and the phone app may show the technical number instead,
 which is the git tag `vX.Y.Z-vibbleN.M.P`, for example `v5.0.0-vibble1.0.0`:
