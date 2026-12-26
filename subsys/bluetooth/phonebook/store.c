@@ -203,15 +203,18 @@ bool pbl_bt_phonebook__store_same(const uint8_t addr[STORE_ADDR_LEN], uint16_t s
 static void prv_flush(void) {
   ssize_t len;
 
-  if (s_pending_len == 0U || s_error != 0) {
+  if (s_pending_len == 0U) {
     return;
   }
 
-  len = pbl_fs_write(&s_file, s_pending, s_pending_len);
-  if (len < 0) {
-    s_error = (int)len;
-  } else if ((size_t)len != s_pending_len) {
-    s_error = -EIO;
+  /* After an error nothing more is written, but the buffer still has to make room */
+  if (s_error == 0) {
+    len = pbl_fs_write(&s_file, s_pending, s_pending_len);
+    if (len < 0) {
+      s_error = (int)len;
+    } else if ((size_t)len != s_pending_len) {
+      s_error = -EIO;
+    }
   }
   s_pending_len = 0U;
 }

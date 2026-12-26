@@ -111,6 +111,8 @@ watch.
   mode yet).
 - A screen update that was slow to start could be cancelled half-way; the time
   limit now counts from when it has started (upstream issue 3526).
+- Experimental hands-free: an error while saving the phone's contacts no longer
+  writes past the end of the memory set aside for them (upstream issue 3524).
 - With an app that reads motion quickly, a short delay no longer restarts the
   motion sensor stream (112 restarts in one night on one watch). The fix itself
   was not tried on a watch.

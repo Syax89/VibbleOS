@@ -39,6 +39,8 @@ static const char *const s_paths[2] = {
 static struct file s_files[2];
 static unsigned int s_creates;
 static unsigned int s_writes;
+/* What a write fails with, or 0 */
+static int s_write_ret;
 static unsigned int s_reads;
 /* Whether what runs is the host thread, which is not to write to the files */
 static bool s_on_host;
@@ -129,6 +131,9 @@ ssize_t pbl_fs_write(struct pbl_fs_file *file, const void *buf, size_t len) {
 
   pbl_test_assert(f->open);
   pbl_test_assert(!s_on_host);
+  if (s_write_ret != 0) {
+    return s_write_ret;
+  }
   if (f->pos + len > f->size) {
     return -EFBIG;
   }
@@ -575,6 +580,7 @@ PBL_TEST_SETUP(phonebook) {
   memset(s_files, 0, sizeof(s_files));
   s_creates = 0U;
   s_writes = 0U;
+  s_write_ret = 0;
   s_reads = 0U;
   s_busy = 0;
   s_request = REQUEST_NONE;
@@ -963,6 +969,26 @@ PBL_TEST(phonebook, a_sync_cut_short_leaves_nothing) {
   prv_connected(s_peer);
   prv_complete_size(3U);
   pbl_test_assert_eq(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
+}
+
+PBL_TEST(phonebook, a_write_that_fails_leaves_nothing) {
+  static const char card[] = "BEGIN:VCARD\r\nFN:Somebody Else\r\nTEL:600111222\r\nEND:VCARD\r\n";
+  static char book[40U * sizeof(card)];
+
+  book[0] = '\0';
+  for (int i = 0; i < 40; i++) {
+    strcat(book, card);
+  }
+
+  prv_connected(s_peer);
+  prv_complete_size(40U);
+  s_write_ret = -EIO;
+  /* Far more records than the write buffer holds */
+  prv_data(book, strlen(book));
+  prv_complete(0);
+
+  pbl_test_assert_eq(prv_numbers(), 0);
+  pbl_test_assert_eq(prv_files(), 0);
 }
 
 PBL_TEST(phonebook, a_sync_cut_short_keeps_the_copy_there_was) {
