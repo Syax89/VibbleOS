@@ -84,8 +84,9 @@ int pbl_device_init_all(void) {
   int failures = 0;
 
 #ifdef CONFIG_DEVICE_INIT_REVERSE
-  for (const struct pbl_device *const *dev = PBL_ITERABLE_SECTION_END(devices);
-       dev-- > PBL_ITERABLE_SECTION_START(devices);) {
+  const struct pbl_device *const *const end = PBL_ITERABLE_SECTION_END(devices);
+  for (const struct pbl_device *const *dev = end; dev != PBL_ITERABLE_SECTION_START(devices);) {
+    dev--;
 #else
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_device *const, devices, dev) {
 #endif
