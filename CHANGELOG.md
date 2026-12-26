@@ -109,6 +109,8 @@ watch.
   a night colour different from the day colour is chosen, and turns off if the
   two become equal (PebbleOS #3519, first of three; no blending or circadian
   mode yet).
+- A screen update that was slow to start could be cancelled half-way; the time
+  limit now counts from when it has started (upstream issue 3526).
 - With an app that reads motion quickly, a short delay no longer restarts the
   motion sensor stream (112 restarts in one night on one watch). The fix itself
   was not tried on a watch.

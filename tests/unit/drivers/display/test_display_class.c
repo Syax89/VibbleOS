@@ -8,14 +8,24 @@
 
 #include <pbl_test.h>
 
-// The fake display cannot abort, so its updates never time out
+// Only the display that can abort arms a timer; the test fires it by hand
+static struct pbl_timer *s_timer;
+static pbl_timer_fn_t s_timer_fn;
+static bool s_timer_armed;
+static bool s_armed_during_update;
+static int s_abort_count;
+
 void pbl_timer_init(struct pbl_timer *timer, pbl_timer_fn_t fn) {
+  s_timer_fn = fn;
 }
 
 void pbl_timer_start(struct pbl_timer *timer, pbl_timeout_t delay) {
+  s_timer = timer;
+  s_timer_armed = true;
 }
 
 void pbl_timer_stop(struct pbl_timer *timer) {
+  s_timer_armed = false;
 }
 
 #define WIDTH       16U
@@ -66,6 +76,8 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
   s_updates[s_num_updates++] = (struct prv_update){.y0 = y0, .y1 = y1};
   n = s_num_updates;
 
+  s_armed_during_update = s_timer_armed;
+
   if (n == s_fail_start_at) {
     return -EIO;
   }
@@ -106,6 +118,24 @@ static const struct pbl_display_ops s_writing_ops = {
   .write = prv_write,
 };
 
+static void prv_abort(const struct pbl_display *disp) {
+  s_abort_count++;
+}
+
+static const struct pbl_display_ops s_abortable_ops = {
+  .init = prv_init,
+  .enable = prv_enable,
+  .disable = prv_disable,
+  .set_rotated = prv_set_rotated,
+  .update = prv_update,
+  .abort = prv_abort,
+};
+
+PBL_DISPLAY_STATE_DEFINE(s_abortable);
+static const struct pbl_display s_abortable =
+    PBL_DISPLAY_INIT(s_abortable, "abortable", nullptr, &s_abortable_ops, WIDTH, HEIGHT,
+                     PBL_DISPLAY_FORMAT_MONO, false);
+
 PBL_DISPLAY_STATE_DEFINE(s_whole);
 static const struct pbl_display s_whole = PBL_DISPLAY_INIT(s_whole, "whole", nullptr, &s_ops, WIDTH,
                                                            HEIGHT, PBL_DISPLAY_FORMAT_MONO, false);
@@ -140,9 +170,44 @@ PBL_TEST_SETUP(display_class) {
   s_hold = false;
   s_cb_status = 1;
   s_cb_count = 0;
+  s_timer_armed = false;
+  s_armed_during_update = false;
+  s_abort_count = 0;
   pbl_test_assert_eq(pbl_device_init(&s_whole.dev), 0);
   pbl_test_assert_eq(pbl_device_init(&s_banded.dev), 0);
   pbl_test_assert_eq(pbl_device_init(&s_writing.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_abortable.dev), 0);
+}
+
+PBL_TEST(display_class, timeout_is_armed_only_once_the_driver_started) {
+  s_hold = true;
+  pbl_test_assert_eq(pbl_display_update(&s_abortable, &s_buf, 0, 7, prv_done, nullptr), 0);
+  pbl_test_assert(!s_armed_during_update);
+  pbl_test_assert(s_timer_armed);
+
+  pbl_display_complete(&s_abortable, 0);
+  pbl_test_assert(!s_timer_armed);
+  pbl_test_assert_eq(s_abort_count, 0);
+}
+
+PBL_TEST(display_class, no_timeout_for_an_update_done_at_once_or_not_started) {
+  pbl_test_assert_eq(pbl_display_update(&s_abortable, &s_buf, 0, 7, prv_done, nullptr), 0);
+  pbl_test_assert(!s_timer_armed);
+
+  s_fail_start_at = 2;
+  pbl_test_assert_eq(pbl_display_update(&s_abortable, &s_buf, 0, 7, prv_done, nullptr), -EIO);
+  pbl_test_assert(!s_timer_armed);
+  pbl_test_assert(!pbl_display_update_in_progress(&s_abortable));
+}
+
+PBL_TEST(display_class, update_left_pending_times_out) {
+  s_hold = true;
+  pbl_test_assert_eq(pbl_display_update(&s_abortable, &s_buf, 0, 7, prv_done, nullptr), 0);
+
+  s_timer_fn(s_timer);
+  pbl_test_assert_eq(s_abort_count, 1);
+  pbl_test_assert_eq(s_cb_status, -ETIMEDOUT);
+  pbl_test_assert(!pbl_display_update_in_progress(&s_abortable));
 }
 
 PBL_TEST(display_class, max_rows_from_the_class_option) {
