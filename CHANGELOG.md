@@ -94,6 +94,12 @@ section was checked on a watch.
   touch, memory and pins. Normally nothing looks different. A build with them
   started on one Time 2 and about ten minutes of its log showed no errors;
   the fixes themselves were not tried.
+- Drivers, second pass, 17 fixes: fewer interrupts when sending on the serial
+  port, sleeping instead of spinning while the screen powers up, one clock
+  switch per checksum, random numbers read safely from several places, bounds
+  on flash erase and on the clock chip retry, and other error cases. In the
+  experimental hands-free build, valid call audio is no longer rejected. No
+  saving was measured and none of it was tried on a watch.
 - Health minute history, as apps read it, no longer returns minutes past the
   requested end when the first records are missing.
 - Automatic blood oxygen measurements: a flat wrist resting on a desk is no
