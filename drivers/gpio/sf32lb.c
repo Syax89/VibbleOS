@@ -254,11 +254,15 @@ static int prv_get(const struct pbl_gpio_port *port, uint8_t pin) {
 static int prv_set(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
   const struct pbl_gpio_sf32lb *gpio = prv_port(port);
 
+  pbl_irq_lock();
+
   if ((gpio->state->od[pin / 32U] & GPIO_PIN_BIT(pin)) != 0U) {
     prv_putpin(gpio, pin, level ? SF32LB52_GPIO_DOECR_OFFSET : SF32LB52_GPIO_DOESR_OFFSET);
   } else {
     prv_putpin(gpio, pin, level ? SF32LB52_GPIO_DOSR_OFFSET : SF32LB52_GPIO_DOCR_OFFSET);
   }
+
+  pbl_irq_unlock();
 
   return 0;
 }

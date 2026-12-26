@@ -76,6 +76,7 @@ static int prv_configure_locked(const struct pbl_gpio_port *port, uint8_t pin, u
   const struct pbl_mfd_npm1300 *pmic = prv_pmic(port);
   struct pbl_gpio_npm1300_state *state = prv_gpio(port)->state;
   bool pullup = (flags & PBL_GPIO_PULL_UP) != 0U;
+  uint32_t pullup_mask = state->pullup_mask;
   uint8_t mode;
   int ret;
 
@@ -85,9 +86,9 @@ static int prv_configure_locked(const struct pbl_gpio_port *port, uint8_t pin, u
   }
 
   if (pullup) {
-    state->pullup_mask |= (1U << pin);
+    pullup_mask |= (1U << pin);
   } else {
-    state->pullup_mask &= ~(1U << pin);
+    pullup_mask &= ~(1U << pin);
   }
 
   // The pull-up of an output follows its level, see prv_set()
@@ -106,7 +107,12 @@ static int prv_configure_locked(const struct pbl_gpio_port *port, uint8_t pin, u
     return ret;
   }
 
-  return prv_write(pmic, NPM1300_GPIO_MODE, pin, mode);
+  ret = prv_write(pmic, NPM1300_GPIO_MODE, pin, mode);
+  if (ret == 0) {
+    state->pullup_mask = pullup_mask;
+  }
+
+  return ret;
 }
 
 static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
