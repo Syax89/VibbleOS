@@ -660,9 +660,9 @@ From reading the upstream change (PebbleOS PR 3529) and the usability review.
   that misses the padlock, or a tap anywhere else as before, does nothing.
 - Limits: pressing Up again during the same dictation does nothing; there is no
   unlock before it ends. Nothing on screen counts down the 15 seconds.
-- Open points: read from the upstream change and its tests. Our targeted unit
-  tests were added but not run here; the Time 2 screens in Italian at normal and
-  large text were not captured, and it was not tried on a wrist. On round
+- Open points: read from the upstream change and its tests. The unit tests
+  pass, the voice integration test was not run; the Time 2 screens in Italian at
+  normal and large text were not captured, and it was not tried on a wrist. On round
   watches the action bar touch zones now match the icons on every action bar,
   not only dictation; this was not tried on round hardware. Power impact was
   not measured: locking only extends a recording within the existing 15 second
