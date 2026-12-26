@@ -204,7 +204,7 @@ static void prv_init(void) {
   if (!activity_prefs_tracking_is_enabled()) {
     /// Health disabled text
     static const char *msg =
-        pbl_i18n_noop("Enable Pebble Health in the mobile app to track workouts");
+        pbl_i18n_noop("Workouts need Health tracking. Turn it on in Settings > Health.");
     health_tracking_ui_show_message(RESOURCE_ID_HEART_TINY, msg, true);
     return;
   }

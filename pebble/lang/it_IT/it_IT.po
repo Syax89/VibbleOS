@@ -3782,3 +3782,19 @@ msgstr "Attivalo per misurare."
 
 msgid "Unplug the charger to measure your oxygen."
 msgstr "Stacca il caricatore per misurare l'ossigeno."
+
+
+msgid "Needs health tracking"
+msgstr "Serve Monitoraggio"
+
+msgid "Turn on Health tracking first, the first row here."
+msgstr "Prima attiva Monitoraggio salute, la prima voce qui."
+
+msgid "Health is off: turn it on in Settings > Health."
+msgstr "Salute è spenta: attivala in Impostazioni > Salute."
+
+msgid "Workouts need Health tracking. Turn it on in Settings > Health."
+msgstr "Gli allenamenti richiedono Monitoraggio salute. Attivalo in Impostazioni > Salute."
+
+msgid "This needs Health tracking. Turn it on in Settings > Health."
+msgstr "Serve Monitoraggio salute: attivalo in Impostazioni > Salute."

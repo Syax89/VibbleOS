@@ -14,7 +14,10 @@
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/shell/prefs.h>
+#include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/dialogs/expandable_dialog.h>
 #include <pebble/ui/option_menu_window.h>
+#include <resource/resource_ids.auto.h>
 
 typedef struct SettingsHealthData {
   SettingsCallbacks callbacks;
@@ -197,6 +200,21 @@ static bool prv_tracking_is_off(void) {
   return !activity_prefs_tracking_is_enabled();
 }
 
+static void prv_show_tracking_off_notice(void) {
+  ExpandableDialog *dialog = expandable_dialog_create(WINDOW_NAME("Health Notice"));
+  if (!dialog) {
+    return;
+  }
+  Dialog *d = expandable_dialog_get_dialog(dialog);
+  dialog_set_text(d, pbl_i18n_get("Turn on Health tracking first, the first row here.", d));
+  dialog_set_icon(d, RESOURCE_ID_GENERIC_WARNING_TINY);
+  dialog_set_colors_follow_theme(d, false /* dimmed */);
+  expandable_dialog_set_select_action(dialog, RESOURCE_ID_ACTION_BAR_ICON_CHECK,
+                                      expandable_dialog_close_cb);
+  pbl_i18n_free_all(d);
+  app_expandable_dialog_push(dialog);
+}
+
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,
                             uint16_t row, bool selected) {
   SettingsHealthData *data = (SettingsHealthData *)context;
@@ -263,7 +281,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       pbl_panic();
   }
   if (tracking_off && row != SettingsHealthTrackingEnabled) {
-    subtitle = pbl_i18n_noop("Turn on Health Tracking to use these items");
+    subtitle = pbl_i18n_noop("Needs health tracking");
   }
   menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
                        nullptr);
@@ -271,6 +289,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   if (row != SettingsHealthTrackingEnabled && prv_tracking_is_off()) {
+    prv_show_tracking_off_notice();
     return;
   }
   switch (row) {
