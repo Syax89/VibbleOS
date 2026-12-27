@@ -397,6 +397,26 @@ is a change: before, the sensor ran for every manual workout.
 - Usability check: passed on the code and emulator captures; not tried on a
   watch.
 
+## Workout types
+
+In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
+*Strength*, *Swimming*, *Skiing*, *Pickleball*, *Tennis*, *Boxing* and *Rowing*
+(*Ciclismo*, *Forza*, *Nuoto*, *Sci*, *Pickleball*, *Tennis*, *Boxe*,
+*Canottaggio*).
+
+- Steps: open *Workout*, move through the types with Up and Down (or swipe up
+  and down), press Select. The types you started most recently come first, and
+  a short bar shows where you are in the list.
+- While *Swimming* is running the screen ignores touches: use the buttons.
+  It counts arm strokes instead of steps.
+- Without *Active heart rate* (see above) calories are an estimate from the
+  type of exercise. The types that are not on foot show no distance or pace.
+- After a workout of at least one minute, open the activity card in *Health*
+  (Select) and scroll down to *TODAY'S WORKOUTS* (*ALLENAMENTI DI OGGI*): the latest ones of the
+  day. The page is there only when there is at least one.
+- The official phone app doesn't know the new types and leaves them out.
+- From reading the code and its tests; not tried in the emulator or on a watch.
+
 ## Blood oxygen on the watch
 
 - Where: a card of its own in *Health*, marked by the turquoise octagon with
@@ -977,7 +997,7 @@ The pack starts from the community translation in
 - Where: the *Firmware* line in *Settings > System > Information* reads the
   version in full, `1.0.0` on a release build tagged for that number, or the
   full `1.0.0-186-g19794f0` on a build after it. The *Package* line below shows
-  the package label, `prova24` for this trial package, read from
+  the package label, `prova25` for this trial package, read from
   `VIBBLE_PACKAGE` at build time.
 - [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0) was released on
   24 December 2026, as an experimental pre-release.

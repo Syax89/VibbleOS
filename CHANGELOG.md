@@ -16,7 +16,7 @@ section was checked on a watch.
   Swimming counts arm strokes instead of steps and ignores touches while active;
   the picker opens on the last workout used, lists recently started ones first and
   marks the position with a short bar instead of a dot per type; the activity
-  card in Health gets a *Today's workouts* page with the latest finished ones,
+  card in Health gets a *TODAY'S WORKOUTS* page with the latest finished ones,
   only when there is at least one. Older firmware
   reads saved sessions of the new types as a generic workout; the original type
   is kept beside them. The official phone app doesn't know the new types and

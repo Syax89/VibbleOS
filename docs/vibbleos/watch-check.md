@@ -1,7 +1,7 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for test package
-`prova24`. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
+`prova25`. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
 firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
 restarts by itself, note what you were doing and stop.
@@ -10,15 +10,17 @@ restarts by itself, note what you were doing and stop.
 
 ## Three checks for this package
 
-Short of time? Do only these.
+**First, if you slept with the trial package you have now:** open *Last night*
+on the sleep card and send the report ([The diary](#the-diary)) before you
+update.
+
+Short of time after installing? Do only these.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| P1 | Install during the day, not at night or on waking, then put back the watchface you normally use. | |
-| P2 | Sleep one night with it, also if it reads motion often (CoreTimely does). In the morning, before updating anything: sleep card, Select, *Last night* shows the night. | |
-| P3 | Turn on *Settings > Notifications > Watchface Strip* (*Striscia sul quadrante*): on the watchface a phone message shows as a strip at the bottom, and Select opens it all. | |
-
-Then send the report ([The diary](#the-diary)), also if sleep is there.
+| P1 | *Workout > Swimming* (*Allenamento > Nuoto*): touches do nothing while it runs, the buttons work. After two minutes end it; touch works again. | |
+| P2 | Activity card in *Health*, press Select and scroll down: *TODAY'S WORKOUTS* lists the workout you just ended. | |
+| P3 | From the watchface open the app menu 4 or 5 times holding a finger, then send the report: the log has the `MENUOPEN` timing lines. | |
 
 ## Start here
 
