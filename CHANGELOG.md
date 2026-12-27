@@ -37,6 +37,8 @@ section was checked on a watch.
   request, at most 45 seconds.
 - *Last night*, the first page of the sleep detail: time slept, from when to
   when, and the battery level at the start and end. *No data* where missing.
+- `tools/check_doc_names.py`: lists the screen names quoted in the VibbleOS
+  documents that the firmware sources no longer have, in English and Italian.
 - `tools/night_report.py`: a short report in Italian from the diary in the watch
   log, run on a computer.
 - For developers: the Time 2 `pvt2` revision from PebbleOS (builds only, not in

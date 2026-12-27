@@ -1,0 +1,43 @@
+# Italic names that are not strings of the watch, for tools/check_doc_names.py.
+# One name per line. "path: name" allows it in that file only: prefer that for a
+# name the watch used to have.
+
+# Physical buttons.
+Back
+Up
+Select
+
+# Pebble phone app and GitHub.
+Devices
+Disable FW update notifications
+Firmware Update Debug
+Releases
+Report a bug
+Show debug options
+Sideload FW
+docs/vibbleos/guide.md: Forget
+docs/vibbleos/install.md: Forget
+docs/vibbleos/black-screen.md: Forget
+
+# Words describing a choice.
+Battito
+Sì/No
+
+# Legend, table headers and examples of the feature list.
+Emulator
+Example only: name and one sentence
+Experimental
+Menu
+Not in the standard firmware
+One short line
+Option
+Tests
+Tried
+Where each change comes from
+
+# Headings and publications.
+docs/vibbleos/sleep.md: Not worn
+docs/vibbleos/sleep.md: PLOS ONE
+docs/vibbleos/sleep.md: Scientific Reports
+docs/vibbleos/sleep.md: Sensors
+docs/vibbleos/sleep.md: Sleep

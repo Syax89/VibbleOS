@@ -132,6 +132,10 @@ default. If you cannot check it, do not change it. BUCK2 of the nPM1300 is the
    files that come from PebbleOS: it makes later imports conflict.
 8. Fill in the pull request template: what was built, tested and left untested.
 9. When a change lands, add a line to `CHANGELOG.md` too.
+10. When a text on screen or a document changes, run
+    `python3 tools/check_doc_names.py`: it lists the screen names in the
+    VibbleOS documents that the sources no longer have. Fix the document, or add
+    a name that is not a watch string to `tools/check_doc_names.txt`.
 
 ## Where to change what
 
