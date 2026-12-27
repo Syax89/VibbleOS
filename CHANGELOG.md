@@ -33,7 +33,7 @@ section was checked on a watch.
   produced, including the last value and the signal of each light
   ([diary](docs/vibbleos/guide.md#diary-in-the-watch-log)). The watch sends
   nothing new on its own.
-- *Measure HR now* in the heart rate detail of the Health app: one reading on
+- *Measure HR* in the heart rate detail of the Health app: one reading on
   request, at most 45 seconds.
 - *Last night*, the first page of the sleep detail: time slept, from when to
   when, and the battery level at the start and end. *No data* where missing.
@@ -49,9 +49,9 @@ section was checked on a watch.
   watch is worn, so a very still night is less likely to be discarded. Tried only in a
   computer simulation ([sleep tracking](docs/vibbleos/sleep.md#heart-sensor-at-night)).
 - Sleep: when a still night could also be a watch left on a table, the watch
-  takes one heart rate reading to check that it is worn, also during Stand-By
-  Mode, unless *HR Monitoring* is disabled. Sleep accuracy and battery use are
-  not measured; not tried on a wrist.
+  takes one heart rate reading to check that it is worn, also during *Still
+  mode*, unless *Heart rate checks* is set to *Never*. Sleep accuracy and
+  battery use are not measured; not tried on a wrist.
 - A diary in the watch log for wrist tests: how the sleep check went, why a long
   sleep period was thrown away and, once a day, heart sensor time and battery
   used. No heart rate values and nothing new sent
@@ -79,13 +79,14 @@ section was checked on a watch.
   in English and in the Italian pack
   ([what moved](docs/vibbleos/guide.md#menus-in-101)).
 - Settings that need another setting first stay listed and say why.
-- Clearer texts: *Stand-By Mode* says that it stops heart rate and blood oxygen;
-  a notice says when the charge limit pauses charging; *HR During Activity* off
-  says that heart rate is hidden, also once in *Workout*; the sunset notice gives
-  the 6:00–18:00 default; the last *Quick Launch* texts say *Quick Actions*.
+- Clearer texts: *Still mode* (was *Stand-By Mode*) says that it pauses heart
+  rate and oxygen; a notice says when the charge limit pauses charging; *Active
+  heart rate* off says that heart rate is hidden, also once in *Workout*; the
+  sunset notice gives the 6:00–18:00 default; the last *Quick Launch* texts say
+  *Quick Actions*.
 - *Watchface Saver* is disabled, with the reason, until a watchface supports it.
   A choice left on from 1.0.0 is switched off at start-up.
-- The *Stand-By Mode* and sunset notices stay until you close them, and a tap on
+- The *Still mode* and sunset notices stay until you close them, and a tap on
   the text of a notice with a check now does what the check does.
 - A new *Charging paused* screen shows your charge limit for 3 seconds. Charging
   itself is unchanged.
@@ -172,7 +173,7 @@ section was checked on a watch.
   block at once and is reported to the sender, instead of leaving it blocked for
   up to a second (upstream issue 3525).
 - The watch no longer wakes the processor to re-check a heart sensor that cannot
-  turn on, such as during Stand-By Mode or while charging. The saving has not
+  turn on, such as during *Still mode* or while charging. The saving has not
   been measured (upstream issue 2188).
 - The Health notice about Insights is now translated.
 - A nearby device can no longer remove the pairing with your phone while the

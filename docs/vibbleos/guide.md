@@ -25,39 +25,59 @@ Haptics*, *Quiet Time*, *Buttons & Gestures*, *Display*, *Health*, *Timeline*,
 | 1.0.0 | 1.0.1 |
 | --- | --- |
 | *Quick Launch* | *Buttons & Gestures > Quick Actions* |
-| *System > Button Lock* | *Buttons & Gestures > Button Lock* |
+| *System > Button Lock* | *Buttons & Gestures > Button lock* |
 | Touch settings and *System > Debugging > Motion Sensitivity* | *Buttons & Gestures* |
 | *Themes* (dark mode, accent colour) | *Display* |
-| *Display > Backlight* and *Backlight Settings* | *Display > Light Mode* and *Light & Wake* |
-| Backlight *Timeout* | *Light Off Timeout* |
+| *Display > Backlight* and *Backlight Settings* | *Display > Light preset* and *Light settings* |
+| Backlight *Timeout* | *Light duration* |
 | *Quiet Time > Backlight* | *Quiet Time > Light While Silent* |
-| *Notifications > Timeout* and *Backlight* | *Notification Duration* and *Notification Light* |
+| *Notifications > Timeout* and *Backlight* | *Notification duration* and *Notification Light* |
 | *System > Charge Limit* and *Stand-By Mode* | *Battery* |
-| *System > Debugging > Sleep Algorithm* | *Health > Sleep Algorithm* |
-| *System > Debugging > Hands-free Calls* | *System > Debugging > Calls* |
+| *System > Debugging > Sleep Algorithm* | *Health > Sleep detection* |
+| *System > Debugging > Hands-free Calls* | *System > Developer > Calls* |
 | *System > Certification* | *System > Information > Certification* |
 
 Some entries that depend on another setting are now always listed, with the
-reason under the name, for example *Set a combo first*, *Touch off* or *Turn on
-Health Tracking to use these items*. Choices you made before stay.
+reason under the name, for example *Set unlock first*, *Turn touch on first* or
+*Needs health tracking*. Choices you made before stay.
 
 The notice shown the first time you long press a button is now titled *Quick
 Actions*, like the menu.
+
+Many entries were also renamed, so that they say what they do:
+
+| 1.0.0 | 1.0.1 |
+| --- | --- |
+| *Health Tracking*, *HR Monitoring* (*Disabled*) | *Health tracking*, *Heart rate checks* (*Never*) |
+| *HR During Activity* | *Active heart rate* |
+| *SpO2*, *SpO2 Monitoring* | *Oxygen*, *Oxygen checks* |
+| *Sleep Algorithm*: *Kraepelin*, *van Hees* | *Sleep detection*: *Movement*, *Wrist still* |
+| *Stand-By Mode* | *Still mode* |
+| *Hold Duration*, *Lock Combo*, *Applies To* | *Hold to unlock*, *Unlock combo*, *Auto-lock when* |
+| *Privacy Lock*; action *Lock Buttons* | *Hide notifications*; *Lock now* |
+| *Wake on touch*, *Ambient Sensor*, *Dynamic Backlight* | *Light on touch*, *Light sensor*, *Auto brightness* |
+| *Motion Sensitivity*, *Touch Navigation* | *Shake sensitivity*, *Touch gestures* |
+| *Unassigned*, *Debugging* | *No action*, *Developer* |
+| Quiet Time *Manual*, *Calendar Aware*, *Interruptions* | *Silence now*, *Calendar events*, *Exceptions* |
+| Notification *Filter*, *Clock Style* | *Alerts*, *Text style* |
+| Timeline *Quick View*, *Timing* | *Event preview*, *Notify before* |
+| Bluetooth *Forget*; notification list *Clear All* | *Unpair phone*; *Clear history* |
+| Notification actions *Dismiss*, *Dismiss All* | *Dismiss on phone*, *Dismiss all* (they act on the phone too) |
 
 The menus were checked with automated tests and emulator captures, not on a
 watch.
 
 ## Notices that stay
 
-- Where: the notices you get when you switch *Stand-By Mode* on or pick *Sunset
+- Where: the notices you get when you switch *Still mode* on or pick *Sunset
   to Sunrise*, and the results of [Measure heart rate now](#measure-heart-rate-now).
 - What the wearer sees: the notice stays until you close it, instead of leaving
   after a few seconds. Center (the check) or Back closes it; Up and Down scroll
   a text longer than the screen.
 - By touch, a tap on the text now does what the check does, on every notice of
   this kind, including older first-time hints. On the Timeline Quick View hint
-  the check opens its settings. *Shut Down* and *Clear All* still need a tap on
-  the check icon.
+  the check opens its settings. *Shut Down* and *Clear history* still need a tap
+  on the check icon.
 - Open points: seen in the emulator and in tests; not tried on a watch.
 
 ## Pairing again
@@ -65,26 +85,26 @@ watch.
 If you tapped *Forget* on the phone but the watch still remembers it, pairing
 again is ignored: the watch only accepts a new bond when it is open to pairing,
 to protect it from nearby devices. On the watch open *Settings > Bluetooth*, tap
-the phone's name, choose *Forget* and close "You're all set" with the check.
-Then tap *+* in the Pebble app and pair again. This comes from the code and has
-not been tried on a watch.
+the phone's name, choose *Unpair phone* and close "Done" with the check. Then
+tap *+* in the Pebble app and pair again. This comes from the code and has not
+been tried on a watch.
 
 ## Hold on the watchface
 
 - Where: the watchface, on touch watches such as Time 2. **On by default**, and
-  it opens the app menu (*Menu app*).
+  it opens the app menu (*App list*).
 - Steps: keep one finger still on the watchface for about 0.8 seconds. Lifting it
   earlier, moving it or pressing a button cancels.
 - What the wearer sees: a small ring near the bottom edge fills while the
   finger rests; lifting or moving early hides it. At the end, a short vibration,
   then the chosen action. The first time, "Hold on the watchface to open" and
   the name of the action shows for 3 seconds.
-- Change it: *Settings > Buttons & Gestures > Quick Actions > Hold on the
-  watchface*, then *Actions* (which holds *Menu app*) or *Apps*. *No action*, at
-  the top of the list, turns it off; the *Quick Actions* row then reads
-  *Unassigned*.
-- It does nothing while *Touch* is off, while buttons are locked or Privacy Lock
-  is active, in low power mode, or over a pop-up that takes input.
+- Change it: *Settings > Buttons & Gestures > Quick Actions > Long touch*, then
+  *Actions* (which holds *App list*) or *Apps*. *No action*, at the top of the
+  list, turns it off; the *Quick Actions* row then reads *No action*.
+- It does nothing while *Touchscreen* is off, while buttons are locked or *Hide
+  notifications* is at work, in low power mode, or over a pop-up that takes
+  input.
 - Open points: not tried on a watch, so it is not known how easily it starts by
   accident, or how it behaves with a watchface that uses touch itself.
 
@@ -141,36 +161,39 @@ not been tried on a watch.
 
 ## Button lock
 
-- Where: *Settings > Buttons & Gestures > Quick Actions >* a Hold row *> Actions >
-  Lock Buttons* (not offered on Tap rows), and *Settings > Buttons & Gestures >
-  Button Lock* for Hold Duration (default 2 s) and Lock Combo (Back + Down,
-  Up + Center or Center + Down; off by default). Auto-Lock (off by default) is
-  listed there too and says *Set a combo first* until an unlock gesture exists.
-  Applies To and Not While Charging appear once Auto-Lock is set.
-- Steps: hold the Quick Actions gesture on the watchface, or hold the Lock Combo
-  anywhere. Unlock the same way.
+- Where: *Settings > Buttons & Gestures > Quick Actions >* a Hold row *> Actions
+  > Lock now* (not offered on Tap rows), and *Settings > Buttons & Gestures >
+  Button lock* for *Hold to unlock* (default 2 s) and *Unlock combo* (Back +
+  Down, Up + Center or Center + Down; off by default). *Auto-lock* (off by
+  default) is listed there too and says *Set unlock first* until an unlock
+  gesture exists. *Auto-lock when* (*General use*, *Workout* or *Always*) and
+  *Not while charging* appear once *Auto-lock* is set.
+- Steps: hold the Quick Actions gesture on the watchface, or hold the unlock
+  combo anywhere. Unlock the same way.
 - What the wearer sees: "Buttons and touch locked", with the unlock gesture
   underneath, for 3 seconds and with a vibration ("Buttons Locked" on watches
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
-  turn it all off, set Lock Combo and Auto-Lock to Off and remove the Quick
-  Actions binding. *Toggle Auto-Lock* in Quick Actions only pauses Auto-Lock.
+  turn it all off, set *Unlock combo* and *Auto-lock* to *Off* and remove the
+  Quick Actions binding. *Auto-lock on/off* in Quick Actions only pauses it.
   Without an unlock gesture it shows "Add Lock now to Quick Actions" for
   3 seconds.
 - To also keep notifications off the locked screen, see
-  [Privacy Lock](#privacy-lock).
+  [Hide notifications](#hide-notifications).
 - Open points: setup is split between two screens, and tapping the locked screen
   shows no hint: the touch sensor is off while locked. The popups were seen in
   the emulator, after an automatic lock.
 
-## Privacy Lock
+## Hide notifications
+
+Called *Privacy Lock* in 1.0.0.
 
 **This is not security.** There is no PIN. Pressing a button shows how to unlock,
 anyone who reads that can unlock, and a restart unlocks. It keeps notifications
 away from a passing glance, not from someone who wants to read them.
 
-- Where: *Settings > Buttons & Gestures > Button Lock > Privacy Lock*, **off by
-  default**. The row says *Set a combo first* until an unlock gesture exists: a
-  Lock Combo, or *Lock Buttons* in Quick Actions.
+- Where: *Settings > Buttons & Gestures > Button lock > Hide notifications*,
+  **off by default**. The row says *Set unlock first* until an unlock gesture
+  exists: an unlock combo, or *Lock now* in Quick Actions.
 - Steps: switch it *On*, then lock the watch as for the
   [button lock](#button-lock). Turning it on shows "Notifications hidden while
   locked / Auto-Lock makes it lock by itself" for 3 seconds.
@@ -179,30 +202,31 @@ away from a passing glance, not from someone who wants to read them.
   lock. All of them stay in *Notifications*, to read after unlocking.
 - **Still shown:** incoming calls, with the caller, and alarms. The watchface
   stays visible with whatever it shows, including Timeline Quick View.
-- With Auto-Lock on, a notification on screen no longer delays it. Once the watch
-  has locked, notifications stop announcing themselves until you unlock.
+- With *Auto-lock* on, a notification on screen no longer delays it. Once the
+  watch has locked, notifications stop announcing themselves until you unlock.
 - Turn it off in the same row. Removing the last unlock gesture unlocks the watch
-  and turns Privacy Lock off.
+  and turns the option off.
 - Usability check: passed on the code and emulator captures, where a locked
-  watch showed no pop-up and kept the notification. Calls, alarms and Auto-Lock
-  with it on are still to be tried, and nothing was tried on a watch.
+  watch showed no pop-up and kept the notification. Calls, alarms and
+  *Auto-lock* with it on are still to be tried, and nothing was tried on a
+  watch.
 
 ## Auto-dismiss in Quiet Time
 
-- Where: *Settings > Quiet Time > Notifications*. Default on this fork:
-  *On - Persistent* (no auto-dismiss).
-- Steps: press Select to cycle *On - Persistent*, *On - Auto Dismiss*, *Off*.
-- What the wearer sees: with *On - Auto Dismiss*, a notification leaves the screen
+- Where: *Settings > Quiet Time > Alerts*. Default on this fork:
+  *On · Stays* (no auto-dismiss).
+- Steps: press Select to cycle *On · Stays*, *On · Auto-hide*, *Off*.
+- What the wearer sees: with *On · Auto-hide*, a notification leaves the screen
   after the usual timeout and stays in the history. *Off* hides notifications
   during Quiet Time.
 - Open points: check the width and translation of the longest label.
 
 ## Music clock size
 
-- Where: *Settings > Notifications > Clock & Music* (the "Clock Style" menu), on
+- Where: *Settings > Notifications > Clock & Music* (the *Text style* menu), on
   rectangular watches.
 - What the wearer sees: the Music app clock follows that style. Over album art it
-  is outlined and at least "Big & Bold"; without art it may use a smaller size
+  is outlined and at least *Big*; without art it may use a smaller size
   than chosen to clear the artist line. *Default* restores the usual clock.
 
 ## Backlight and touch
@@ -237,21 +261,21 @@ away from a passing glance, not from someone who wants to read them.
 ## Backlight colour
 
 - Where: *Settings > Display > Backlight Color* (*Colore luce*), just after
-  *Light & Wake*, on watches with a colour backlight such as Time 2. On watches
-  without colour this row does not appear.
+  *Light settings*, on watches with a colour backlight such as Time 2. On
+  watches without colour this row does not appear.
 - Steps: open *Color* (*Colore*) to pick one of 12 colours: red, orange,
   yellow, lime, green, cyan, blue, purple, magenta, pink, warm white or cool
   white. Tapping or pressing Center chooses it and lights the screen in that
   colour at once. Entering and leaving without choosing changes nothing.
-- Night colour: *Change at Night* (*Cambia di notte*) is *Off* by default. Turn
-  it on: if the night colour is still the same as the day colour, the watch
+- Night colour: *Use night colour* (*Usa colore notte*) is *Off* by default.
+  Turn it on: if the night colour is still the same as the day colour, the watch
   immediately opens *Night Color* (*Colore notte*). Choosing a colour different
   from the day colour turns the setting on; going back without choosing leaves
-  it *Off*. With it on, *Night Color*, *Transition* (*Transizione*, see
-  [Night colour fade](#night-colour-fade)) and *Night Hours* (*Orario notte*,
-  for example 18:00 - 6:00) appear; *Night Hours* uses the same start/end
-  selector as other schedules. Turning the day colour to the same colour as
-  the night colour turns *Change at Night* off.
+  it *Off*. With it on, *Night Color*, *Colour change* (*Passaggio colore*, see
+  [Night colour fade](#night-colour-fade)) and *Night start-end* (*Inizio-fine
+  notte*, for example 18:00 - 6:00) appear; *Night start-end* uses the same
+  start/end selector as other schedules. Turning the day colour to the same
+  colour as the night colour turns *Use night colour* off.
 - Limits: a colour set from the phone outside these 12 shows as *Custom* (*Su
   misura*); from the watch only the 12 are offered. Existing colours and night
   hours are unchanged by the update.
@@ -262,29 +286,29 @@ away from a passing glance, not from someone who wants to read them.
 
 ## Night colour fade
 
-- Where: *Settings > Display > Backlight Color > Transition* (*Colore luce >
-  Transizione*), between *Night Color* and *Night Hours* when *Change at Night*
-  is *On*. Tap it or press Center to choose.
+- Where: *Settings > Display > Backlight Color > Colour change* (*Colore luce >
+  Passaggio colore*), between *Night Color* and *Night start-end* when *Use
+  night colour* is *On*. Tap it or press Center to choose.
 - *Instant* (*Istantanea*): the default, as before. The colour switches at the
-  hours set in *Night Hours*.
+  hours set in *Night start-end*.
 - *Gradual* (*Graduale*): blends from the day colour to the night colour over
   one hour centred on each night-hours boundary: 30 minutes before the
   boundary, halfway at the exact time, and the night colour 30 minutes after.
-  It uses *Night Hours*, not the real sun.
+  It uses *Night start-end*, not the real sun.
 - *Sun Position* (*Posizione del sole*): follows the sun's height within 6°
-  above and below the horizon, using the location already sent by the phone
-  for weather. It does not ask for a new location or turn on GPS. Without a
-  current location it falls back to the *Gradual* blend around *Night Hours*
-  and the row shows *Sun: No Location* (*Sole: senza dati*). When the phone
-  sends a location, the light switches to the sun on its own.
-- Layout: with *Change at Night* on, the *Backlight Color* page has five rows
-  and scrolls; *Transition* sits between *Night Color* and *Night Hours*.
-- Power: with the light off there is no extra timer or wake; with *Change at
-  Night* off the row is hidden and nothing runs. While the screen is held on
+  above and below the horizon, using the location already sent by the phone for
+  weather. It does not ask for a new location or turn on GPS. Without a current
+  location it falls back to the *Gradual* blend around *Night start-end* and the
+  row shows *Needs location* (*Serve posizione*). When the phone sends a
+  location, the light switches to the sun on its own.
+- Layout: with *Use night colour* on, the *Backlight Color* page has five rows
+  and scrolls; *Colour change* sits between *Night Color* and *Night start-end*.
+- Power: with the light off there is no extra timer or wake; with *Use night
+  colour* off the row is hidden and nothing runs. While the screen is held on
   with *Gradual* or *Sun Position*, the colour is calculated once a minute and
   the LED is written only if it changed. Normal timed wakes are too short for
-  this and keep the existing behaviour. *Instant* uses the two existing
-  sunrise and sunset timers. No extra screen-on time; power was not measured.
+  this and keep the existing behaviour. *Instant* uses the two existing sunrise
+  and sunset timers. No extra screen-on time; power was not measured.
 - Limits: *Sun Position* uses the current weather location, not a forecast.
   Blending runs only between the chosen day and night colours; the circadian
   mode (keyframes and a daily schedule editor, upstream PR 3521) is not in
@@ -292,7 +316,7 @@ away from a passing glance, not from someone who wants to read them.
 - Open points: read from the upstream change and its tests; only unit tests so
   far, not tried in the emulator or on a Time 2, at normal or large text. The
   choice menu width with *Posizione del sole* is per UX measurement, not a
-  Time 2 capture. The phone app has no known row for *Transition*; set it on
+  Time 2 capture. The phone app has no known row for *Colour change*; set it on
   the watch and check that a phone save does not undo it.
 
 ## Call Audio
@@ -312,23 +336,23 @@ away from a passing glance, not from someone who wants to read them.
 - Where: apps can read the latest valid value. To see it on the watch, read
   [Blood oxygen on the watch](#blood-oxygen-on-the-watch).
 - The watch measures blood oxygen by itself only when *Settings > Health >
-  Health Tracking* and then *SpO2* are on. Both are off by default.
+  Health tracking* and then *Oxygen* are on. Both are off by default.
 
 ## Heart rate in manual workouts
 
 **A workout you start by hand records no heart rate until you turn it on.** This
 is a change: before, the sensor ran for every manual workout.
 
-- Where: *Settings > Health > HR During Activity*, **off by default**. While
-  *Health Tracking* is off the row cannot be changed and says so.
-- Steps: turn on *Health Tracking*, then *HR During Activity*, before you start
+- Where: *Settings > Health > Active heart rate*, **off by default**. While
+  *Health tracking* is off the row cannot be changed and says so.
+- Steps: turn on *Health tracking*, then *Active heart rate*, before you start
   the workout. If you had already turned it on, it stays on.
-- On `main` the row then reads *Off · heart rate hidden*. The first time you
-  open *Workout* with it off, a notice says "Heart rate is hidden. Turn on HR
-  During Activity in Settings > Health." It shows once, not at every workout.
+- On `main` the row then reads *Off · pulse hidden*. The first time you open
+  *Workout* with it off, a notice says "Heart rate is hidden. Turn on Active
+  heart rate in Settings > Health." It shows once, not at every workout.
 - With it off: the workout does not run the sensor, the screen leaves the heart
   rate out, and no reading counts towards the workout, not even the periodic
-  ones of *HR Monitoring*. Those go on as usual outside the workout.
+  ones of *Heart rate checks*. Those go on as usual outside the workout.
 - With it on: the workout screen shows the heart icon and BPM as before. The
   sensor runs more, so it uses more battery; the difference was not measured.
 - From reading the code and its tests: the readings taken during a workout also
@@ -344,7 +368,7 @@ is a change: before, the sensor ran for every manual workout.
   lungs. From the first card press Up twice, or Down twice after opening Health
   from the launcher. The card is listed also while *Oxygen* is off, with a dash
   and *Oxygen · Off* (*Ossigeno · Spento*).
-- Steps: first turn on *Settings > Health > Health Tracking*, then *Oxygen*.
+- Steps: first turn on *Settings > Health > Health tracking*, then *Oxygen*.
   Both are off by default. Wear the watch and keep still: a reading is taken
   every 10, 30 or 60 minutes, as set in *Oxygen checks*.
 - What the wearer sees: the last reading as a big percentage, with *Oxygen* and
@@ -382,23 +406,23 @@ is a change: before, the sensor ran for every manual workout.
   does not read that value. It writes steps, heart rate, sleep and workouts to
   Apple Health and Health Connect, not blood oxygen. Checked in the app's
   public code of 22 December 2026, not on a phone.
-- *Stand-By Mode* (*Settings > Battery*, on by default) stops the automatic
+- *Still mode* (*Settings > Battery*, on by default) stops the automatic
   readings after about 30 minutes without movement, so gaps are expected. From
   reading the code, not checked on a wrist.
 - A timed reading is also put off while you walk or while the watch seems off
   the wrist, and while it is nearly flat (screen up or down) with no recent heart
   rate reading saying that it is worn, so the card can stay on *Yesterday*.
-  *Measure now* does not wait for these. From reading the code.
+  *Measure oxygen* does not wait for these. From reading the code.
 - Usability check: the card without a reading and the order of the cards were
   seen in Italian in the emulator; the chart only in automated screen tests with
   sample values. On a Time 2, the card once stayed on *Yesterday* (cause not
-  confirmed) and *Measure now* gave a reading on the fourth attempt. The other
-  states were not checked on a watch.
+  confirmed) and *Measure oxygen* gave a reading on the fourth attempt. The
+  other states were not checked on a watch.
 
 ## Sleep and heart rate
 
-- Nothing new to turn on. It works when *Settings > Health > Health Tracking* is
-  on and *HR Monitoring* is not *Disabled*; with it disabled, sleep is tracked
+- Nothing new to turn on. It works when *Settings > Health > Health tracking* is
+  on and *Heart rate checks* is not *Never*; with *Never*, sleep is tracked
   as before.
 - What changes: a good heart rate reading proves the watch is worn, so a very
   still night or long nap is less likely to be thrown away as if the watch were
@@ -408,7 +432,7 @@ is a change: before, the sensor ran for every manual workout.
   another app, does not.
 - **Automatic check:** when a forming sleep period has looked still and possibly
   off the wrist for 20 minutes, the watch takes one heart rate reading to see
-  whether it is on the wrist. This also works during *Stand-By Mode*. There is
+  whether it is on the wrist. This also works during *Still mode*. There is
   no screen, setting or command for it, and it can happen while the watch lies
   on the bedside table. The green light on the back stays on for at most
   60 seconds: it stops at the first good reading, or after 40 seconds if no
@@ -416,8 +440,8 @@ is a change: before, the sensor ran for every manual workout.
   without a good reading the watch waits for strong movement. It does not run
   while charging.
 - The extra readings also appear in the *Health* heart rate chart, so there may
-  be a reading outside the chosen interval. To stop the checks, set *HR
-  Monitoring* to *Disabled*; this also stops the regular heart rate readings.
+  be a reading outside the chosen interval. To stop the checks, set *Heart
+  rate checks* to *Never*; this also stops the regular heart rate readings.
 - Limits: in computer simulations of the worn proof a little more time awake was
   counted as sleep. Sleep accuracy and battery use of the automatic check have
   not been measured, and it has not been tried on a wrist. Details:
@@ -430,7 +454,7 @@ is a change: before, the sensor ran for every manual workout.
 *Automated screen test with sample heart rates.*
 
 - Where: *Health >* the heart rate card *>* Select or tap. The button *Measure
-  HR now* is under today's chart.
+  HR* is under today's chart.
 - Steps: wear the watch snugly, unplug the charger, then press Select or tap the
   button. Keep your arm still.
 - What the wearer sees: "Measuring…" with a beating heart, for at most 45
@@ -438,8 +462,8 @@ is a change: before, the sensor ran for every manual workout.
   *Measurement cancelled* for 2 seconds. The first good reading shows as
   "Reading complete" with the BPM; otherwise "Could not measure". Both
   [stay until you close them](#notices-that-stay).
-- With the charger plugged in, or *HR Monitoring* disabled, nothing is measured
-  and a notice says why.
+- With the charger plugged in, or *Heart rate checks* set to *Never*, nothing is
+  measured and a notice says why.
 - The Health app no longer keeps the heart sensor on while it is open: it
   measures when you ask, and at the usual timed readings.
 - From reading the code and its tests: a reading taken by hand shows as the
@@ -470,23 +494,25 @@ is a change: before, the sensor ran for every manual workout.
 - Usability check: passed on automated test images with sample values. The page
   was not seen in the emulator or on a watch.
 
-## Stand-By Mode
+## Still mode
 
-- Where: *Settings > Battery > Stand-By Mode*, **on by default**. On `main` the
-  row reads *On · stops HR/SpO2*.
+Called *Stand-By Mode* in 1.0.0.
+
+- Where: *Settings > Battery > Still mode*, **on by default**. On `main` the
+  row reads *On · pauses sensors*.
 - What it does: after about 30 minutes without movement, the automatic heart
   rate and blood oxygen readings stop, so their charts can have gaps. The one
   exception is the [sleep check](#sleep-and-heart-rate), which can still take a
   heart rate reading.
 - Moving the watch resumes the readings.
-- Switching it on shows "Stops HR and SpO2, except sleep heart-rate checks. Move
+- Switching it on shows "Pauses heart rate and oxygen except during sleep. Move
   to resume.", which [stays until you close it](#notices-that-stay).
 - Open points: seen in the emulator, not on a wrist.
 
 ## Diary in the watch log
 
 For testing on a wrist. There is no screen and nothing to turn on; it needs
-*Health Tracking*. The watch adds lines that start with `Diary:` to its own log:
+*Health tracking*. The watch adds lines that start with `Diary:` to its own log:
 
 - when the [sleep check](#sleep-and-heart-rate) starts, and how it ends: heart
   rate found, or not found because the watch is off the wrist or there is no
@@ -495,7 +521,7 @@ For testing on a wrist. There is no screen and nothing to turn on; it needs
   not worn, or too much movement;
 - once a day, how long the heart sensor was on, how many battery points were
   used and over how many minutes of tracking;
-- when you use [*Measure now*](#blood-oxygen-on-the-watch) for blood oxygen:
+- when you use [*Measure oxygen*](#blood-oxygen-on-the-watch) for blood oxygen:
   that it started, then the percentage or that there was no reading.
 
 Every blood oxygen measurement, timed or on request, also adds lines that start with
@@ -541,8 +567,8 @@ lines only.
   off), two shakes still close the pop-up, so there the wrist turn may still
   count. Not tried on a wrist.
 - Shakes in the first 1.5 seconds after a notification shows are ignored, to
-  limit accidental closing. *Settings > Buttons & Gestures > Motion Sensitivity*
-  changes how hard the shake must be.
+  limit accidental closing. *Settings > Buttons & Gestures >
+  Shake sensitivity* changes how hard the shake must be.
 - Walking, running or a gesture may close a pop-up by mistake. The notification
   is not lost; turn the option off if this happens.
 - Usability check: tests and emulator, then a try on a Pebble Time 2, which
@@ -550,12 +576,13 @@ lines only.
 
 ## Gentle wake
 
-- Where: *Alarms >* an alarm *> Gentle Wake*. Set per alarm, off by default.
+- Where: *Alarms >* an alarm *> Gentle wake: Off*. Set per alarm,
+  off by default.
 - Steps: select the item to switch it on or off; keep Vibration on.
 - What the wearer sees: at the alarm, the same vibration pattern starts at 25%
   strength and reaches full strength in 2 minutes. Sound is unchanged; low power
   mode skips the ramp.
-- With Vibration off, *Gentle Wake* is not listed (seen in the emulator). Its
+- With Vibration off, *Gentle wake* is not listed (seen in the emulator). Its
   setting is kept and comes back with Vibration.
 - Open points: the ramp itself was not tried, and the 2 minutes are not explained
   on the watch.
@@ -566,7 +593,7 @@ lines only.
 - What the wearer sees: with activity tracking off, the alarm rings at its set
   time and is shown as a basic one: titled "Alarm" in the timeline, without the
   smart icon in Alarms. Turn tracking on again and it is a smart alarm as before.
-  *Convert to Basic Alarm* stays in its menu. Both states of the list and the
+  *Switch to basic* stays in its menu. Both states of the list and the
   timeline were seen in the emulator.
 - Open points: if tracking is switched while the watch is on the charger, the
   timeline may keep the old title until the alarms are next rebuilt.
@@ -577,8 +604,8 @@ lines only.
   and before *Delete*. It is not listed for *Just Once* alarms or alarms that
   are off.
 - Steps: select *Skip Next*. There is no confirmation question.
-- What the wearer sees: a green *Skipped once* message. The alarm stays on, the
-  list shows *Skipped once* in place of its days, and the pin for that date
+- What the wearer sees: a green *Next skipped* message. The alarm stays on, the
+  list shows *Next skipped* in place of its days, and the pin for that date
   leaves the timeline. Later pins stay.
 - Undo: open the same alarm and select *Undo Skip*. This works until the skipped
   time passes. After that the alarm carries on by itself.
@@ -590,8 +617,8 @@ lines only.
 - A smart alarm is skipped completely, including its early wake window.
 - Usability check: passed on the code and emulator captures; not tried on a
   watch.
-- Open point: the Italian pack now uses a shorter subtitle, *Salto attivo*; it
-  was not checked on a screen.
+- Open point: the Italian pack now uses the subtitle *Prossima saltata*; it was
+  not checked on a screen.
 
 ## Watchface Saver
 
@@ -643,7 +670,7 @@ From reading the code and from emulator captures (`4d0f7aadf`).
 From emulator captures (`d81cb936f`).
 
 - Where: notifications with *Settings > Display > Text Size > Larger*, while
-  *Settings > Notifications > Text Size* is *Same as System* (the default). If
+  *Settings > Notifications > Text Size* is *Same as display* (the default). If
   the wearer changed the latter, that choice applies to notifications instead.
 - Steps: nothing to enable; choose that text size and open a notification.
 - What the wearer sees: in large text, many emoji are now as big as the words.
@@ -697,9 +724,9 @@ From reading the upstream change (PebbleOS PR 3529) and the usability review.
 
 Never tried on a real charger.
 
-- Where: *Settings > Battery > Charge Limit*.
-- Steps: choose *Off* (the default), *80%* or *90%*. A phone app may set any
-  level from 50 to 95%, but no released app does yet.
+- Where: *Settings > Battery > Charge limit*.
+- Steps: choose *No limit* (the default), *80%* or *90%*. A phone app may set
+  any level from 50 to 95%, but no released app does yet.
 - What the wearer should see: on the charger, charging stops at the chosen
   level and the watch runs from USB power. The charging screen goes away. On
   `main`, a screen then shows *Charging paused*, your limit in large digits, a
@@ -733,8 +760,9 @@ No control changes.
 From reading the code at `d81cb936f`. It is **not in the standard firmware**.
 
 - Where: *Call* in the app list, only in builds with
-  `CONFIG_EXPERIMENTAL_FEATURES`. *Settings > System > Debugging > Calls >
-  Hands-free Calls* is off at first: turn it on, or the app only asks to enable it.
+  `CONFIG_EXPERIMENTAL_FEATURES`. *Settings > System > Developer > Calls >
+  Hands-free Calls* is off at first: turn it on, or the app only asks to enable
+  it.
 - Steps: pick a favourite, which opens the confirmation directly, or choose
   *Dialpad*, type the number and choose *Review*. Then confirm with *Call*. Back
   or a right swipe goes back.
@@ -827,9 +855,11 @@ screens nor the JavaScript error were evaluated. There is nothing to enable.
 - **Shutdown and Auto-Lock:** small screens with large text ask "Shut down?";
   Time 2 keeps the full question. The setup hint reads "Add Lock now to Quick
   Actions" on `main` ("Quick Launch" in 1.0.0).
-- **Weather:** swipe right to go back.
+- **Weather:** swipe right to go back. On `main` the warning shown without a
+  location also answers to touch.
 - **Workout:** on a detected workout, the three dots on the Down side open the
-  manual choice. Swipe right cancels the countdown.
+  manual choice. Swipe right cancels the countdown. On `main` a right swipe
+  also goes back on the Timer and Choose Workout screens.
 - **Alarm:** when dismissing deletes the alarm, "Alarm Deleted" shows a shredder
   instead of the star.
 - **Known limits:** see the [visual review notes](design/Review-notes.md), which also covers Italian on
@@ -843,9 +873,10 @@ presses.
 
 - Where: on touch watches such as Time 2, with touch navigation on. No setting of
   its own.
-- *Settings > System > Shut Down* and *Clear All* in Notifications: by touch,
-  only a tap on the check icon on the right confirms. A tap elsewhere or a left
-  swipe does nothing; a right swipe still cancels. Buttons work as before.
+- *Settings > System > Shut Down* and *Clear history* in Notifications: by
+  touch, only a tap on the check icon on the right confirms. A tap elsewhere or
+  a left swipe does nothing; a right swipe still cancels. Buttons work as
+  before.
 - App download: while it runs, taps and swipes do nothing; Back, Up or Select
   cancels. Once it has finished or failed, touch works as before.
 - Incoming, outgoing and active calls: only a tap on an icon on the right acts,
@@ -882,14 +913,14 @@ never installed from a phone.
   lacks the VibbleOS texts. A watchface that looks only for `it_IT` may not
   recognize the watch as Italian.
 - New screens on `main` are translated too: *Stanotte* (Last night), *Misura
-  ora il battito* (Measure HR now), *Misura ora* (Measure now, blood oxygen) and
-  *Carica in pausa* (Charging paused).
-  Several Settings and Health texts are shorter than before.
+  battito* (Measure HR), *Misura ossigeno* (Measure oxygen) and *Carica in
+  pausa* (Charging paused). Several Settings and Health texts are shorter than
+  before.
 - Open points: at `9b36e30e6` an emulator walk of the Settings menus, their
   notices and the built-in apps at the largest text size found no cut text;
   longer notices scroll. Screens it does not reach were not checked. Long
-  entries such as *Premuto sul quadrante* scroll when selected. None of this was
-  checked on a watch.
+  entries scroll when selected. Many names changed after that walk, so it says
+  nothing about the new ones. None of this was checked on a watch.
 
 The pack starts from the community translation in
 [pebbleos-translations](https://github.com/coredevices/pebbleos-translations)

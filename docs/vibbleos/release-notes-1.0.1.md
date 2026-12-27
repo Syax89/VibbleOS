@@ -22,7 +22,7 @@ while.
   one reading on request, up to two minutes, with a filling bar and, at the end,
   a warning when the reading is uncertain. The card is there also while oxygen
   is off, with a button to turn it on.
-- **Heart rate:** *Measure HR now* for one reading on request.
+- **Heart rate:** *Measure HR* for one reading on request.
 - **Sleep:** a *Last night* page. With heart rate monitoring on, the watch can
   also use it to check that it is on your wrist.
 - **Light:** choose the backlight colour on the watch, with a night colour that
@@ -50,10 +50,10 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   Turn off *Call Backlight* too to keep it dark.
 - **Health app:** opening it no longer keeps the heart sensor on.
 - **Green light at night:** the watch may take a heart rate reading to check that
-  it is worn, also in *Stand-By Mode*, unless *Heart rate checks* is off.
+  it is worn, also in *Still mode*, unless *Heart rate checks* is *Never*.
 - **Watchface Saver** is disabled until a watchface supports it, and a choice
   left on from 1.0.0 is switched off.
-- **Notices** for *Stand-By Mode* and sunset dark mode stay until you close them,
+- **Notices** for *Still mode* and sunset dark mode stay until you close them,
   and a new screen says when the charge limit pauses charging.
 - **Pairing again:** if the phone has forgotten the watch, forget the phone on
   the watch too first ([steps](guide.md#pairing-again)).
@@ -112,7 +112,7 @@ prova.
 - **Novità:** tieni il dito sul quadrante per aprire il menu (acceso di serie);
   anello che si riempie mentre tieni; dettaglio dell'ossigeno con grafico di
   oggi e *Misura ossigeno* (fino a due minuti, con barra di avanzamento e
-  avviso *Lettura incerta* alla fine); *Misura ora il
+  avviso *Lettura incerta* alla fine); *Misura
   battito*; pagina *Stanotte*; colore della luce scelto dall'orologio; luce
   delle chiamate separata; lucchetto della dettatura (**Su** mentre è
   *In ascolto*, al massimo 15 secondi).

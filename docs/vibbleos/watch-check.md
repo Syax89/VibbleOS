@@ -1,7 +1,7 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for the code at
-`8984795f1` with the touch and menu text changes of 26 December 2026. Install
+`945f5f76f`. Install
 it as in [Install on a Pebble Time 2](install.md), keeping the official
 firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
@@ -16,7 +16,7 @@ Short of time? Do only these.
 | # | Try | Yes / No |
 | --- | --- | --- |
 | P1 | Rest a finger on the watchface: a ring fills at the bottom and the app menu opens; lift early and nothing opens. In a long menu, a quick flick moves a few rows and stops. | |
-| P2 | *Health Tracking* on, *Oxygen* off: Health shows the oxygen card as off. Open it, *Turn on oxygen*, then *Measure oxygen*: a bar fills while it measures. | |
+| P2 | *Health tracking* on, *Oxygen* off: Health shows the oxygen card as off. Open it, *Turn on oxygen*, then *Measure oxygen*: a bar fills while it measures. | |
 | P3 | Walk a few minutes and note the steps, then *Settings > System > Shut Down* and turn on again: steps, distance and last night's sleep are still there. | |
 
 ## Start here
@@ -27,6 +27,8 @@ Short of time? Do only these.
 | A2 | Hold a finger on the watchface: the app menu opens, and it never opened by accident. | |
 | A3 | *Settings* shows eleven entries and you find what you look for ([what moved](guide.md#menus-in-101)). | |
 | A4 | With *Shake to Close* on: lighting the screen with the wrist leaves the notification there, and two shakes close it. | |
+| A5 | With the Italian file loaded again: walk through *Settings* and *Quick Actions*; no name is cut off or unclear. | |
+| A6 | With an iPhone, open a notification and choose *Dismiss on phone* (*Togli dal telefono*): it leaves the phone too. | |
 
 ## Dictation
 
@@ -52,16 +54,16 @@ For example, a voice reply to a message.
 
 ## Health
 
-*Health Tracking* and *Oxygen* on.
+*Health tracking* and *Oxygen* on.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
 | H1 | Keeping still, a blood oxygen reading appears on its card, and a tap opens its detail. | |
-| H2 | Heart rate card, Select, *Measure HR now*, charger unplugged: a number in BPM comes out within 45 seconds. | |
+| H2 | Heart rate card, Select, *Measure HR*, charger unplugged: a number in BPM comes out within 45 seconds. | |
 | H3 | Start it again and press Back: it stops and says *Measurement cancelled*. | |
 | H4 | Blood oxygen detail, *Measure oxygen*, charger unplugged, arm still: a percentage comes out within two minutes. Write down the seconds and how many tries it took. | |
 | H5 | While measuring and at the result, icon and text are centred and nothing touches an edge. | |
-| H6 | *Battery > Stand-By Mode*, off and on again: the notice stays until you close it. | |
+| H6 | *Battery > Still mode*, off and on again: the notice stays until you close it. | |
 | H7 | With *Active heart rate* off: *Workout* says once that heart rate is hidden. | |
 | H8 | If a measurement ends with *Lettura incerta* (*Uncertain reading*): it has a value and a warning, and stays until you close it. | |
 | H9 | With *Heart rate checks* on, after an hour with the wrist flat on a desk: the card has a reading from that hour. | |
@@ -70,12 +72,12 @@ For example, a voice reply to a message.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| C1 | Optional, *Charge Limit* at 80% on the charger: *Charging paused* shows with 80%, and charging stops there. | |
+| C1 | Optional, *Charge limit* at 80% on the charger: *Charging paused* shows with 80%, and charging stops there. | |
 | C2 | With *Text Size > Larger*: the screens above can be read in full. | |
 
 ## One night
 
-*Health Tracking* and *Heart rate checks* on, watch on the wrist.
+*Health tracking* and *Heart rate checks* on, watch on the wrist.
 
 | # | Try | Yes / No |
 | --- | --- | --- |

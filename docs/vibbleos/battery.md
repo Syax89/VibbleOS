@@ -20,7 +20,7 @@ the light sensor is left off when the backlight cannot use it.
 ## Backlight
 
 The backlight is the main thing you can control: *Settings > Display >
-Light Mode*.
+Light preset*.
 
 | Preset | Brightness | Turns off after | Adapts to room light |
 | --- | --- | --- | --- |
@@ -33,31 +33,31 @@ The percentages are relative to the brightest level VibbleOS uses on this watch.
 *Battery Saver* only changes the backlight: it is not a power saving mode for
 the whole watch.
 
-With *Advanced*, a *Light & Wake* entry appears in *Display*. It has:
+With *Advanced*, a *Light settings* entry appears in *Display*. It has:
 
 - *Backlight*: on or off altogether.
 - *Wake on motion*: a wrist movement lights the screen. Off means fewer
   unwanted light-ups.
-- *Wake on touch*: *Double Tap* (default), *Tap* or *Off*.
-- *Ambient Sensor*: use the light sensor.
-- *Dynamic Backlight*: how much the brightness follows the room.
-- *Intensity* (or *Max Intensity*) and *Light Off Timeout* (3, 5 or 8 seconds).
+- *Light on touch*: *Double Tap* (default), *Tap* or *Off*.
+- *Light sensor*: use the light sensor.
+- *Auto brightness*: how much the brightness follows the room.
+- *Intensity* (or *Max Intensity*) and *Light duration* (3, 5 or 8 seconds).
 
 During Quiet Time, *Settings > Quiet Time > Light While Silent* chooses whether motion,
 touch and notifications light the screen.
 
 ## Health measurements
 
-*Settings > Health* sets how often the watch measures: *HR Monitoring* for heart
-rate and *SpO2 Monitoring* for blood oxygen. A longer interval or *Disabled*
+*Settings > Health* sets how often the watch measures: *Heart rate checks* for
+heart rate and *Oxygen checks* for blood oxygen. A longer interval or *Never*
 means fewer measurements, but also less health data.
 
-*Settings > Battery > Stand-By Mode*, on by default, saves power when the watch
+*Settings > Battery > Still mode*, on by default, saves power when the watch
 is still. After about 30 minutes without movement it also stops the automatic
 heart rate and blood oxygen readings, until you move the watch. One exception:
 while sleep is in doubt, a
 [short heart rate check](guide.md#sleep-and-heart-rate) can still run. The row
-says what stops; see [Stand-By Mode](guide.md#stand-by-mode).
+says what stops; see [Still mode](guide.md#still-mode).
 
 On `main` the Health app no longer keeps the heart sensor on while it is open.
 [Measure heart rate now](guide.md#measure-heart-rate-now) runs it for at most 45
@@ -68,7 +68,7 @@ seconds.
 - At 4% or less, and not charging, the watch enters its low power mode and stops
   background activity. Charge it to leave that mode.
 - The watch charges at up to 190 mA, to 4.35 V.
-- You can limit the charge to 80% or 90% in *Settings > Battery > Charge Limit*.
+- You can limit the charge to 80% or 90% in *Settings > Battery > Charge limit*.
   It is off by default and has never been tried on a real charger. Read
   [Charge limit](guide.md#charge-limit) before turning it on.
 
@@ -80,7 +80,7 @@ on Time 2. With the option off the watch behaves as before.
 
 | Change | What could go wrong |
 | --- | --- |
-| Battery and stillness checks every 5 minutes instead of 1 (still 1 while charging or at 20% or less) | The percentage updates later; *Stand-By Mode* starts after 30 to 35 minutes |
+| Battery and stillness checks every 5 minutes instead of 1 (still 1 while charging or at 20% or less) | The percentage updates later; *Still mode* starts after 30 to 35 minutes |
 | Motion sensor read in 10 second batches instead of 5 | Steps and sleep update later; more memory used |
 | Internal clock calibrated every 5 minutes instead of 1 | It follows temperature changes more slowly |
 | Anti-freeze check every 14 seconds instead of 10 | A freeze is caught a little later |
@@ -109,8 +109,8 @@ STMicroelectronics, under the BSD-3-Clause license: see
 
 ## To make the battery last longer
 
-1. Choose *Light Mode > Battery Saver*.
-2. For finer control, choose *Advanced*, keep *Light Off Timeout* at 3 seconds
+1. Choose *Light preset > Battery Saver*.
+2. For finer control, choose *Advanced*, keep *Light duration* at 3 seconds
    and turn *Wake on motion* off.
 3. Keep *Max Brightness* for when you need it.
 4. If the battery suddenly drains faster, note when it happens and what you were

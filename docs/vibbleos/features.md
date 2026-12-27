@@ -25,7 +25,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Auto-dismiss in Quiet Time](guide.md#auto-dismiss-in-quiet-time): notifications can leave the screen by themselves | *Settings > Quiet Time > Notifications* | Off | Tests | Longest menu label not checked for width |
+| [Auto-dismiss in Quiet Time](guide.md#auto-dismiss-in-quiet-time): notifications can leave the screen by themselves | *Settings > Quiet Time > Alerts* | Off | Tests | Longest menu label not checked for width |
 | [Next notification peek](guide.md#next-notification-peek): a down arrow and a banner show the next one | Notification pop-ups and cards, rectangular screens | On | Emulator | Round screens unchanged |
 | [Larger emoji](guide.md#larger-emoji): emoji as big as the text | *Settings > Display > Text Size > Larger* | Only with that text size | Emulator | Some flags and combined emoji draw wrongly |
 | [Flags at a line end](guide.md#flags-at-a-line-end): no more repeated word piece or extra flag | Message text | On | Tests, emulator | Other flag limits remain |
@@ -43,14 +43,14 @@ says how to use it.
 | [Call Audio](guide.md#call-audio): pick the phone or a headset during a call | Call screen, touch watches | On; shown when the phone app reports a headset | Tests | No real call tried |
 | [Full caller name](guide.md#full-caller-name) instead of initials | Incoming call screen | On | Tests | Not checked on a screen |
 | [Call app](guide.md#call-app): dial a number or a favourite from the watch | *Call* in the app list | Experimental: not in the standard firmware | Tests in part | No call tried |
-| [Hands-free calls and iOS Call Back](guide.md#call-app): call audio on the watch | *Settings > System > Debugging > Calls > Hands-free Calls* | Experimental: not in the standard firmware | Tests | No call tried |
+| [Hands-free calls and iOS Call Back](guide.md#call-app): call audio on the watch | *Settings > System > Developer > Calls > Hands-free Calls* | Experimental: not in the standard firmware | Tests | No call tried |
 
 ### Alarms
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Gentle wake](guide.md#gentle-wake): the vibration grows gradually | *Alarms >* an alarm *> Gentle Wake* | Off, per alarm; hidden while Vibration is off | Tests; menu seen in the emulator | The 2 minute ramp itself not tried |
-| [Skip the next alarm](guide.md#skip-the-next-alarm): one ring skipped, the alarm stays on | *Alarms >* a repeating alarm *> Skip Next* | On; skips only when you choose | Tests, emulator | New shorter Italian subtitle not checked on a screen |
+| [Gentle wake](guide.md#gentle-wake): the vibration grows gradually | *Alarms >* an alarm *> Gentle wake* | Off, per alarm; hidden while Vibration is off | Tests; menu seen in the emulator | The 2 minute ramp itself not tried |
+| [Skip the next alarm](guide.md#skip-the-next-alarm): one ring skipped, the alarm stays on | *Alarms >* a repeating alarm *> Skip Next* | On; skips only when you choose | Tests, emulator | New Italian subtitle not checked on a screen |
 | [Smart alarm fixes](guide.md#smart-alarm-fixes): rings on time, and shows as a basic alarm without activity tracking | *Alarms* and the timeline | On | Tests; list and timeline seen in the emulator | Timeline may keep the old title for a while |
 
 ### Buttons and touch
@@ -59,14 +59,15 @@ says how to use it.
 | --- | --- | --- | --- | --- |
 | [Hold on the watchface](guide.md#hold-on-the-watchface): opens the app menu or a chosen action (1.0.1) | *Settings > Buttons & Gestures > Quick Actions* | **On**, app menu, touch watches | Tests, emulator (ring shown while holding) | Not tried on a watch; accidental starts unknown |
 | [Reorganised Settings](guide.md#menus-in-101): new *Buttons & Gestures* and *Battery* menus (1.0.1) | *Settings* | On | Tests, emulator | Not tried on a watch |
-| [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > Buttons & Gestures > Button Lock* and *Quick Actions* | Off | Tests; pop-ups seen in the emulator | Setup split between two screens; no hint when the locked screen is tapped |
-| [Privacy Lock](guide.md#privacy-lock): no notification pop-ups while locked | *Settings > Buttons & Gestures > Button Lock* | Off; needs an unlock gesture first | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
-| [Stray touch protection](guide.md#stray-touch-protection): no accidental shut down, clear or call action | Shut Down, Clear All, app download and call screens | On (with touch navigation, on by default) | Emulator | Nothing says a touch was ignored |
+| [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > Buttons & Gestures > Button lock* and *Quick Actions* | Off | Tests; pop-ups seen in the emulator | Setup split between two screens; no hint when the locked screen is tapped |
+| [Hide notifications](guide.md#hide-notifications) (Privacy Lock): no notification pop-ups while locked | *Settings > Buttons & Gestures > Button lock* | Off; needs an unlock gesture first | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
+| [Plainer names](guide.md#menus-in-101) in Settings, Health, alarms and notification actions, in English and Italian (1.0.1) | Menus and notifications | On | Tests, with the Italian pack built | Not tried on a watch; cut texts not checked again after the last renaming |
+| [Stray touch protection](guide.md#stray-touch-protection): no accidental shut down, clear or call action | Shut Down, Clear history, app download and call screens | On (with touch navigation, on by default) | Emulator | Nothing says a touch was ignored |
 | [Swipe right in Weather](guide.md#design-corrections) goes back | Weather app | On | Emulator | None recorded |
 | [Workout screens](guide.md#design-corrections): clearer detected workout and countdown | Workout app | On | Tests, emulator | None recorded |
-| [Notices that stay](guide.md#notices-that-stay) until closed, and close with a tap (1.0.1) | *Stand-By Mode*, *Sunset to Sunrise*, heart rate results | On | Tests, emulator | A tap on the text now counts as the check on every notice of this kind |
+| [Notices that stay](guide.md#notices-that-stay) until closed, and close with a tap (1.0.1) | *Still mode*, *Sunset to Sunrise*, heart rate results | On | Tests, emulator | A tap on the text now counts as the check on every notice of this kind |
 
-| [Clearer labels](guide.md#stand-by-mode) (1.0.1): what [Stand-By](guide.md#stand-by-mode) stops, [charging paused](guide.md#charge-limit), [hidden heart rate](guide.md#heart-rate-in-manual-workouts), [sunset default](guide.md#sunset-to-sunrise-dark-mode), [no compatible watchface](guide.md#watchface-saver), *Quick Actions* | Settings, Workout, charging | On | Tests, emulator | Not tried on a watch |
+| [Clearer labels](guide.md#still-mode) (1.0.1): what [Still mode](guide.md#still-mode) stops, [charging paused](guide.md#charge-limit), [hidden heart rate](guide.md#heart-rate-in-manual-workouts), [sunset default](guide.md#sunset-to-sunrise-dark-mode), [no compatible watchface](guide.md#watchface-saver), *Quick Actions* | Settings, Workout, charging | On | Tests, emulator | Not tried on a watch |
 
 ### Screen and light
 
@@ -77,8 +78,8 @@ says how to use it.
 | [Music clock size](guide.md#music-clock-size) follows the status bar style | *Settings > Notifications > Clock & Music* | On; visible after choosing a style other than Default | Tests | None recorded |
 | [Dark theme legibility](guide.md#design-corrections) | Factory reset, group header, download errors | On, in the dark theme | Emulator | Round screens not evaluated |
 | [Dark dialogs and windows](guide.md#dark-mode-dialogs-and-windows) (1.0.1): black instead of gray in dark mode (upstream PR 3513) | Automatic with *Settings > Display > Dark Mode* | Off, with dark mode | Upstream tests; not tried on a Time 2 | Upstream screens from smaller emulators |
-| [Backlight colour on the watch](guide.md#backlight-colour) (1.0.1): 12 colours, night colour and hours (upstream PR 3519) | *Settings > Display > Backlight Color* | Current colours; *Change at Night* Off | Upstream tests; not tried on a Time 2 | Circadian mode (upstream PR 3521) not included; phone colour outside the 12 shows as *Custom* |
-| [Night colour fade](guide.md#night-colour-fade) (1.0.1): Instant, Gradual or following the sun (upstream PR 3520) | *Settings > Display > Backlight Color > Transition*, with *Change at Night* On | Instant, as before | Upstream tests; no-timer checks when off; not tried on a Time 2 | Uses the phone's current weather location, with fallback to night hours; power not measured |
+| [Backlight colour on the watch](guide.md#backlight-colour) (1.0.1): 12 colours, night colour and hours (upstream PR 3519) | *Settings > Display > Backlight Color* | Current colours; *Use night colour* Off | Upstream tests; not tried on a Time 2 | Circadian mode (upstream PR 3521) not included; phone colour outside the 12 shows as *Custom* |
+| [Night colour fade](guide.md#night-colour-fade) (1.0.1): Instant, Gradual or following the sun (upstream PR 3520) | *Settings > Display > Backlight Color > Colour change*, with *Use night colour* On | Instant, as before | Upstream tests; no-timer checks when off; not tried on a Time 2 | Uses the phone's current weather location, with fallback to night hours; power not measured |
 | [Texts no longer cut off](guide.md#design-corrections) | Shut down question, Auto-Lock hint | On | Tests, emulator | Layout checked in English; the Auto-Lock hint also in Italian |
 | [Alarm and audio animations](guide.md#design-corrections) | Alarm dismissal, Call Audio menu | On | Emulator | None recorded |
 | [VibbleOS start-up logo](guide.md#start-up-logo) | While the Time 2 starts | On | Build | Never seen on a real start; recovery keeps the old logo |
@@ -93,7 +94,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > Battery > Charge Limit* | Off | Tests; menu and paused screen seen in the emulator | **Never tried on a real charger**; only a 3 second *Charging paused* screen (1.0.1) says the limit is holding the charge |
+| [Charge limit](guide.md#charge-limit): stops charging at 80% or 90% and runs from USB power | *Settings > Battery > Charge limit* | Off | Tests; menu and paused screen seen in the emulator | **Never tried on a real charger**; only a 3 second *Charging paused* screen (1.0.1) says the limit is holding the charge |
 | [No screen wake at the end of a charge](guide.md#more-fixes) when the cable state has not changed (1.0.1) | Charging | On | Tests | Not tried on a watch |
 | [Watchface Saver](guide.md#watchface-saver): groundwork for watchfaces to stop animating | *Settings > Display > Watchface Saver* | Off | Tests; menu seen in the emulator | **No watchface known to support it**, so the row is disabled in 1.0.1 and a choice left on from 1.0.0 is switched off; no effect or saving seen |
 | [Steadier battery percentage timing](guide.md#compass-and-battery-percentage): fractions of a second are counted | Battery percentage | On | Tests | The value may read slightly differently than before |
@@ -103,16 +104,16 @@ says how to use it.
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
-| [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Stand-By Mode* stops the timed readings; not tried on a wrist |
-| [Automatic worn check](guide.md#sleep-and-heart-rate): one heart rate reading when sleep is in doubt, also during *Stand-By Mode* (1.0.1) | Automatic with *Health Tracking* and *HR Monitoring* on | On | Tests | Green light also on a bedside table; sleep accuracy and battery use not measured; not tried on a wrist |
+| [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health tracking* and *Heart rate checks* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Still mode* stops the timed readings; not tried on a wrist |
+| [Automatic worn check](guide.md#sleep-and-heart-rate): one heart rate reading when sleep is in doubt, also during *Still mode* (1.0.1) | Automatic with *Health tracking* and *Heart rate checks* on | On | Tests | Green light also on a bedside table; sleep accuracy and battery use not measured; not tried on a wrist |
 | [Measure heart rate now](guide.md#measure-heart-rate-now) (1.0.1) | *Health >* heart rate detail | On; measures only when asked | Tests, emulator | A successful reading never seen; not added to the day's chart; not tried on a watch |
 | [Last night](guide.md#last-night): sleep time and battery at both ends (1.0.1) | *Health >* sleep detail, first page | On | Tests (images with sample values) | Not seen in the emulator or on a watch |
 | [Heart rate in manual workouts](guide.md#heart-rate-in-manual-workouts) follows *Active heart rate* | *Settings > Health > Active heart rate* | **Off: manual workouts record no heart rate**; 1.0.1 says so in the row and once in *Workout* | Tests, emulator | Not tried on a watch |
 | [Blood oxygen for apps](guide.md#blood-oxygen-for-apps) | SDK; measuring is set in *Settings > Health > Oxygen* | On for apps; oxygen measuring is Off | Tests | Needs a measured value to read |
-| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card listed also with oxygen off, with a button to turn it on; measuring is Off | Tests, emulator (without a reading), watch (Time 2) | The card once stayed on *Yesterday* (cause not confirmed); today only; *Stand-By Mode* leaves gaps; in 1.0.1 timed readings also run with a flat wrist when the heart rate says the watch is worn (not tried on a watch); not a medical reading |
+| [Blood oxygen on the watch](guide.md#blood-oxygen-on-the-watch): last reading, and today's chart on a detail screen (chart in 1.0.1) | A card of its own in the Health app; tap or Select for the detail | Card listed also with oxygen off, with a button to turn it on; measuring is Off | Tests, emulator (without a reading), watch (Time 2) | The card once stayed on *Yesterday* (cause not confirmed); today only; *Still mode* leaves gaps; in 1.0.1 timed readings also run with a flat wrist when the heart rate says the watch is worn (not tried on a watch); not a medical reading |
 | [Measure blood oxygen now](guide.md#blood-oxygen-on-the-watch) (1.0.1) | *Health >* blood oxygen detail | Button *Measure oxygen*; with oxygen off the button turns it on; measures only when asked | Tests, emulator (without a reading), watch (Time 2) | On the one watch tried, a reading came out only on the fourth attempt, cause unknown; the two minute wait, the filling progress bar and the *Uncertain reading* warning (only at the end) are not tried on a watch; not a medical reading |
 
-| [Sleep and sensor diary](guide.md#diary-in-the-watch-log) in the watch log (1.0.1) | Watch log; no screen | On with *Health Tracking* | Tests | Download from the phone app not tried; daily count restarts with the watch |
+| [Sleep and sensor diary](guide.md#diary-in-the-watch-log) in the watch log (1.0.1) | Watch log; no screen | On with *Health tracking* | Tests | Download from the phone app not tried; daily count restarts with the watch |
 
 ### Apps and SDK
 

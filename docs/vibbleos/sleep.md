@@ -29,8 +29,9 @@ tried on a wrist.
   *Light* means "asleep, not deep".
 - A morning sleep summary, and a timeline entry for naps.
 - The data also goes to the phone app.
-- **Settings > Health > Health Tracking** turns it on. The method can be
-  changed in *Settings > Health > Sleep Algorithm* (in 1.0.0, under *System >
+- **Settings > Health > Health tracking** turns it on. The method can be changed
+  in *Settings > Health > Sleep detection*, where *Wrist still* is van Hees and
+  *Movement* is Kraepelin (in 1.0.0, *Sleep Algorithm* under *System >
   Debugging*).
 
 ## How it works
@@ -93,21 +94,21 @@ still decided by movement alone.
 possibly off the wrist for 20 minutes, with no proof that the watch is worn, the
 watch opens one heart rate window on its own, outside the chosen interval:
 
-- also during *Stand-By Mode*; other users of the sensor stay paused;
+- also during *Still mode*; other users of the sensor stay paused;
 - the green light is on for at most 60 seconds: the window closes at the first
   good reading, or after 40 seconds without a valid sample;
 - checks are at least 30 minutes apart, and after three without a good reading
   the watch waits for strong movement;
-- not while charging, with *HR Monitoring* disabled, or right after the sensor
-  reported the watch off the wrist;
+- not while charging, with *Heart rate checks* set to *Never*, or right after
+  the sensor reported the watch off the wrist;
 - its readings are stored like the others and show in the *Health* heart rate
   chart.
 
 While the timed readings keep proving the watch is worn, the check does not
 run.
 
-There is nothing new to turn on: *Health Tracking* must be on and *HR
-Monitoring* not disabled, and without readings nothing changes.
+There is nothing new to turn on: *Health tracking* must be on and *Heart rate
+checks* not set to *Never*, and without readings nothing changes.
 
 Blood oxygen is off by default and is not used for sleep: research for this
 change found no evidence that it helps tell sleep from wake, and its readings
@@ -141,7 +142,7 @@ error fell from 49 to 33 to 35 minutes, the total counted went from 2 to 18 to
 21 minutes more than the study, and wake recognised fell from 23% to 19% (10
 minute readings). The recordings have no naps and no time off the wrist.
 
-**A very still night can still be lost.** *Stand-By Mode* (*Settings > Battery*,
+**A very still night can still be lost.** *Still mode* (*Settings > Battery*,
 on by default) stops the timed heart rate readings after about 30 minutes
 without movement. The automatic check can renew the proof during the night, but
 a proof still lasts at most 75 minutes from its reading, a good reading is not
@@ -244,7 +245,7 @@ Suggestions, not decisions. In order of value for effort.
 - The cost at night is the heart sensor. Fewer night measurements (every 30
   minutes) would save power, but make the off-wrist check weaker.
 - The automatic worn check adds short readings when sleep is in doubt, also
-  during *Stand-By Mode*.
+  during *Still mode*.
 - Keep blood oxygen off unless you want it.
 
 Nothing here has been measured. Power changes should be checked with a current
