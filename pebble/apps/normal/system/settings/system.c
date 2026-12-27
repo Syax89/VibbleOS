@@ -62,6 +62,7 @@
 enum {
   SystemInformationItemBtAddress = 0,
   SystemInformationItemFirmware,
+  SystemInformationItemPackage,
   SystemInformationItemLanguage,
   SystemInformationItemRecovery,
   SystemInformationItemBootloader,
@@ -232,6 +233,7 @@ static ConfirmationDialog *prv_settings_confirm(const char *title, const char *t
 static const char *s_information_titles[SystemInformationItem_Count] = {
   [SystemInformationItemBtAddress] = pbl_i18n_noop("Bluetooth ID"),
   [SystemInformationItemFirmware] = pbl_i18n_noop("Firmware"),
+  [SystemInformationItemPackage] = pbl_i18n_noop("Package"),
   [SystemInformationItemLanguage] = pbl_i18n_noop("Language"),
   [SystemInformationItemRecovery] = pbl_i18n_noop("Recovery version"),
   [SystemInformationItemBootloader] = pbl_i18n_noop("Startup version"),
@@ -344,6 +346,7 @@ static void prv_information_window_push(SettingsSystemData *data) {
   info->subtitle_text[SystemInformationItemFirmware] =
       settings_firmware_version(TINTIN_METADATA.version_tag, TINTIN_METADATA.version_short,
                                 info->firmware_string, sizeof(info->firmware_string));
+  info->subtitle_text[SystemInformationItemPackage] = settings_package_label();
   info->subtitle_text[SystemInformationItemLanguage] = pbl_i18n_get_lang_name();
   info->subtitle_text[SystemInformationItemRecovery] = info->recovery_version_string;
   info->subtitle_text[SystemInformationItemBootloader] = info->boot_version_string;

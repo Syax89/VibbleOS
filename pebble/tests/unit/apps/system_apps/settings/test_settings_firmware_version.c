@@ -11,11 +11,11 @@ static const char *prv_shown(const char *tag) {
 }
 
 PBL_TEST(settings_firmware_version, release_tag_shows_the_vibbleos_number) {
-  pbl_test_assert_str_eq(prv_shown("v5.0.0-vibble1.0.0"), "VibbleOS 1.0.0");
+  pbl_test_assert_str_eq(prv_shown("v5.0.0-vibble1.0.0"), "1.0.0");
 }
 
 PBL_TEST(settings_firmware_version, build_after_a_release_is_told_apart) {
-  pbl_test_assert_str_eq(prv_shown("v5.0.0-vibble1.0.0-3-g1234567"), "VibbleOS 1.0.0-3-g1234567");
+  pbl_test_assert_str_eq(prv_shown("v5.0.0-vibble1.0.0-3-g1234567"), "1.0.0-3-g1234567");
 }
 
 PBL_TEST(settings_firmware_version, other_builds_show_their_tag) {

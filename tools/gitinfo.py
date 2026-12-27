@@ -6,6 +6,7 @@
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 
 def _git(*args):
@@ -23,6 +24,16 @@ def _is_dirty():
     return subprocess.call(
         ["git", "diff-index", "--quiet", "--ignore-submodules=dirty", "HEAD", "--"]
     ) != 0
+
+
+def _package_label():
+    """The human package label, e.g. prova24, kept in VIBBLE_PACKAGE at the repo root."""
+    path = Path(__file__).resolve().parents[1] / "VIBBLE_PACKAGE"
+    try:
+        label = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        label = ""
+    return label or "dev"
 
 
 def get_git_revision():
@@ -57,6 +68,7 @@ def get_git_revision():
 
     return {
         "TAG": tag,
+        "VIBBLE_PACKAGE": _package_label(),
         "COMMIT": commit,
         "TIMESTAMP": timestamp,
         "MAJOR_VERSION": version[0],

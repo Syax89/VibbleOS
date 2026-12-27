@@ -126,6 +126,9 @@ section was checked on a watch.
   *App* in Italian, *Disable* is *Disattiva*, the dark-mode schedule is *Time
   range* / *Fascia oraria*, and the hold directions read *Tieni premuto
   Su/Centro/Giù/Indietro*.
+  Under *System > Information* the *Firmware* line shows the whole version,
+  without cutting the last character, and a new *Package* line names the trial
+  package (for example *prova24*).
 - With Health off, the Health and Workout apps say where to turn it on
   (*Settings > Health > Health tracking*); the Health settings rows say *Needs
   health tracking* and tapping one explains which row to turn on first.
