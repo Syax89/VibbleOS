@@ -120,7 +120,11 @@ section was checked on a watch.
   *System > Information*, the *Unlock: hold 2 s* subtitle under *Button lock*,
   *Pick area* and *Pick city* for the manual time zone, and *Background app*,
   *None (stop)* and its confirmation under *Developer*. The Auto-Lock setup
-  notice now names the *Lock now* action.
+  notice now names the *Lock now* action. In Quick Actions the *Touch on/off*
+  and *Airplane mode on/off* names match the others, the *Apps* category is
+  *App* in Italian, *Disable* is *Disattiva*, the dark-mode schedule is *Time
+  range* / *Fascia oraria*, and the hold directions read *Tieni premuto
+  Su/Centro/Giù/Indietro*.
 - With Health off, the Health and Workout apps say where to turn it on
   (*Settings > Health > Health tracking*); the Health settings rows say *Needs
   health tracking* and tapping one explains which row to turn on first.

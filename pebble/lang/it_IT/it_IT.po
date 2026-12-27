@@ -1513,7 +1513,7 @@ msgid "Delete"
 msgstr "Elimina"
 
 msgid "Disable"
-msgstr "Disabilitare"
+msgstr "Disattiva"
 
 msgid "Enable"
 msgstr "Attiva"
@@ -2128,22 +2128,22 @@ msgid "Tap Down"
 msgstr "Premi breve giù"
 
 msgid "Hold Up"
-msgstr "Premuto Su"
+msgstr "Tieni premuto Su"
 
 msgid "Hold Center"
-msgstr "Premuto Centro"
+msgstr "Tieni premuto Centro"
 
 msgid "Hold Down"
-msgstr "Premuto Giù"
+msgstr "Tieni premuto Giù"
 
 msgid "Hold Back"
-msgstr "Premuto indietro"
+msgstr "Tieni premuto Indietro"
 
 msgid "Actions"
 msgstr "Azioni"
 
 msgid "Apps"
-msgstr "App."
+msgstr "App"
 
 msgid "Unassigned"
 msgstr "Non assegnato"
@@ -2464,8 +2464,8 @@ msgstr "Modalità aereo\nSì"
 msgid "Airplane mode\nOff"
 msgstr "Modalità aereo\nNo"
 
-msgid "Toggle Airplane Mode"
-msgstr "Modalità aereo ON/OFF"
+msgid "Airplane mode on/off"
+msgstr "Modalità aereo sì/no"
 
 msgid "Turn On Backlight?"
 msgstr "Attivare retroill.?"
@@ -2512,8 +2512,8 @@ msgstr "Tocco Sì"
 msgid "Touch Off"
 msgstr "Tocco No"
 
-msgid "Toggle Touch"
-msgstr "Attiva/disattiva touch"
+msgid "Touch on/off"
+msgstr "Tocco sì/no"
 
 msgid "Active"
 msgstr "Attivo"
@@ -4257,3 +4257,7 @@ msgstr "Striscia sul quadrante"
 #. VibbleOS
 msgid "Notification"
 msgstr "Notifica"
+
+
+msgid "Time range"
+msgstr "Fascia oraria"

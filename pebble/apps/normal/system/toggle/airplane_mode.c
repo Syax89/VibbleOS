@@ -52,7 +52,7 @@ const PebbleProcessMd *airplane_mode_toggle_get_app_info(void) {
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that toggles Airplane Mode.
-    .name = pbl_i18n_noop("Toggle Airplane Mode"),
+    .name = pbl_i18n_noop("Airplane mode on/off"),
   };
   return &s_app_info.common;
 }

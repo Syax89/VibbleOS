@@ -49,7 +49,7 @@ const PebbleProcessMd *touch_toggle_get_app_info(void) {
           .visibility = ProcessVisibilityQuickLaunch,
         },
     /// The Quick Launch action that turns the touchscreen on or off.
-    .name = pbl_i18n_noop("Toggle Touch"),
+    .name = pbl_i18n_noop("Touch on/off"),
   };
   return &s_app_info.common;
 }
