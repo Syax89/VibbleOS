@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include <pbl/drivers/backlight.h>
+#include <pbl/i18n/i18n.h>
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
@@ -12,6 +13,7 @@
 #include <pebble/applib/platform.h>
 #include <pebble/services/timeline/peek.h>
 #include <pebble/shell/prefs.h>
+#include <resource/resource_ids.auto.h>
 
 void app_idle_timeout_start(uint32_t timeout_ms) {
 }
@@ -68,6 +70,18 @@ TimelinePeekUnsupportedFaceMode timeline_peek_prefs_get_unsupported_face_mode(vo
 
 bool workout_utils_find_ongoing_activity_session(ActivitySession *session_out) {
   return false;
+}
+
+// The developer shell has no Workout app: only auto detected walks and runs have a name
+const char *workout_utils_get_name_for_activity(ActivitySessionType type) {
+  if (type == ActivitySessionType_Run) {
+    return pbl_i18n_noop("Run");
+  }
+  return type == ActivitySessionType_Walk ? pbl_i18n_noop("Walk") : pbl_i18n_noop("Workout");
+}
+
+uint32_t workout_utils_get_tiny_icon_for_activity(ActivitySessionType type) {
+  return RESOURCE_ID_ACTIVITY_TINY;
 }
 
 uint8_t activity_prefs_heart_get_resting_hr(void) {
