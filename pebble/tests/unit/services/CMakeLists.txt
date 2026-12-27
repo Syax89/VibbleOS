@@ -89,6 +89,7 @@ pebble_unit_test(test_tick_timer
   FUZZ
 )
 
+
 pebble_unit_test(test_cron
   MODULES time
   SOURCES
@@ -249,6 +250,7 @@ pebble_unit_test(test_clock
     CONFIG_SERVICE_SERVICES_NORMAL
   FUZZ
 )
+
 
 pebble_unit_test(test_timezone_database
   SOURCES
@@ -906,4 +908,11 @@ pebble_unit_test(test_mfg_serials
     pebble/apps/common/services/mfg_info/mfg_serials.c
   DEFINES CONFIG_FLASH_OTP=1
   PLATFORMS emery
+)
+
+pebble_unit_test(test_minute_wakeup
+  SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
+  DEFINES
+    CONFIG_VIBBLE_MINUTE_WAKEUPS=1
 )

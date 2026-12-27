@@ -341,6 +341,16 @@ config VIBBLE_POWER_EXPERIMENTS
       the audio codec clocks switched off while nothing plays or records (try
       the speaker and dictation). Keep off for release builds.
 
+config VIBBLE_MINUTE_WAKEUPS
+    bool "Group the wake-ups at each minute boundary"
+    depends on EXPERIMENTAL_FEATURES
+    help
+      Use one wall-clock timer at every minute boundary for the clock's DST
+      and hourly chime check, activity minute work, battery sampling, the
+      dark mode schedule and minute ticks for watchfaces. With the option
+      off each service keeps its own timer and behavior is unchanged.
+      Keep off for release builds.
+
 config SETTINGS_ICONS
     bool "Settings menu icons"
     help
