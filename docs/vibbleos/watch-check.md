@@ -1,13 +1,12 @@
 # Watch check
 
-For a first try of a `main` build on a Pebble Time 2, written for the code at
-`19794f067` (test package `prova23`). Install
-it as in [Install on a Pebble Time 2](install.md), keeping the official
+For a first try of a `main` build on a Pebble Time 2, written for test package
+`prova24`. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
 firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
 restarts by itself, note what you were doing and stop.
 
-Firmware line in *Settings > System > Information*: ______________________
+*Firmware* and *Package* lines in *Settings > System > Information*: ______________________
 
 ## Three checks for this package
 

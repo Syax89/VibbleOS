@@ -127,8 +127,8 @@ section was checked on a watch.
   notice now names the *Lock now* action. In Quick Actions the *Touch on/off*
   and *Airplane mode on/off* names match the others, the *Apps* category is
   *App* in Italian, *Disable* is *Disattiva*, the dark-mode schedule is *Time
-  range* / *Fascia oraria*, and the hold directions read *Tieni premuto
-  Su/Centro/Giù/Indietro*.
+  range* / *Fascia oraria*, and the hold directions read *Tieni premuto Su*,
+  *Tieni premuto Centro*, *Tieni premuto Giù* and *Tieni premuto Indietro*.
   Under *System > Information* the *Firmware* line shows the whole version,
   without cutting the last character, and a new *Package* line names the trial
   package (for example *prova24*).
