@@ -24,7 +24,7 @@ static void add_app_with_install_id(const AppInstallEntry *entry, AppMenuDataSou
 static bool remove_app_with_install_id(const AppInstallId install_id, AppMenuDataSource *source);
 static AppMenuNode *prv_find_node_with_install_id(const AppInstallId install_id,
                                                   const AppMenuDataSource *const source);
-static void prv_unload_node(const AppMenuDataSource *source, AppMenuNode *node);
+static void prv_unload_node(AppMenuDataSource *source, AppMenuNode *node);
 
 ////////////////////////////////
 // List helper functions
@@ -331,9 +331,12 @@ static void prv_load_list_if_needed(AppMenuDataSource *source) {
   }
 }
 
-static void prv_unload_node(const AppMenuDataSource *source, AppMenuNode *node) {
+static void prv_unload_node(AppMenuDataSource *source, AppMenuNode *node) {
   prv_unload_list_item_icon(source, node);
   list_remove((ListNode *)node, (ListNode **)&source->list, nullptr);
+  if (source->count > 0) {
+    source->count--;
+  }
   app_free(node->name);
   app_free(node);
 }
@@ -360,6 +363,7 @@ static void add_app_with_install_id(const AppInstallEntry *entry, AppMenuDataSou
   strncpy(node->name, entry->name, len);
 
   prv_sorted_add(source, node);
+  source->count++;
 }
 
 static AppMenuNode *prv_find_node_with_install_id(const AppInstallId install_id,
@@ -434,6 +438,7 @@ void app_menu_data_source_deinit(AppMenuDataSource *source) {
 
   source->callbacks.changed = nullptr;
   source->is_list_loaded = false;
+  source->count = 0;
 }
 
 void app_menu_data_source_enable_icons(AppMenuDataSource *source, uint32_t fallback_icon_id) {
@@ -461,7 +466,7 @@ AppMenuNode *app_menu_data_source_get_node_at_index(AppMenuDataSource *source, u
 
 uint16_t app_menu_data_source_get_count(AppMenuDataSource *source) {
   prv_load_list_if_needed(source);
-  return list_count((ListNode *)source->list);
+  return source->count;
 }
 
 uint16_t app_menu_data_source_get_index_of_app_with_install_id(AppMenuDataSource *source,

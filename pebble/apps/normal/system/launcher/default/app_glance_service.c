@@ -274,6 +274,11 @@ static LauncherAppGlance *prv_load_glance_for_node(const AppMenuNode *node,
 
   // If we haven't loaded a glance yet, try loading a generic glance for the node
   if (!glance) {
+    if (!service->generic_glance_icon) {
+      service->generic_glance_icon =
+          kino_reel_create_with_resource(service->generic_glance_icon_resource_id);
+      PBL_ASSERTN(service->generic_glance_icon);
+    }
     glance = launcher_app_glance_generic_create(node, service->generic_glance_icon,
                                                 service->generic_glance_icon_resource_id);
   }
@@ -455,8 +460,9 @@ void launcher_app_glance_service_init(LauncherAppGlanceService *service,
   };
   pbl_wire_subscribe(&service->glance_subscriber);
 
-  service->generic_glance_icon = kino_reel_create_with_resource(generic_glance_icon_resource_id);
-  PBL_ASSERTN(service->generic_glance_icon);
+  // Loaded on first use: system glances don't need it, and many launcher opens never show a
+  // generic glance with a missing icon
+  service->generic_glance_icon = nullptr;
   service->generic_glance_icon_resource_id = generic_glance_icon_resource_id;
 
   const KinoPlayerCallbacks glance_reel_player_callbacks = (KinoPlayerCallbacks){
@@ -491,5 +497,7 @@ void launcher_app_glance_service_deinit(LauncherAppGlanceService *service) {
   }
   prv_glance_cache_deinit(service);
   prv_reset_slice_expiration_timer(service);
-  kino_reel_destroy(service->generic_glance_icon);
+  if (service->generic_glance_icon) {
+    kino_reel_destroy(service->generic_glance_icon);
+  }
 }

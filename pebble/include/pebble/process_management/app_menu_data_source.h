@@ -78,6 +78,8 @@ typedef struct AppMenuDataSource {
   GBitmap *default_icon;
   bool show_icons;
   bool is_list_loaded;
+  //! Number of nodes in @ref list, kept up to date instead of walking the list on every query
+  uint16_t count;
 } AppMenuDataSource;
 
 //! Initialize the AppMenuDataSource
