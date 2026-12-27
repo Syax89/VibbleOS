@@ -4264,3 +4264,7 @@ msgstr "Fascia oraria"
 
 msgid "Notifications slide up on the watch face. Tap to open, Back to hide."
 msgstr "Le notifiche compaiono in basso sul quadrante. Tocca per aprire, Indietro per nascondere."
+
+#. VibbleOS
+msgid "Package"
+msgstr "Pacchetto"
