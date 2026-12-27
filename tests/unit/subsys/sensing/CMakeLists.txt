@@ -13,3 +13,17 @@ pbl_unit_test(test_sensing
     CONFIG_SENSING_SENSORS=2
     CONFIG_SENSING_BUFFER_FRAMES=40
 )
+
+pbl_unit_test(test_sensing_night
+  MODULES kraepelin
+  SOURCES
+    drivers/base/device.c
+    drivers/sensor/sensor.c
+    subsys/sensing/sensing.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+    CONFIG_SENSING_LOG_LEVEL=0
+    CONFIG_SENSING_SENSORS=2
+    CONFIG_SENSING_BUFFER_FRAMES=40
+)
