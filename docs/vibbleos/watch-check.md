@@ -1,7 +1,7 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for the code at
-`945f5f76f`. Install
+`19794f067` (test package `prova23`). Install
 it as in [Install on a Pebble Time 2](install.md), keeping the official
 firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
@@ -9,26 +9,43 @@ restarts by itself, note what you were doing and stop.
 
 Firmware line in *Settings > System > Information*: ______________________
 
-## Three checks for the next package
+## Three checks for this package
 
 Short of time? Do only these.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| P1 | Rest a finger on the watchface: a ring fills at the bottom and the app menu opens; lift early and nothing opens. In a long menu, a quick flick moves a few rows and stops. | |
-| P2 | *Health tracking* on, *Oxygen* off: Health shows the oxygen card as off. Open it, *Turn on oxygen*, then *Measure oxygen*: a bar fills while it measures. | |
-| P3 | Walk a few minutes and note the steps, then *Settings > System > Shut Down* and turn on again: steps, distance and last night's sleep are still there. | |
+| P1 | Install during the day, not at night or on waking, then put back the watchface you normally use. | |
+| P2 | Sleep one night with it, also if it reads motion often (CoreTimely does). In the morning, before updating anything: sleep card, Select, *Last night* shows the night. | |
+| P3 | Turn on *Settings > Notifications > Watchface Strip* (*Striscia sul quadrante*): on the watchface a phone message shows as a strip at the bottom, and Select opens it all. | |
+
+Then send the report ([The diary](#the-diary)), also if sleep is there.
 
 ## Start here
 
 | # | Try | Yes / No |
 | --- | --- | --- |
 | A1 | Time, buttons, touch and notifications work as before. | |
-| A2 | Hold a finger on the watchface: the app menu opens, and it never opened by accident. | |
+| A2 | Hold a finger on the watchface: a ring fills and the app menu opens; lift early and nothing opens. It never opened by accident. | |
 | A3 | *Settings* shows eleven entries and you find what you look for ([what moved](guide.md#menus-in-101)). | |
 | A4 | With *Shake to Close* on: lighting the screen with the wrist leaves the notification there, and two shakes close it. | |
 | A5 | With the Italian file loaded again: walk through *Settings* and *Quick Actions*; no name is cut off or unclear. | |
 | A6 | With an iPhone, open a notification and choose *Dismiss on phone* (*Togli dal telefono*): it leaves the phone too. | |
+| A7 | In a long menu, a quick flick moves a few rows and stops. | |
+| A8 | Note today's steps, then *Settings > System > Shut Down* and turn on again: steps, distance and last night's sleep are still there. | |
+
+## Notification strip
+
+*Settings > Notifications > Watchface Strip* on. It is off by default and has
+not been seen on a screen: note anything cut off or covered.
+
+| # | Try | Yes / No |
+| --- | --- | --- |
+| S1 | On the watchface, a message shows icon, sender and first line at the bottom, and the time can still be read. | |
+| S2 | Up, Down, Select or a tap on the strip opens the whole message, without a second vibration. | |
+| S3 | Back, or a right swipe on the strip, hides it; the message is still in *Notifications*. | |
+| S4 | Left alone, it goes away after *Notification duration*; with *Until closed* it stays. | |
+| S5 | Inside an app, a message still opens full screen. | |
 
 ## Dictation
 
@@ -67,6 +84,7 @@ For example, a voice reply to a message.
 | H7 | With *Active heart rate* off: *Workout* says once that heart rate is hidden. | |
 | H8 | If a measurement ends with *Lettura incerta* (*Uncertain reading*): it has a value and a warning, and stays until you close it. | |
 | H9 | With *Heart rate checks* on, after an hour with the wrist flat on a desk: the card has a reading from that hour. | |
+| H10 | With *Oxygen* off, the oxygen card is still listed; open it and choose *Turn on oxygen*: the measure button appears. | |
 
 ## Charging and large text
 

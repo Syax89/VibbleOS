@@ -61,7 +61,7 @@ says how to use it.
 | [Hold on the watchface](guide.md#hold-on-the-watchface): opens the app menu or a chosen action (1.0.1) | *Settings > Buttons & Gestures > Quick Actions* | **On**, app menu, touch watches | Tests, emulator (ring shown while holding) | Not tried on a watch; accidental starts unknown |
 | [Reorganised Settings](guide.md#menus-in-101): new *Buttons & Gestures* and *Battery* menus (1.0.1) | *Settings* | On | Tests, emulator | Not tried on a watch |
 | [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > Buttons & Gestures > Button lock* and *Quick Actions* | Off | Tests; pop-ups seen in the emulator | Setup split between two screens; no hint when the locked screen is tapped |
-| [Hide notifications](guide.md#hide-notifications) (Privacy Lock): no notification pop-ups while locked | *Settings > Buttons & Gestures > Button lock* | Off; needs an unlock gesture first | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
+| [Hide notifications](guide.md#hide-notifications) (*Privacy Lock* in 1.0.0): no notification pop-ups while locked | *Settings > Buttons & Gestures > Button lock* | Off; needs an unlock gesture first | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
 | [Plainer names](guide.md#menus-in-101) in Settings, Health, alarms and notification actions, in English and Italian (1.0.1) | Menus and notifications | On | Tests, with the Italian pack built | Not tried on a watch; cut texts not checked again after the last renaming |
 | [Stray touch protection](guide.md#stray-touch-protection): no accidental shut down, clear or call action | Shut Down, Clear history, app download and call screens | On (with touch navigation, on by default) | Emulator | Nothing says a touch was ignored |
 | [Swipe right in Weather](guide.md#design-corrections) goes back | Weather app | On | Emulator | None recorded |
@@ -223,7 +223,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Tall menu items | VibbleOS (upstream report 2723) | VibbleOS |
 | Minute history | VibbleOS (upstream report 2771) | VibbleOS |
 | Vibration strength for apps | upstream PR 3497 | Joseph Mearman |
-| Privacy Lock | VibbleOS (upstream report 1429) | VibbleOS |
+| Hide notifications | VibbleOS (upstream report 1429) | VibbleOS |
 | Watchface Saver | VibbleOS (upstream report 663) | VibbleOS |
 | Blood oxygen on the watch | VibbleOS | VibbleOS |
 | Sleep with heart rate and automatic worn check | VibbleOS | VibbleOS |

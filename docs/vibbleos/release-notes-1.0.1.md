@@ -5,7 +5,7 @@ orphan: true
 # VibbleOS 1.0.1: draft notes
 
 **Not released yet.** There is no 1.0.1 tag and no file to download. This draft
-describes the code on `main` on 26 December 2026 and changes until the release.
+describes the code on `main` on 27 December 2026 and changes until the release.
 The latest release is [1.0.0](release-notes.md).
 
 **Experimental firmware, for the Pebble Time 2 only.** A bad firmware can leave a
@@ -18,6 +18,10 @@ while.
 
 - **Hold on the watchface** to open the app menu, on by default. A small ring
   fills while you hold.
+- **Notification strip:** on the watchface, a new phone message can show as a
+  strip at the bottom instead of taking the whole screen
+  (*Settings > Notifications > Watchface Strip*). Off by default, and not seen
+  in the emulator or on a watch.
 - **Blood oxygen:** a detail screen with today's chart, and *Measure oxygen* for
   one reading on request, up to two minutes, with a filling bar and, at the end,
   a warning when the reading is uncertain. The card is there also while oxygen
@@ -110,7 +114,9 @@ The 1.0.1 files are not published. Once they are, follow
 prova.
 
 - **Novità:** tieni il dito sul quadrante per aprire il menu (acceso di serie);
-  anello che si riempie mentre tieni; dettaglio dell'ossigeno con grafico di
+  anello che si riempie mentre tieni;
+  striscia delle notifiche sul quadrante (*Striscia sul quadrante*, spenta di
+  serie, mai vista sull'orologio); dettaglio dell'ossigeno con grafico di
   oggi e *Misura ossigeno* (fino a due minuti, con barra di avanzamento e
   avviso *Lettura incerta* alla fine); *Misura
   battito*; pagina *Stanotte*; colore della luce scelto dall'orologio; luce

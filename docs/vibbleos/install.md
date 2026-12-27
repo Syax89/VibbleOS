@@ -109,6 +109,6 @@ as above includes the bootloader or the recovery firmware.
 If you tapped *Forget* on the phone but the watch still remembers it, pairing
 again is ignored: the watch only accepts a new bond when it is open to pairing,
 to protect it from nearby devices. On the watch open *Settings > Bluetooth*, tap
-the phone's name, choose *Forget* and close "You're all set" with the check.
+the phone's name, choose *Unpair phone* and close "Done" with the check.
 Then tap *+* in the Pebble app and pair again. This comes from the code and has
 not been tried on a watch.

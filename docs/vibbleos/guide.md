@@ -75,7 +75,7 @@ watch.
   after a few seconds. Center (the check) or Back closes it; Up and Down scroll
   a text longer than the screen.
 - By touch, a tap on the text now does what the check does, on every notice of
-  this kind, including older first-time hints. On the Timeline Quick View hint
+  this kind, including older first-time hints. On the *Event preview* first-time hint
   the check opens its settings. *Shut Down* and *Clear history* still need a tap
   on the check icon.
 - Open points: seen in the emulator and in tests; not tried on a watch.
@@ -125,12 +125,12 @@ been tried on a watch.
 ## Dark mode dialogs and windows
 
 - Where: no new setting. It appears in dark mode (*Settings > Display > Dark
-  Mode*, set to *On*, *Scheduled* or *Sunset to Sunrise*). Dark mode is off by
+  Mode*, set to *On*, *Schedule* or *Sunset to Sunrise*). Dark mode is off by
   default, so nothing changes until you turn it on.
 - What the wearer sees: notification dismissal, result and notice dialogs,
   progress windows and their transitions are black instead of gray. Vector
   icons swap black and white. The charging pop-up, the first low battery
-  warning, the first Timeline Quick View hint, the No Music screen and app
+  warning, the first *Event preview* hint, the No Music screen and app
   loading follow the theme too. Light mode is unchanged, and apps keep their
   own colors.
 - Open points: read from the upstream change and its emulator screens on smaller
@@ -201,7 +201,7 @@ away from a passing glance, not from someone who wants to read them.
   up, vibrate or light the screen. A pop-up already on screen goes away when you
   lock. All of them stay in *Notifications*, to read after unlocking.
 - **Still shown:** incoming calls, with the caller, and alarms. The watchface
-  stays visible with whatever it shows, including Timeline Quick View.
+  stays visible with whatever it shows, including the Timeline event preview.
 - With *Auto-lock* on, a notification on screen no longer delays it. Once the
   watch has locked, notifications stop announcing themselves until you unlock.
 - Turn it off in the same row. Removing the last unlock gesture unlocks the watch
@@ -244,13 +244,13 @@ From the design note for PebbleOS issue 3505.
 - Controls: Up, Down, Select or a tap on the strip opens the full notification
   from the start, without vibrating or lighting the screen again. Back or a
   right swipe on the strip hides it; the message stays in history. If ignored,
-  it hides after *Notification Duration* (3 minutes by default); with *Until
+  it hides after *Notification duration* (3 minutes by default); with *Until
   closed* (*Fino a chiusura*) it stays until closed or opened. A new
   notification replaces it and restarts the time.
 - While the strip is visible, the watchface is told how much room is free and
   Timeline Peek is paused.
 - Inside an app, notifications still open full screen. Calls, alarms, Quiet
-  Time and Privacy Lock keep their usual behaviour.
+  Time and *Hide notifications* keep their usual behaviour.
 - Open points: targeted unit tests (21/21 with the notification and preferences
   tests) and the `obelix@pvt` build pass on Mac Studio; it was not seen in the
   emulator or tried on a watch. The 231 ms Moook slide is the proposed timing,
@@ -359,7 +359,7 @@ From the design note for PebbleOS issue 3505.
   *Watch* route, hands-free answering and iOS Call Back are not in standard
   builds.
 - Open points: depends on the phone app; no real call tried. For answering and
-  ending calls by touch, see *Stray touch protection* below.
+  ending calls by touch, see [Stray touch protection](#stray-touch-protection).
 
 ## Blood oxygen for apps
 
@@ -479,7 +479,7 @@ is a change: before, the sensor ran for every manual workout.
 
 ## Measure heart rate now
 
-![Sample heart rate chart with Measure HR now below it](images/guide/measure-hr.png)
+![Sample heart rate chart with the measure button below it](images/guide/measure-hr.png)
 
 *Automated screen test with sample heart rates.*
 
@@ -640,7 +640,7 @@ lines only.
 - Undo: open the same alarm and select *Undo Skip*. This works until the skipped
   time passes. After that the alarm carries on by itself.
 - The skip is also dropped if you change the time or days, turn the alarm off or
-  delete it. Sound, vibration, Gentle Wake and snooze settings stay as they are,
+  delete it. Sound, vibration, *Gentle wake* and snooze settings stay as they are,
   and the skip is kept across a restart.
 - Only one occurrence can be skipped at a time. An alarm that is ringing or
   snoozed is not affected: use its own buttons.

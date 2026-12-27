@@ -4,7 +4,7 @@ VibbleOS is an independent community fork of
 [PebbleOS](https://github.com/coredevices/PebbleOS) for the Pebble Time 2, **open
 to vibecoding**: building features by asking AI agents to write the code. Among
 the additions: skip the next alarm without changing your schedule, dismiss a
-notification with two wrist shakes, or read your last blood oxygen (SpO2) value
+notification with two wrist shakes, or read your last blood oxygen value
 in Health.
 
 It is not affiliated with or endorsed by Core Devices.
@@ -22,7 +22,7 @@ screen can also close a notification.
 > [installation and recovery guide](docs/vibbleos/install.md) before you flash
 > anything: "it compiles" is not "it works on a watch".
 
-![Italian emulator screens showing Shake to Close off, Watchface Saver unavailable, SpO2 with no data and charging paused at 80%](docs/vibbleos/images/screens.png)
+![Italian emulator screens showing Shake to Close off, Watchface Saver unavailable, blood oxygen with no data and charging paused at 80%](docs/vibbleos/images/screens.png)
 
 *Time 2 emulator, Italian. From left to right on the development version:
 Notifications, Display, blood oxygen and the charge limit notice.*

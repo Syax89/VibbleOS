@@ -68,7 +68,7 @@ section was checked on a watch.
   watchface is showing, a notification slides up as a strip at the bottom with
   the app colour and icon, sender and first line; Up, Down, Select or a tap
   opens the full message, Back or a right swipe hides it, and it otherwise
-  hides after *Notification Duration* (or stays with *Until closed* / *Fino a
+  hides after *Notification duration* (or stays with *Until closed* / *Fino a
   chiusura*). New notifications
   replace it; apps still show notifications full screen. Not tried in the
   emulator or on a watch.
@@ -88,11 +88,11 @@ section was checked on a watch.
   The menu or action then opens as before. Seen in the emulator only, not tried
   on a watch.
 - Settings reorganised into eleven entries, with new *Buttons & Gestures* and
-  *Battery* menus and *Themes* moved into *Display*. Several entries were renamed,
-  in English and in the Italian pack
+  *Battery* menus, and the 1.0.0 *Themes* entry moved into *Display*. Several
+  entries were renamed, in English and in the Italian pack
   ([what moved](docs/vibbleos/guide.md#menus-in-101)).
 - Settings that need another setting first stay listed and say why.
-- Clearer texts: *Still mode* (was *Stand-By Mode*) says that it pauses heart
+- Clearer texts: *Still mode* (*Stand-By Mode* in 1.0.0) says that it pauses heart
   rate and oxygen; a notice says when the charge limit pauses charging; *Active
   heart rate* off says that heart rate is hidden, also once in *Workout*; the
   sunset notice gives the 6:00–18:00 default; the last *Quick Launch* texts say
@@ -201,7 +201,7 @@ section was checked on a watch.
   arrives, the words already spoken are no longer lost (PebbleOS #3509).
 - The watchface no longer shows the old time for up to a minute after a time
   zone change or a clock change of whole hours (PebbleOS #3507).
-- The *Measure HR now* error fits on the screen at the largest text size.
+- The *Measure HR* error fits on the screen at the largest text size.
 - In dark mode, dialogs, progress windows, notification dismissal and their
   transitions are black instead of gray; vector icons and the charging and first
   low battery pop-ups follow the theme too (PebbleOS #3513).
@@ -212,21 +212,21 @@ section was checked on a watch.
   Backlight* off too. The phone app does not have this control yet (PebbleOS
   #3511).
 - Backlight colour on the watch: *Settings > Display > Backlight Color*
-  (*Colore luce*) offers 12 colours, *Change at Night* (*Cambia di notte*) with
+  (*Colore luce*) offers 12 colours, *Use night colour* (*Usa colore notte*) with
   a night colour and night hours, on watches with a colour backlight such as
   Time 2. Existing colours and hours stay as they are; a colour set from the
-  phone outside the 12 shows as *Custom*. *Change at Night* turns on only after
+  phone outside the 12 shows as *Custom*. *Use night colour* turns on only after
   a night colour different from the day colour is chosen, and turns off if the
   two become equal (PebbleOS #3519).
 - The night backlight colour can fade instead of switching abruptly: *Settings
-  > Display > Backlight Color > Transition* (*Colore luce > Transizione*)
+  > Display > Backlight Color > Colour change* (*Colore luce > Passaggio colore*)
   offers *Instant* (*Istantanea*, default, as before), *Gradual* (*Graduale*,
   over the hour around each night-hours boundary) and *Sun Position*
   (*Posizione del sole*, following the sun from the phone's current weather
   location). Without a location, *Sun Position* falls back to the gradual
-  blend around *Night Hours* and shows *Sun: No Location* (*Sole: senza dati*).
-  The row appears only with *Change at Night* on; with the light off or *Change
-  at Night* off there is no new timer or wake. A continuously lit screen
+  blend around *Night start-end* and shows *Needs location* (*Serve posizione*).
+  The row appears only with *Use night colour* on; with the light off or *Use
+  night colour* off there is no new timer or wake. A continuously lit screen
   re-checks once a minute and rewrites the LED only when the colour changes.
   Power was not measured; the circadian mode (PebbleOS #3521) is not included
   (PebbleOS #3520).
