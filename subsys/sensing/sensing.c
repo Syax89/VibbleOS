@@ -366,9 +366,18 @@ static void prv_src_copy(const struct prv_src *src, uint16_t first, uint16_t cou
   }
 }
 
+// The measured interval drifts by a few microseconds between batches. Keep merging across that
+// drift: one-frame batches must not turn into a record each and fill the ring with headers.
+static bool prv_similar_intervals(uint32_t a, uint32_t b) {
+  const uint32_t diff = (a > b) ? (a - b) : (b - a);
+  const uint32_t tolerance = PBL_MAX(1U, PBL_MAX(a, b) / 16U);
+
+  return diff <= tolerance;
+}
+
 static bool prv_merges(const struct prv_rec *rec, const struct prv_src *src) {
   if (rec->chans != src->batch->chans || rec->num_chans != src->batch->num_chans ||
-      rec->stride != src->stride || rec->interval_us != src->interval_us) {
+      rec->stride != src->stride || !prv_similar_intervals(rec->interval_us, src->interval_us)) {
     return false;
   }
 

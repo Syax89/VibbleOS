@@ -299,6 +299,30 @@ PBL_TEST(sensing, a_slower_client_keeps_its_batch_when_another_raises_the_rate) 
   pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 125U, nullptr), 125);
 }
 
+PBL_TEST(sensing, a_slower_client_keeps_its_batch_with_jittery_interval) {
+  int32_t xyz[125][3];
+
+  // A 50 Hz client asking one frame at a time, as the watchface does, makes the driver report
+  // one frame per batch at 52 Hz. Its measured interval moves by a few microseconds each time;
+  // the 25 Hz/125 activity reader must still get its full batch instead of a record per frame.
+  s_forced_interval_us = 19230;
+  prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 125U);
+  prv_client(&s_b, PBL_SENSOR_ACCEL, 50000U, 1U);
+  pbl_sensing_arm(&s_a, 125U);
+  uint16_t first = s_counter[PBL_SENSOR_ACCEL];
+
+  for (uint16_t i = 0U; i < 300U; i++) {
+    const uint32_t interval_us = (i % 2U == 0U) ? 19229U : 19231U;
+
+    prv_feed_type(PBL_SENSOR_ACCEL, 1U, interval_us);
+  }
+
+  pbl_test_assert_eq(s_notified, 1);
+  pbl_test_assert(pbl_sensing_available(&s_a) >= 125U);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 125U, nullptr), 125);
+  pbl_test_assert_eq(xyz[0][0], (int16_t)first * 1000);
+}
+
 PBL_TEST(sensing, a_rate_that_does_not_divide_drops_one_frame_in_26) {
   s_forced_interval_us = 38461;
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 25U);
