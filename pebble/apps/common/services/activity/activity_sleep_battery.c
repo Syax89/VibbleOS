@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 VibbleOS */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <string.h>
 
 #include <pbl/fs/fs.h>
@@ -32,6 +33,10 @@ PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 static PBL_MUTEX_DEFINE(s_sleep_battery_mutex);
 static const uint32_t s_key = 0x534c4231;
 
+//! A charger event only needs to read /sleep_battery until it knows there is no active sleep
+//! slot, or that this slot already recorded the charger. start() and end() reset it.
+static bool s_charger_event_needs_load = true;
+
 typedef struct PBL_PACKED {
   uint8_t flags;
   uint8_t start_percent;
@@ -51,14 +56,28 @@ typedef struct PBL_PACKED {
 _Static_assert(sizeof(SleepBatteryRecord) <= PBL_SETTINGS_VAL_MAX_LEN,
                "Sleep battery record must fit one settings value");
 
-static bool prv_load(SleepBatteryRecord *record) {
+typedef enum {
+  SleepBatteryLoad_Ok,
+  //! No valid record yet (new file or another version); an error means a retry may succeed.
+  SleepBatteryLoad_Absent,
+  SleepBatteryLoad_Error,
+} SleepBatteryLoadResult;
+
+static SleepBatteryLoadResult prv_load(SleepBatteryRecord *record) {
   struct pbl_settings_file file;
-  if (pbl_settings_open(&file, SLEEP_BATTERY_FILE_NAME, SLEEP_BATTERY_FILE_SIZE) != 0) {
-    return false;
+  int ret = pbl_settings_open(&file, SLEEP_BATTERY_FILE_NAME, SLEEP_BATTERY_FILE_SIZE);
+  if (ret != 0) {
+    return SleepBatteryLoad_Error;
   }
-  const int ret = pbl_settings_get(&file, &s_key, sizeof(s_key), record, sizeof(*record));
+  ret = pbl_settings_get(&file, &s_key, sizeof(s_key), record, sizeof(*record));
   pbl_settings_close(&file);
-  return (ret == 0) && (record->version == SLEEP_BATTERY_VERSION);
+  if ((ret == 0) && (record->version == SLEEP_BATTERY_VERSION)) {
+    return SleepBatteryLoad_Ok;
+  }
+  if ((ret == -ENOENT) || (ret == 0)) {
+    return SleepBatteryLoad_Absent;
+  }
+  return SleepBatteryLoad_Error;
 }
 
 static bool prv_save(const SleepBatteryRecord *record) {
@@ -110,7 +129,7 @@ void activity_sleep_battery_start(time_t start_utc) {
   const time_t now = pbl_realtime();
   SleepBatteryRecord record;
   pbl_mutex_lock(&s_sleep_battery_mutex, PBL_FOREVER);
-  const bool loaded = prv_load(&record);
+  const bool loaded = prv_load(&record) == SleepBatteryLoad_Ok;
   if (!loaded) {
     memset(&record, 0, sizeof(record));
   }
@@ -148,13 +167,14 @@ void activity_sleep_battery_start(time_t start_utc) {
   }
 
   (void)prv_save(&record);
+  s_charger_event_needs_load = true;
   pbl_mutex_unlock(&s_sleep_battery_mutex);
 }
 
 void activity_sleep_battery_end(time_t end_utc) {
   SleepBatteryRecord record;
   pbl_mutex_lock(&s_sleep_battery_mutex, PBL_FOREVER);
-  const bool loaded = prv_load(&record);
+  const bool loaded = prv_load(&record) == SleepBatteryLoad_Ok;
   if (!loaded) {
     memset(&record, 0, sizeof(record));
   }
@@ -177,19 +197,36 @@ void activity_sleep_battery_end(time_t end_utc) {
     record.current.end_percent = percent;
   }
   (void)prv_save(&record);
+  s_charger_event_needs_load = true;
   pbl_mutex_unlock(&s_sleep_battery_mutex);
 }
 
 void activity_sleep_battery_charger_plugged(void) {
-  SleepBatteryRecord record;
   pbl_mutex_lock(&s_sleep_battery_mutex, PBL_FOREVER);
-  if (prv_load(&record) && prv_slot_is_active(&record.current)) {
-    const uint8_t flags =
-        (uint8_t)((record.current.flags | SLOT_CHARGING_SEEN) & ~SLOT_HAS_END_VALUE);
-    // Called at every battery event on the charger: write only the first time
-    if (flags != record.current.flags) {
-      record.current.flags = flags;
-      (void)prv_save(&record);
+  if (s_charger_event_needs_load) {
+    SleepBatteryRecord record;
+    // Called at every battery event on the charger: read once per sleep slot, and write only
+    // the first time. An absent file means there is no active slot until start() creates one;
+    // a read error is retried on the next event.
+    const SleepBatteryLoadResult load = prv_load(&record);
+    if (load == SleepBatteryLoad_Ok) {
+      if (prv_slot_is_active(&record.current)) {
+        const uint8_t flags =
+            (uint8_t)((record.current.flags | SLOT_CHARGING_SEEN) & ~SLOT_HAS_END_VALUE);
+        if (flags != record.current.flags) {
+          record.current.flags = flags;
+          // If the write fails, leave the flag set so the next battery event retries.
+          if (prv_save(&record)) {
+            s_charger_event_needs_load = false;
+          }
+        } else {
+          s_charger_event_needs_load = false;
+        }
+      } else {
+        s_charger_event_needs_load = false;
+      }
+    } else if (load == SleepBatteryLoad_Absent) {
+      s_charger_event_needs_load = false;
     }
   }
   pbl_mutex_unlock(&s_sleep_battery_mutex);
@@ -214,7 +251,7 @@ bool activity_sleep_battery_get(uint32_t day, time_t night_start_utc, time_t nig
 
   SleepBatteryRecord record;
   pbl_mutex_lock(&s_sleep_battery_mutex, PBL_FOREVER);
-  const bool loaded = prv_load(&record);
+  const bool loaded = prv_load(&record) == SleepBatteryLoad_Ok;
   pbl_mutex_unlock(&s_sleep_battery_mutex);
   if (!loaded) {
     return false;

@@ -240,3 +240,61 @@ PBL_TEST(activity_sleep_battery, end_without_start_is_kept) {
   pbl_test_assert(battery.has_end);
   pbl_test_assert_eq(battery.end_percent, 66);
 }
+
+PBL_TEST(activity_sleep_battery, charger_event_reads_file_once_per_active_slot) {
+  const time_t start = s_now;
+  activity_sleep_battery_start(start);
+  activity_sleep_battery_charger_plugged();
+  const uint32_t reads = fake_flash_read_count();
+  const uint32_t writes = fake_flash_write_count();
+
+  activity_sleep_battery_charger_plugged();
+  activity_sleep_battery_charger_plugged();
+  pbl_test_assert_eq(fake_flash_read_count(), reads);
+  pbl_test_assert_eq(fake_flash_write_count(), writes);
+
+  // The charger is still recorded for the night: the end level is discarded.
+  const time_t end = start + 6 * PBL_SEC_PER_HOUR;
+  prv_set_time(end);
+  prv_battery(96, false);
+  activity_sleep_battery_end(end);
+  ActivitySleepBattery battery;
+  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(end), start, end, &battery));
+  pbl_test_assert(battery.has_start);
+  pbl_test_assert(!battery.has_end);
+}
+
+PBL_TEST(activity_sleep_battery, charger_event_without_active_slot_reads_file_once) {
+  activity_sleep_battery_charger_plugged();
+  const uint32_t reads = fake_flash_read_count();
+  activity_sleep_battery_charger_plugged();
+  activity_sleep_battery_charger_plugged();
+  pbl_test_assert_eq(fake_flash_read_count(), reads);
+}
+
+PBL_TEST(activity_sleep_battery, charger_seen_resets_for_next_night) {
+  const time_t start1 = s_now;
+  prv_battery(84, false);
+  activity_sleep_battery_start(start1);
+  activity_sleep_battery_charger_plugged();
+  const time_t end1 = start1 + 6 * PBL_SEC_PER_HOUR;
+  prv_set_time(end1);
+  prv_battery(90, false);
+  activity_sleep_battery_end(end1);
+
+  const time_t start2 = end1 + 16 * PBL_SEC_PER_HOUR;
+  prv_set_time(start2);
+  prv_battery(80, false);
+  activity_sleep_battery_start(start2);
+  activity_sleep_battery_charger_plugged();
+  const time_t end2 = start2 + 5 * PBL_SEC_PER_HOUR;
+  prv_set_time(end2);
+  prv_battery(70, false);
+  activity_sleep_battery_end(end2);
+
+  ActivitySleepBattery battery;
+  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(end2), start2, end2, &battery));
+  pbl_test_assert(battery.has_start);
+  pbl_test_assert_eq(battery.start_percent, 80);
+  pbl_test_assert(!battery.has_end);
+}
