@@ -9,6 +9,11 @@
 
 #define RATE_HZ 25
 
+// M_PI is not part of standard C
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 static StrokeCounter s_counter;
 static uint32_t s_strokes;
 static uint32_t s_noise;
