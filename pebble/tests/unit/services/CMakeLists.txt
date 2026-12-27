@@ -251,6 +251,25 @@ pebble_unit_test(test_clock
   FUZZ
 )
 
+pebble_unit_test(test_clock_minute_wakeups
+  SOURCE test_clock.c
+  MODULES resources time
+  SOURCES
+    subsys/i18n/i18n.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/apps/common/services/timezone_database/service.c
+    pebble/apps/common/services/clock/service.c
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
+  DEFINES
+    CONFIG_BACKLIGHT_HAS_COLOR
+    CONFIG_SERVICE_SERVICES_NORMAL
+    CONFIG_VIBBLE_MINUTE_WAKEUPS=1
+  FUZZ
+)
 
 pebble_unit_test(test_timezone_database
   SOURCES

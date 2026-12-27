@@ -29,6 +29,7 @@
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
+#include <pebble/services/minute_wakeup.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/services_normal.h>
 #include <pebble/services/tick_timer.h>
@@ -60,7 +61,9 @@ PBL_LOG_MODULE_DEFINE(service_clock, CONFIG_SERVICE_CLOCK_LOG_LEVEL);
 
 static const uint16_t protocol_time_endpoint_id = 11;
 
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
 static struct pbl_wallclock_work s_dst_checker;
+#endif
 static bool s_was_dst;
 
 #ifdef CONFIG_SERVICE_NOTIFICATIONS
@@ -583,6 +586,12 @@ PBL_T_STATIC void prv_watch_dst(struct pbl_work *work) {
   }
 }
 
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static void prv_watch_dst_minute(void *data) {
+  prv_watch_dst(NULL);
+}
+#endif
+
 void clock_init(void) {
   rtc_sync_start();
 
@@ -591,12 +600,18 @@ void clock_init(void) {
     tz_storage_load(&tz_info);
     time_util_update_timezone(&tz_info, 0, 0);
   }
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   pbl_wallclock_work_init(&s_dst_checker, prv_watch_dst);
+#endif
   s_was_dst = pbl_tz_is_dst(pbl_realtime());
 #ifdef CONFIG_SERVICE_NOTIFICATIONS
   s_hourly_chime_armed = false;
 #endif
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  minute_wakeup_subscribe(prv_watch_dst_minute, NULL);
+#else
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_dst_checker, 60, 1);
+#endif
 }
 
 void clock_init_prev_dst(void) {
