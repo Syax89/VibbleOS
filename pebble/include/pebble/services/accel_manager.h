@@ -280,4 +280,11 @@ void accel_manager_update_sensitivity(uint8_t sensitivity_percent);
  */
 bool accel_is_idle(void);
 
+/**
+ * @brief Get the time the accelerometer was active since boot.
+ *
+ * @return Seconds the accelerometer was sampling or detecting events.
+ */
+uint32_t accel_manager_get_on_time_sec(void);
+
 /** @} */

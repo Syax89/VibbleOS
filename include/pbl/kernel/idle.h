@@ -322,4 +322,19 @@ void pbl_idle_set_enabled(bool enable);
  */
 uint64_t pbl_idle_residency_us(pbl_idle_state_id_t state);
 
+/**
+ * @brief Get how many times the CPU entered an idle state since boot.
+ *
+ * Without @c CONFIG_CPU_IDLE no idle state is entered.
+ *
+ * @return Entries, wrapping around after 2^64.
+ */
+#ifdef CONFIG_CPU_IDLE
+uint64_t pbl_idle_entry_count(void);
+#else
+static inline uint64_t pbl_idle_entry_count(void) {
+  return 0U;
+}
+#endif
+
 /** @} */

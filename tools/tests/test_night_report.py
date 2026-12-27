@@ -95,6 +95,24 @@ def test_night_and_day(tmp_path, capsys):
     assert "secret" not in out
 
 
+def test_day_counters(tmp_path, capsys):
+    path = tmp_path / "watch-logs.txt"
+    path.write_text(
+        "I 2026-12-25T23:00:05Z activity.c:939> Diary: heart sensor on 1240 s, battery used 6 "
+        "points, over 1380 min of tracking, screen on 300 s, accelerometer on 1200 s, "
+        "12345 wake-ups\n"
+    )
+
+    code, out, _ = run(capsys, str(path))
+
+    assert code == 0
+    assert (
+        "Giorno 25/12: sensore del cuore acceso 1240 s (20 min), carica calata 6 punti, "
+        "su 23 h 00 min seguite. Schermo acceso 300 s (5 min), accelerometro attivo 1200 s "
+        "(20 min), 12345 risvegli." in out
+    )
+
+
 def test_repeated_dump_counts_once(tmp_path, capsys):
     archive, log_dict = write_inputs(tmp_path, f"{LOG}\n{LOG}\n")
 

@@ -147,6 +147,11 @@ static uint64_t s_last_intensity_sample_ticks; // Timestamp of last sample
 static uint8_t s_last_sampled_intensity_pct;   // Last intensity percentage sampled
 static uint32_t s_total_on_time_ms;            // Total backlight on time tracked internally
 
+//! Time the backlight stayed lit since boot, for the activity diary
+static uint64_t s_on_time_ticks;
+static uint64_t s_on_since_ticks;
+static bool s_on_tracking;
+
 #ifdef CONFIG_ALS
 //! Ambient light level below which the backlight turns on, in lux
 static uint32_t s_dark_threshold;
@@ -645,7 +650,21 @@ static void prv_change_brightness(uint8_t new_brightness) {
     return;
   }
 
+  const bool was_on = (s_current_brightness > 0U);
   s_current_brightness = new_brightness;
+  const bool is_on = (new_brightness > 0U);
+  if (is_on != was_on) {
+    const uint64_t now = pbl_uptime_ticks();
+    if (is_on) {
+      s_on_tracking = true;
+      s_on_since_ticks = now;
+    } else {
+      if (s_on_tracking) {
+        s_on_time_ticks += now - s_on_since_ticks;
+        s_on_tracking = false;
+      }
+    }
+  }
 
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
   // pbl_backlight_set_brightness() re-applies the last RGB color at the new
@@ -811,6 +830,9 @@ void light_init(void) {
   s_last_intensity_sample_ticks = 0;
   s_last_sampled_intensity_pct = 0;
   s_total_on_time_ms = 0;
+  s_on_time_ticks = 0;
+  s_on_since_ticks = 0;
+  s_on_tracking = false;
 
 #ifdef CONFIG_ALS
   s_als_cached_level = 0;
@@ -1140,6 +1162,19 @@ uint8_t light_get_current_brightness_percent(void) {
 
 bool light_is_on(void) {
   return s_light_state != LIGHT_STATE_OFF;
+}
+
+uint32_t light_get_on_time_sec(void) {
+  uint64_t ticks;
+
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  ticks = s_on_time_ticks;
+  if (s_on_tracking) {
+    ticks += pbl_uptime_ticks() - s_on_since_ticks;
+  }
+  pbl_mutex_unlock(&s_mutex);
+
+  return (uint32_t)(ticks / PBL_TICK_HZ);
 }
 
 bool light_is_lit_by_touch(void) {

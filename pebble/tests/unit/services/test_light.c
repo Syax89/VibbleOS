@@ -790,6 +790,19 @@ PBL_TEST(light, transition_retints_only_while_light_is_forced_on) {
   pbl_test_assert(!fake_work_is_scheduled(s_retint_work));
 }
 
+PBL_TEST(light, on_time_counts_only_while_the_backlight_is_lit) {
+  fake_rtc_set_ticks(1000);
+  pbl_test_assert_eq(light_get_on_time_sec(), 0);
+
+  light_enable(true);
+  fake_rtc_increment_ticks(2 * PBL_TICK_HZ);
+  pbl_test_assert_eq(light_get_on_time_sec(), 2);
+
+  light_enable(false);
+  fake_rtc_increment_ticks(5 * PBL_TICK_HZ);
+  pbl_test_assert_eq(light_get_on_time_sec(), 2);
+}
+
 PBL_TEST(light, instant_transition_keeps_cron_and_no_per_minute_work) {
   s_transition = BacklightColorTransition_Instant;
   prv_set_schedule(true, 6, 18);

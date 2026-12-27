@@ -41,6 +41,7 @@ DISCARDED = re.compile(
 )
 DAY = re.compile(
     r"Diary: heart sensor on (\d+) s, battery used (\d+) points, over (\d+) min of tracking"
+    r"(?:, screen on (\d+) s, accelerometer on (\d+) s, (\d+) wake-ups)?"
 )
 
 REASONS = {
@@ -136,7 +137,8 @@ def build_report(entries, tz):
             night(begun)["discarded"].append((begun, int(found[1]), found[3]))
         elif found := DAY.search(msg):
             # Written when the next day starts, about the day before
-            days.append((time.date() - timedelta(days=1), *map(int, found.groups())))
+            values = [int(value) if value is not None else None for value in found.groups()]
+            days.append((time.date() - timedelta(days=1), *values))
 
     lines = []
     for date, data in sorted(nights.items()):
@@ -160,11 +162,17 @@ def build_report(entries, tz):
             detail = ", ".join(f"{count} {label}" for count, label in outcomes if count)
             lines.append(f"  Controlli del battito: {checks} ({detail}).")
 
-    for date, seconds, points, minutes in days:
-        lines.append(
+    for date, seconds, points, minutes, screen, accel, wakeups in days:
+        line = (
             f"Giorno {date:%d/%m}: sensore del cuore acceso {seconds} s ({seconds // 60} min), "
             f"carica calata {points} punti, su {minutes // 60} h {minutes % 60:02d} min seguite."
         )
+        if screen is not None:
+            line += (
+                f" Schermo acceso {screen} s ({screen // 60} min), "
+                f"accelerometro attivo {accel} s ({accel // 60} min), {wakeups} risvegli."
+            )
+        lines.append(line)
     if not days:
         lines.append(
             "Sensore e carica: nessun riepilogo ancora (si scrive dopo mezzanotte; "

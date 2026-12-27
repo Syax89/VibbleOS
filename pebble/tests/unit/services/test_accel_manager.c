@@ -6,6 +6,7 @@
 
 #include <pbl/drivers/sensor/driver.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/time.h>
 #include <pbl/sensing/sensing.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
@@ -111,6 +112,10 @@ uint64_t pbl_realtime_ms(void) {
 
 uint64_t pbl_uptime_ms(void) {
   return s_uptime_ms;
+}
+
+uint64_t pbl_uptime_ticks(void) {
+  return s_uptime_ms * PBL_TICK_HZ / 1000U;
 }
 
 static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
@@ -832,6 +837,37 @@ PBL_TEST(accel_manager, subscribers_enable_detection) {
 }
 
 //! Batches are stamped in uptime; subscribers get the wall clock
+PBL_TEST(accel_manager, on_time_counts_while_a_client_samples) {
+  AccelRawData buffer[1];
+  AccelManagerState *state =
+      sys_accel_manager_data_subscribe(ACCEL_SAMPLING_25HZ, prv_noop_sample_handler, nullptr,
+                                       PebbleTask_Main);
+  sys_accel_manager_set_sample_buffer(state, buffer, 1);
+
+  s_uptime_ms = 10000U;
+  pbl_test_assert_eq(accel_manager_get_on_time_sec(), 10);
+
+  sys_accel_manager_data_unsubscribe(state);
+  s_uptime_ms = 20000U;
+  pbl_test_assert_eq(accel_manager_get_on_time_sec(), 10);
+
+  state = sys_accel_manager_data_subscribe(ACCEL_SAMPLING_25HZ, prv_noop_sample_handler, nullptr,
+                                           PebbleTask_Main);
+  sys_accel_manager_set_sample_buffer(state, buffer, 1);
+  s_uptime_ms = 25000U;
+  pbl_test_assert_eq(accel_manager_get_on_time_sec(), 15);
+
+  accel_manager_enable(false);
+  s_uptime_ms = 30000U;
+  pbl_test_assert_eq(accel_manager_get_on_time_sec(), 15);
+
+  accel_manager_enable(true);
+  s_uptime_ms = 31000U;
+  pbl_test_assert_eq(accel_manager_get_on_time_sec(), 16);
+
+  sys_accel_manager_data_unsubscribe(state);
+}
+
 PBL_TEST(accel_manager, timestamps_are_on_the_wall_clock) {
   AccelRawData buffer[1];
   AccelManagerState *state = prv_subscribe_on_new_timers();

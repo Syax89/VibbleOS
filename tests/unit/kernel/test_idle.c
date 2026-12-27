@@ -153,6 +153,17 @@ PBL_TEST(idle, disabled_enters_no_state) {
   pbl_test_assert_eq(s_entered[STATE_DEEP], 0);
 }
 
+PBL_TEST(idle, counts_each_entry_into_an_idle_state) {
+  const uint64_t before = pbl_idle_entry_count();
+
+  idle_enter(0U);
+  pbl_test_assert_eq(pbl_idle_entry_count(), before);
+  idle_enter(DEEP_MIN_TICKS);
+  pbl_test_assert_eq(pbl_idle_entry_count(), before + 1U);
+  idle_enter(DEEP_MIN_TICKS);
+  pbl_test_assert_eq(pbl_idle_entry_count(), before + 2U);
+}
+
 PBL_TEST(idle, the_time_in_a_state_adds_to_its_residency) {
   uint64_t before_us = pbl_idle_residency_us(STATE_DEEP);
 

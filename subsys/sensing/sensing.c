@@ -7,6 +7,7 @@
 #include <pbl/drivers/sensor.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
+#include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/sensing/sensing.h>
 #include <pbl/util/bits.h>
@@ -68,6 +69,9 @@ struct pbl_sensing_sensor {
   struct prv_iter *iters;
   uint8_t event_users[PBL_SENSOR_EVENT_COUNT];
   bool suspended;
+  bool active;
+  uint64_t active_since_ticks;
+  uint64_t active_ticks;
 };
 
 static struct pbl_mutex s_lock = PBL_MUTEX_INITIALIZER;
@@ -669,7 +673,7 @@ static void prv_set_latency(struct pbl_sensing_sensor *ctx, struct pbl_sensing_s
                             &latency_us);
 }
 
-static uint32_t prv_wanted_frequency(struct pbl_sensing_sensor *ctx,
+static uint32_t prv_wanted_frequency(const struct pbl_sensing_sensor *ctx,
                                      const struct pbl_sensing_stream *s) {
   uint32_t want_mhz = 0U;
 
@@ -680,6 +684,42 @@ static uint32_t prv_wanted_frequency(struct pbl_sensing_sensor *ctx,
   }
 
   return want_mhz;
+}
+
+static bool prv_is_active(const struct pbl_sensing_sensor *ctx) {
+  if (ctx->suspended) {
+    return false;
+  }
+
+  for (uint8_t type = 0U; type < PBL_SENSOR_EVENT_COUNT; type++) {
+    if (ctx->event_users[type] != 0U) {
+      return true;
+    }
+  }
+
+  for (const struct pbl_sensing_stream *s = ctx->streams; s != nullptr; s = s->next) {
+    if (prv_wanted_frequency(ctx, s) != 0U) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+static void prv_update_active(struct pbl_sensing_sensor *ctx) {
+  const bool active = prv_is_active(ctx);
+
+  if (active == ctx->active) {
+    return;
+  }
+
+  const uint64_t now = pbl_uptime_ticks();
+  if (active) {
+    ctx->active_since_ticks = now;
+  } else {
+    ctx->active_ticks += now - ctx->active_since_ticks;
+  }
+  ctx->active = active;
 }
 
 static void prv_apply(struct pbl_sensing_sensor *ctx) {
@@ -727,6 +767,8 @@ static void prv_apply(struct pbl_sensing_sensor *ctx) {
       prv_free_buf(ctx, s);
     }
   }
+
+  prv_update_active(ctx);
 }
 
 static void prv_set_event(struct pbl_sensing_sensor *ctx, enum pbl_sensor_event_type type,
@@ -749,6 +791,8 @@ static void prv_update_events(struct pbl_sensing_sensor *ctx, uint8_t from, uint
       prv_set_event(ctx, type, false);
     }
   }
+
+  prv_update_active(ctx);
 }
 
 static int prv_attach(struct pbl_sensing_client *c, uint32_t frequency_mhz) {
@@ -1154,6 +1198,24 @@ int pbl_sensing_latest(const struct pbl_sensor *sensor, enum pbl_sensor_type typ
   prv_unlock(ctx);
 
   return ret;
+}
+
+uint32_t pbl_sensing_active_time_sec(const struct pbl_sensor *sensor) {
+  struct pbl_sensing_sensor *ctx = prv_ctx_get(sensor, false);
+  uint64_t ticks;
+
+  if (ctx == nullptr) {
+    return 0U;
+  }
+
+  prv_lock(ctx);
+  ticks = ctx->active_ticks;
+  if (ctx->active) {
+    ticks += pbl_uptime_ticks() - ctx->active_since_ticks;
+  }
+  prv_unlock(ctx);
+
+  return (uint32_t)(ticks / PBL_TICK_HZ);
 }
 
 uint32_t pbl_sensing_count(const struct pbl_sensor *sensor, enum pbl_sensor_type type) {

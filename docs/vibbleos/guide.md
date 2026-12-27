@@ -553,7 +553,10 @@ For testing on a wrist. There is no screen and nothing to turn on; it needs
 - when a sleep period of about an hour or more is thrown away, and why: watch
   not worn, or too much movement;
 - once a day, how long the heart sensor was on, how many battery points were
-  used and over how many minutes of tracking;
+  used and over how many minutes of tracking, plus how long the backlight was
+  lit, how long the accelerometer was active and how many times the CPU left
+  its idle state. These three counters reuse the minute work already running,
+  so they add no sensor and no wake-up;
 - when you use [*Measure oxygen*](#blood-oxygen-on-the-watch) for blood oxygen:
   that it started, then the percentage or that there was no reading.
 
@@ -574,7 +577,8 @@ public report without looking.
 
 On a computer, `tools/night_report.py` turns that file into a short report, in
 Italian: sleep thrown away and why, sleep checks, heart sensor time and battery
-used. It needs the `loghash_dict.json` built with the same firmware:
+used, and, when present, backlight, accelerometer and wake-up counters. It needs
+the `loghash_dict.json` built with the same firmware:
 
 ```
 python3 tools/night_report.py report.zip --dict loghash_dict.json

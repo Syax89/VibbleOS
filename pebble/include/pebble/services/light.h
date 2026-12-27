@@ -268,6 +268,14 @@ bool light_is_on(void);
 
 /**
  * @ingroup services_light
+ * @brief Get the time the backlight was on since boot.
+ *
+ * @return Seconds with the backlight lit in any form.
+ */
+uint32_t light_get_on_time_sec(void);
+
+/**
+ * @ingroup services_light
  * @brief Published when the backlight turns on or off, with the new state as a bool datum.
  */
 PBL_WIRE_CHANNEL_DECLARE(backlight_chan);

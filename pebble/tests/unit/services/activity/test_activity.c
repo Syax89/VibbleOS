@@ -2,7 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/assert.h>
@@ -94,6 +96,39 @@ void prv_minute_sys_work_cb(void *data);
 
 void hrm_manager_handle_prefs_changed(void) {
 }
+
+static uint32_t s_test_light_on_sec;
+static uint32_t s_test_accel_on_sec;
+static uint64_t s_test_idle_entries;
+static char s_diary_log[256];
+
+uint32_t light_get_on_time_sec(void) {
+  return s_test_light_on_sec;
+}
+
+uint32_t accel_manager_get_on_time_sec(void) {
+  return s_test_accel_on_sec;
+}
+
+uint64_t pbl_idle_entry_count(void) {
+  return s_test_idle_entries;
+}
+
+void pbl_log(uint8_t log_level, const char *src_filename, int src_line_number, const char *fmt,
+             ...) {
+  char buffer[256];
+  va_list args;
+
+  va_start(args, fmt);
+  vsnprintf(buffer, sizeof(buffer), fmt, args);
+  va_end(args);
+  if (strstr(buffer, "Diary: heart sensor on") != nullptr) {
+    strncpy(s_diary_log, buffer, sizeof(s_diary_log) - 1U);
+    s_diary_log[sizeof(s_diary_log) - 1U] = '\0';
+  }
+}
+
+void prv_diary_minute(uint16_t day_index);
 
 #define ASSERT_EQUAL_I(i1, i2, file, line)                                              \
   do {                                                                                  \
@@ -1250,6 +1285,27 @@ PBL_TEST(activity, settings) {
   activity_prefs_set_weight_dag(ACTIVITY_DEFAULT_WEIGHT_DAG);
   activity_prefs_set_gender(ACTIVITY_DEFAULT_GENDER);
   activity_prefs_set_age_years(ACTIVITY_DEFAULT_AGE_YEARS);
+}
+
+// ---------------------------------------------------------------------------------------
+PBL_TEST(activity, diary_logs_screen_accel_and_wakeup_counters_for_the_day) {
+  s_test_light_on_sec = 100U;
+  s_test_accel_on_sec = 500U;
+  s_test_idle_entries = 1000U;
+  // Start (or restart) the diary day, ignoring any line written for the previous one.
+  prv_diary_minute(1000U);
+  s_diary_log[0] = '\0';
+
+  s_test_light_on_sec = 130U;
+  s_test_accel_on_sec = 560U;
+  s_test_idle_entries = 1123U;
+  prv_diary_minute(1000U);
+
+  prv_diary_minute(1001U);
+  pbl_test_assert_str_eq(
+      s_diary_log,
+      "Diary: heart sensor on 0 s, battery used 0 points, over 2 min of tracking, "
+      "screen on 30 s, accelerometer on 60 s, 123 wake-ups");
 }
 
 // ---------------------------------------------------------------------------------------

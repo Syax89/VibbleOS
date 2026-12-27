@@ -584,6 +584,10 @@ void accel_manager_enable(bool on) {
 void accel_manager_exit_low_power_mode(void) {
 }
 
+uint32_t accel_manager_get_on_time_sec(void) {
+  return pbl_sensing_active_time_sec(ACCEL);
+}
+
 // Return true if we are "idle", defined as seeing no movement in the last hour.
 bool accel_is_idle(void) {
   // It was idle recently, see if it's still idle. Note we avoid reading the accel hardware
@@ -910,6 +914,10 @@ void accel_manager_enable(bool on) {
 }
 
 void accel_manager_exit_low_power_mode(void) {
+}
+
+uint32_t accel_manager_get_on_time_sec(void) {
+  return 0U;
 }
 
 bool accel_is_idle(void) {

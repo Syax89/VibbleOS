@@ -33,6 +33,9 @@ section was checked on a watch.
   produced, including the last value and the signal of each light
   ([diary](docs/vibbleos/guide.md#diary-in-the-watch-log)). The watch sends
   nothing new on its own.
+- The daily diary line also counts how long the backlight was lit, how long the
+  accelerometer was active and how many times the CPU left idle, without new
+  wake-ups or sensors. `tools/night_report.py` prints them when present.
 - *Measure HR* in the heart rate detail of the Health app: one reading on
   request, at most 45 seconds.
 - *Last night*, the first page of the sleep detail: time slept, from when to

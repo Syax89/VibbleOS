@@ -250,6 +250,14 @@ int pbl_sensing_latest(const struct pbl_sensor *sensor, enum pbl_sensor_type typ
 uint32_t pbl_sensing_count(const struct pbl_sensor *sensor, enum pbl_sensor_type type);
 
 /**
+ * @brief Get the time a sensor was sampling or detecting events since boot.
+ *
+ * @param sensor Sensor.
+ * @return Seconds the sensor was active, not counting time while suspended.
+ */
+uint32_t pbl_sensing_active_time_sec(const struct pbl_sensor *sensor);
+
+/**
  * @brief Suspend or resume a sensor.
  *
  * While suspended, the sensor neither samples nor detects events, and clients are kept but get

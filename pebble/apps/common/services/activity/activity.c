@@ -4,6 +4,7 @@
 #include <pbl/cron/cron.h>
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/idle.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sem.h>
@@ -30,12 +31,14 @@
 #include <pebble/services/activity/activity_sleep_battery.h>
 #include <pebble/services/activity/activity_spo2_history.h>
 #include <pebble/services/activity/health_events.h>
+#include <pebble/services/accel_manager.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/health_db.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/services/light.h>
 #include <pebble/services/minute_wakeup.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/protobuf_log/protobuf_log_hr.h>
@@ -926,25 +929,37 @@ static struct {
   uint16_t battery_used_pct;
   uint16_t tracked_min;
   uint32_t hrm_on_sec;
+  uint32_t light_on_sec;
+  uint32_t accel_on_sec;
+  uint64_t idle_entries;
 } s_diary;
 
-static void prv_diary_minute(uint16_t day_index) {
+PBL_T_STATIC void prv_diary_minute(uint16_t day_index) {
   uint32_t hrm_on_sec = 0;
 #ifdef CONFIG_SERVICE_HRM
   hrm_on_sec = hrm_manager_get_on_time_sec();
 #endif // CONFIG_SERVICE_HRM
+  const uint32_t light_on_sec = light_get_on_time_sec();
+  const uint32_t accel_on_sec = accel_manager_get_on_time_sec();
+  const uint64_t idle_entries = pbl_idle_entry_count();
 
   if (!s_diary.started || (day_index != s_diary.day_index)) {
     if (s_diary.started) {
       PBL_LOG_INFO("Diary: heart sensor on %" PRIu32 " s, battery used %" PRIu16
-                   " points, over %" PRIu16 " min of tracking",
-                   hrm_on_sec - s_diary.hrm_on_sec, s_diary.battery_used_pct, s_diary.tracked_min);
+                   " points, over %" PRIu16 " min of tracking, screen on %" PRIu32
+                   " s, accelerometer on %" PRIu32 " s, %" PRIu64 " wake-ups",
+                   hrm_on_sec - s_diary.hrm_on_sec, s_diary.battery_used_pct, s_diary.tracked_min,
+                   light_on_sec - s_diary.light_on_sec, accel_on_sec - s_diary.accel_on_sec,
+                   idle_entries - s_diary.idle_entries);
     }
     s_diary.started = true;
     s_diary.day_index = day_index;
     s_diary.battery_used_pct = 0;
     s_diary.tracked_min = 0;
     s_diary.hrm_on_sec = hrm_on_sec;
+    s_diary.light_on_sec = light_on_sec;
+    s_diary.accel_on_sec = accel_on_sec;
+    s_diary.idle_entries = idle_entries;
   }
   s_diary.tracked_min++;
 

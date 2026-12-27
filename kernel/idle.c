@@ -32,6 +32,7 @@ const size_t pbl_soc_num_idle_states = PBL_ARRAY_SIZE(pbl_soc_idle_states);
 #endif
 
 static uint64_t s_residency_us[PBL_IDLE_STATES_MAX];
+static uint64_t s_idle_entries;
 static uint8_t s_blocks[PBL_IDLE_STATES_MAX];
 static struct pbl_idle_latency_request *s_requests;
 // Longest time to wake up every request tolerates.
@@ -140,6 +141,7 @@ void idle_enter(pbl_tick_t ticks) {
   state->enter();
   prv_hooks_exit(hooks, (pbl_idle_state_id_t)i);
   s_residency_us[i] += timekeeping_idle_end() - start_us;
+  s_idle_entries++;
 }
 
 PBL_SECTION_RAM void pbl_idle_hooks_late_enter(pbl_idle_state_id_t state) {
@@ -218,6 +220,16 @@ void pbl_idle_latency_request_remove(struct pbl_idle_latency_request *req) {
 
 void pbl_idle_set_enabled(bool enable) {
   s_disabled = !enable;
+}
+
+uint64_t pbl_idle_entry_count(void) {
+  uint64_t count;
+
+  unsigned int key = arch_irq_lock();
+  count = s_idle_entries;
+  arch_irq_unlock(key);
+
+  return count;
 }
 
 uint64_t pbl_idle_residency_us(pbl_idle_state_id_t state) {
