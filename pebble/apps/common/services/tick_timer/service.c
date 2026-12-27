@@ -14,6 +14,7 @@
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/task_domains.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/minute_wakeup.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/syscalls.h>
 
@@ -43,6 +44,12 @@ static void timer_tick_event_publisher(struct pbl_work *work) {
   tick_timer_notify();
 }
 
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static void prv_minute_wakeup_cb(void *data) {
+  tick_timer_notify();
+}
+#endif
+
 static struct pbl_wallclock_work s_second_timer_info;
 static struct pbl_wallclock_work s_minute_timer_info;
 
@@ -63,14 +70,25 @@ static void prv_update_timer_locked(void) {
   }
 
   if (s_active_timer) {
-    pbl_wallclock_work_stop(s_active_timer);
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+    if (s_active_timer == &s_minute_timer_info) {
+      minute_wakeup_unsubscribe(prv_minute_wakeup_cb, NULL);
+    } else
+#endif
+    {
+      pbl_wallclock_work_stop(s_active_timer);
+    }
   }
   if (timer == &s_second_timer_info) {
     PBL_LOG_DBG("ticking every second");
     pbl_wallclock_work_start(&pbl_sys_workq_high, timer, 1, 1);
   } else if (timer == &s_minute_timer_info) {
     PBL_LOG_DBG("ticking every minute");
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+    minute_wakeup_subscribe(prv_minute_wakeup_cb, NULL);
+#else
     pbl_wallclock_work_start(&pbl_sys_workq_high, timer, 60, 1);
+#endif
   } else {
     PBL_LOG_DBG("stopping tick timer");
   }

@@ -89,6 +89,15 @@ pebble_unit_test(test_tick_timer
   FUZZ
 )
 
+pebble_unit_test(test_tick_timer_minute_wakeups
+  SOURCE test_tick_timer.c
+  SOURCES
+    pebble/apps/common/services/tick_timer/service.c
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
+  DEFINES
+    CONFIG_VIBBLE_MINUTE_WAKEUPS=1
+  FUZZ
+)
 
 pebble_unit_test(test_cron
   MODULES time
