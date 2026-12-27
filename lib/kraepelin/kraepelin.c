@@ -142,6 +142,8 @@ typedef struct {
   uint16_t vmc;
   uint8_t orientation;
   bool definitely_not_worn;
+  bool nap_window;
+  bool nap_hr_evidence;
 } KAlgSleepMinute;
 
 // State information for sleep detection
@@ -151,6 +153,8 @@ typedef struct {
   uint32_t vmc_sum;
   uint16_t consecutive_sleep_minutes;
   uint16_t consecutive_awake_minutes;
+  bool nap_window_ok;       // every scored sleep minute so far is inside the nap window
+  uint16_t nap_hr_readings; // scored sleep minutes with heart-rate nap evidence
 } KAlgSleepActivityStats;
 
 typedef struct {
@@ -193,6 +197,9 @@ typedef struct {
 
   // Minimum sleep cycle length
   uint16_t min_sleep_cycle_len_minutes;
+
+  // Shorter minimum for a daytime nap with heart-rate evidence; 0 disables it
+  uint16_t nap_min_cycle_len_minutes;
 
   // If we see a scores less than this value, we consider it a "zero" (no movement)
   uint16_t min_valid_vmc;
@@ -362,6 +369,10 @@ struct pbl_kraepelin {
 
   //! Set by pbl_kraepelin_set_worn_minute(), consumed by the next minute update
   bool definitely_worn;
+
+  //! Set by pbl_kraepelin_set_nap_minute(), consumed by the next minute update
+  bool nap_window;
+  bool nap_hr_evidence;
 };
 
 // ----------------------------------------------------------------------------------------
@@ -1258,6 +1269,7 @@ bool pbl_kraepelin_init(struct pbl_kraepelin *state, const struct pbl_kraepelin_
   state->sleep_params.max_sleep_minute_score = params->sleep_max_minute_score;
   state->sleep_params.min_valid_vmc = params->sleep_min_valid_vmc;
   state->sleep_params.max_avg_vmc = params->sleep_max_avg_vmc;
+  state->sleep_params.nap_min_cycle_len_minutes = params->nap_min_cycle_len_minutes;
   state->not_worn_params.min_worn_vmc = params->not_worn_min_worn_vmc;
   state->not_worn_params.max_low_vmc_run_m = params->not_worn_max_low_vmc_run_m;
 
@@ -1657,6 +1669,8 @@ static bool prv_sleep_activity_update_stats(struct pbl_kraepelin *alg_state, tim
     .vmc = vmc,
     .orientation = orientation,
     .definitely_not_worn = definitely_not_worn,
+    .nap_window = alg_state->nap_window,
+    .nap_hr_evidence = alg_state->nap_hr_evidence,
   };
 
   // Get the not-worn status
@@ -1676,6 +1690,27 @@ static bool prv_sleep_activity_update_stats(struct pbl_kraepelin *alg_state, tim
     is_sleep_minute = (alg_state->sleep_minute_verdict == KAlgSleepMinuteVerdict_Asleep);
   }
   is_sleep_minute = is_sleep_minute && !not_worn;
+
+  // Track the nap window and heart-rate evidence of the scored minute for the forming or ongoing
+  // session. Keep the accumulated values through awake minutes once a session has started, since
+  // the session length ends at the last sleep minute.
+  const KAlgSleepMinute *scored_minute = &state->minute_history[KALG_SLEEP_HALF_WIDTH];
+  if (is_sleep_minute) {
+    if ((state->current_stats.start_time == KALG_START_TIME_NONE) &&
+        (state->current_stats.consecutive_sleep_minutes == 0)) {
+      state->current_stats.nap_window_ok = scored_minute->nap_window;
+      state->current_stats.nap_hr_readings = scored_minute->nap_hr_evidence ? 1 : 0;
+    } else {
+      state->current_stats.nap_window_ok =
+          state->current_stats.nap_window_ok && scored_minute->nap_window;
+      if (scored_minute->nap_hr_evidence) {
+        state->current_stats.nap_hr_readings++;
+      }
+    }
+  } else if (state->current_stats.start_time == KALG_START_TIME_NONE) {
+    state->current_stats.nap_window_ok = false;
+    state->current_stats.nap_hr_readings = 0;
+  }
 
   // ----------------------------------------------------------------------------------
   // Update stats
@@ -1701,6 +1736,19 @@ static bool prv_sleep_activity_update_stats(struct pbl_kraepelin *alg_state, tim
   *sample_utc_ret = sample_utc;
   *is_sleep_minute_ret = is_sleep_minute;
   return true;
+}
+
+// ------------------------------------------------------------------------------------------
+// Minimum length of the current sleep session: shorter for a daytime nap covered by heart-rate
+// evidence, otherwise the normal minimum.
+static uint16_t prv_min_sleep_cycle_len(const struct pbl_kraepelin *alg_state) {
+  const KAlgSleepParams *params = &alg_state->sleep_params;
+  const KAlgSleepActivityStats *stats = &alg_state->sleep_state.current_stats;
+  if ((params->nap_min_cycle_len_minutes > 0) && stats->nap_window_ok &&
+      (stats->nap_hr_readings > 0)) {
+    return params->nap_min_cycle_len_minutes;
+  }
+  return params->min_sleep_cycle_len_minutes;
 }
 
 // ------------------------------------------------------------------------------------------
@@ -1861,7 +1909,7 @@ static void prv_sleep_activity_update(struct pbl_kraepelin *alg_state, time_t ut
              session_len_m);
 
     // Reject if the session is too short
-    if (minutes_since_sleep_started < params->min_sleep_cycle_len_minutes) {
+    if (minutes_since_sleep_started < prv_min_sleep_cycle_len(alg_state)) {
       reject_session = true;
       KALG_LOG("Cycle rejected because too short");
     }
@@ -1924,7 +1972,7 @@ static void prv_sleep_activity_update(struct pbl_kraepelin *alg_state, time_t ut
   } else {
     // Sleep has not ended yet
     if (state->current_stats.start_time != KALG_START_TIME_NONE) {
-      if (minutes_since_sleep_started >= params->min_sleep_cycle_len_minutes) {
+      if (minutes_since_sleep_started >= prv_min_sleep_cycle_len(alg_state)) {
         // Register ongoing sleep if we are in sleep
         sessions_cb(context, PBL_KRAEPELIN_ACTIVITY_SLEEP, state->current_stats.start_time,
                     minutes_since_sleep_started * PBL_SEC_PER_MIN, true /*ongoing*/,
@@ -1941,7 +1989,8 @@ static void prv_sleep_activity_update(struct pbl_kraepelin *alg_state, time_t ut
       }
 
       // Inform deep sleep state machine of the new sample
-      bool ok_to_register = (minutes_since_sleep_started >= params->min_sleep_cycle_len_minutes);
+      bool ok_to_register =
+          (minutes_since_sleep_started >= prv_min_sleep_cycle_len(alg_state));
       prv_deep_sleep_update(alg_state, sample_utc, score, KAlgDeepSleepAction_Continue,
                             ok_to_register, sessions_cb, context);
     }
@@ -2111,6 +2160,8 @@ void pbl_kraepelin_activities_update(struct pbl_kraepelin *state, time_t utc_now
   }
   state->sleep_minute_verdict = KAlgSleepMinuteVerdict_None;
   state->definitely_worn = false;
+  state->nap_window = false;
+  state->nap_hr_evidence = false;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2122,6 +2173,12 @@ void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep) {
 // ---------------------------------------------------------------------------------------
 void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn) {
   state->definitely_worn = definitely_worn;
+}
+
+// ---------------------------------------------------------------------------------------
+void pbl_kraepelin_set_nap_minute(struct pbl_kraepelin *state, bool in_window, bool hr_evidence) {
+  state->nap_window = in_window;
+  state->nap_hr_evidence = in_window && hr_evidence;
 }
 
 // ---------------------------------------------------------------------------------------

@@ -351,6 +351,17 @@ config VIBBLE_MINUTE_WAKEUPS
       off each service keeps its own timer and behavior is unchanged.
       Keep off for release builds.
 
+config VIBBLE_NAP_HEART_RATE
+    bool "Short naps with heart rate evidence"
+    depends on EXPERIMENTAL_FEATURES
+    help
+      Record daytime naps of about 20 minutes or more when a heart-rate
+      reading shows the watch is worn and the heart rate is below resting.
+      It uses only readings already taken by heart-rate monitoring and the
+      sleep worn check; with heart-rate monitoring off no short nap is
+      recorded and no sensor is turned on. It changes what Health and the
+      timeline show. Keep off for release builds.
+
 config SETTINGS_ICONS
     bool "Settings menu icons"
     help

@@ -2474,3 +2474,129 @@ PBL_TEST(kraepelin_algorithm, worn_mark_is_one_shot) {
   pbl_test_assert(!prv_only_sleep_session());
   prv_sleep_verdict_test_deinit();
 }
+
+// ---------------------------------------------------------------------------------------
+// Sleep session test with the shorter daytime nap minimum enabled
+static void prv_short_nap_test_init(uint16_t nap_min_cycle_len_minutes) {
+  struct pbl_kraepelin_params params = PBL_KRAEPELIN_PARAMS_DEFAULT;
+  params.nap_min_cycle_len_minutes = nap_min_cycle_len_minutes;
+  s_kalg_state = pbl_zalloc(pbl_kraepelin_state_size());
+  pbl_kraepelin_init(s_kalg_state, &params, prv_stats_cb);
+  s_num_captured_sleep_sessions = 0;
+  pbl_realtime_set(WALK_TEST_START_UTC);
+}
+
+// Feed nap-window, heart-rate evidence and worn marks together with the sleep verdict.
+static void prv_feed_nap_minutes(int num_minutes, int asleep, bool mark_worn,
+                                 bool definitely_not_worn, bool in_window, bool hr_evidence) {
+  time_t now = pbl_realtime();
+  for (int i = 0; i < num_minutes; i++) {
+    if (asleep != SLEEP_VERDICT_NONE) {
+      pbl_kraepelin_set_sleep_minute(s_kalg_state, asleep);
+    }
+    if (mark_worn) {
+      pbl_kraepelin_set_worn_minute(s_kalg_state, true);
+    }
+    pbl_kraepelin_set_nap_minute(s_kalg_state, in_window, hr_evidence && mark_worn);
+    const uint8_t orientation = ((now / PBL_SEC_PER_MIN) % 2) ? 0x35 : 0x47;
+    pbl_kraepelin_activities_update(s_kalg_state, now, 0 /*steps*/, SLEEP_VERDICT_ASLEEP_VMC,
+                                    orientation, definitely_not_worn, 0 /*resting_calories*/,
+                                    0 /*active_calories*/, 0 /*distance_mm*/,
+                                    false /*shutting_down*/, prv_sleep_session_callback, nullptr);
+    now += PBL_SEC_PER_MIN;
+    pbl_realtime_set(now);
+  }
+}
+
+// A short daytime nap covered by heart-rate evidence is accepted when the nap minimum is enabled
+PBL_TEST(kraepelin_algorithm, short_nap_with_heart_rate_evidence) {
+  prv_short_nap_test_init(30);
+  prv_feed_nap_minutes(15, false /*asleep*/, true /*mark_worn*/, false /*definitely_not_worn*/,
+                       true /*in_window*/, false /*hr_evidence*/);
+  prv_feed_nap_minutes(10, true /*asleep*/, true, false, true, false);
+  prv_feed_nap_minutes(1, true, true, false, true, true /*hr_evidence*/);
+  prv_feed_nap_minutes(24, true, true, false, true, false);
+  prv_feed_nap_minutes(20, false, true, false, true, false);
+
+  const KAlgTestSleepSession *session = prv_only_sleep_session();
+  pbl_test_assert(session);
+  pbl_test_assert_eq(session->len_m, 35);
+  pbl_test_assert(session->len_m < 60);
+  prv_sleep_verdict_test_deinit();
+}
+
+// Stillness alone, even on a worn watch (a sofa), is not a short nap without the low heart rate
+PBL_TEST(kraepelin_algorithm, short_nap_requires_heart_rate_evidence) {
+  prv_short_nap_test_init(30);
+  prv_feed_nap_minutes(15, false, true, false, true, false);
+  prv_feed_nap_minutes(35, true /*asleep*/, true, false, true, false /*hr_evidence*/);
+  prv_feed_nap_minutes(20, false, true, false, true, false);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}
+
+// A short nap is accepted only when every sleep minute is inside the daytime nap window
+PBL_TEST(kraepelin_algorithm, short_nap_requires_nap_window) {
+  prv_short_nap_test_init(30);
+  prv_feed_nap_minutes(15, false, true, false, false /*in_window*/, false);
+  prv_feed_nap_minutes(10, true, true, false, false, false);
+  prv_feed_nap_minutes(1, true, true, false, false, true /*hr_evidence*/);
+  prv_feed_nap_minutes(24, true, true, false, false, false);
+  prv_feed_nap_minutes(20, false, true, false, false, false);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+
+  // Leaving the window for one sleep minute rejects the short nap too
+  prv_short_nap_test_init(30);
+  prv_feed_nap_minutes(15, false, true, false, true, false);
+  prv_feed_nap_minutes(10, true, true, false, true, false);
+  prv_feed_nap_minutes(1, true, true, false, true, true);
+  prv_feed_nap_minutes(1, true, true, false, false /*left window*/, false);
+  prv_feed_nap_minutes(23, true, true, false, true, false);
+  prv_feed_nap_minutes(20, false, true, false, true, false);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}
+
+// Below the short nap minimum the session is still rejected
+PBL_TEST(kraepelin_algorithm, very_short_nap_rejected) {
+  prv_short_nap_test_init(30);
+  prv_feed_nap_minutes(15, false, true, false, true, false);
+  prv_feed_nap_minutes(10, true, true, false, true, false);
+  prv_feed_nap_minutes(1, true, true, false, true, true);
+  prv_feed_nap_minutes(4, true, true, false, true, false);
+  prv_feed_nap_minutes(20, false, true, false, true, false);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}
+
+// With the feature disabled the normal one-hour minimum still applies
+PBL_TEST(kraepelin_algorithm, short_nap_disabled_by_default) {
+  prv_short_nap_test_init(0);
+  prv_feed_nap_minutes(15, false, true, false, true, false);
+  prv_feed_nap_minutes(10, true, true, false, true, false);
+  prv_feed_nap_minutes(1, true, true, false, true, true);
+  prv_feed_nap_minutes(24, true, true, false, true, false);
+  prv_feed_nap_minutes(20, false, true, false, true, false);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}
+
+// A watch off the wrist, or charging, is never accepted as a short nap even with the option on
+PBL_TEST(kraepelin_algorithm, short_nap_off_wrist_rejected) {
+  prv_short_nap_test_init(30);
+  prv_feed_nap_minutes(15, false, false, false, true, false);
+  prv_feed_nap_minutes(35, true /*asleep*/, false /*mark_worn*/,
+                       true /*definitely_not_worn*/, true, false);
+  prv_feed_nap_minutes(20, false, false, true, true, false);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+
+  // A still watch without a worn proof does not become a short nap either
+  prv_short_nap_test_init(30);
+  prv_feed_nap_minutes(15, false, false, false, true, false);
+  prv_feed_nap_minutes(35, true, false /*mark_worn*/, false, true, false);
+  prv_feed_nap_minutes(20, false, false, false, true, false);
+  pbl_test_assert(!prv_only_sleep_session());
+  prv_sleep_verdict_test_deinit();
+}

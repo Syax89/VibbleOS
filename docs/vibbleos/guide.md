@@ -481,6 +481,13 @@ is a change: before, the sensor ran for every manual workout.
   counted as sleep. Sleep accuracy and battery use of the automatic check have
   not been measured, and it has not been tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
+- **Short naps (experimental build only):** `CONFIG_VIBBLE_NAP_HEART_RATE`,
+  **off by default** and in no published package (needs
+  `CONFIG_EXPERIMENTAL_FEATURES`), records a daytime nap of about 20 minutes or
+  more when the heart rate shows the watch is worn and at least 5 beats below
+  the resting value. It adds no sensor time: it uses the readings above, and
+  with *Heart rate checks* set to *Never* no short nap is recorded. It changes
+  what Health and the timeline show; not tried on a watch.
 
 ## Measure heart rate now
 

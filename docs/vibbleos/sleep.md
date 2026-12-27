@@ -16,7 +16,8 @@ tried on a wrist.
 - "Deep" sleep is **long stillness**, not a sleep stage measured from your
   body. There is no REM.
 - Lying awake and very still can count as sleep. A nap much shorter than an
-  hour is not recorded.
+  hour is not recorded, unless the experimental [short-nap option](#short-naps-with-heart-rate)
+  is built in: then about 20 minutes with heart-rate evidence can count.
 - The default method was tried by its author for a few nights on this model,
   against another wrist tracker. It has never been checked against a sleep lab
   on this watch; see the [computer simulation](#heart-sensor-at-night) on
@@ -54,7 +55,9 @@ tried on a wrist.
 5. **Deep.** A second pass marks long stretches with almost no movement. It
    always uses the activity counts, also with van Hees.
 6. **Naps.** A period that starts and ends between 12:00 and 21:00 and lasts
-   3 hours or less is shown as a nap. A sleep "day" ends at 21:00.
+   3 hours or less is shown as a nap. A sleep "day" ends at 21:00. The
+   experimental short-nap option can keep a daytime nap of about 20 minutes
+   when heart-rate evidence covers it (see below).
 
 The verdict for a minute is known 4 to 5 minutes later, because both methods
 look at what comes after it.
@@ -149,6 +152,37 @@ a proof still lasts at most 75 minutes from its reading, a good reading is not
 guaranteed, and after three failed checks the watch waits for strong movement.
 From reading the code; never tried on a wrist.
 
+### Short naps with heart rate
+
+**Experimental, off by default and in no published package:**
+`CONFIG_VIBBLE_NAP_HEART_RATE`, which needs `CONFIG_EXPERIMENTAL_FEATURES`.
+With the option off the watch behaves as before.
+
+A sleep period can be kept at **30 minutes of sleep cycle** (about 20 minutes of
+sleep, since the opening and closing awake minutes count) instead of 60, but only
+when:
+
+- every scored sleep minute is inside the 12:00-21:00 nap window;
+- at least one scored sleep minute has heart-rate nap evidence: the watch is
+  proven worn and that minute's heart-rate median is at least **5 beats below
+  the user's resting heart rate** preference (default 70).
+
+It reuses the readings and worn proof already taken by [heart sensor at
+night](#heart-sensor-at-night): scheduled measurements and the automatic worn
+check. With heart-rate monitoring off (*Heart rate checks* set to *Never*) there
+is no proof and no reading, so no short nap is recorded and no sensor is turned
+on. No extra measurement window or wake-up is added.
+
+**Battery:** tests only; no extra sensor time is added. The cost is the same
+existing heart-rate schedule plus a few comparisons per minute. Expected cost
+is negligible; not measured.
+
+**Limits:** heart rate does not prove sleep. Stillness on a sofa with a heart
+rate at least 5 beats below resting can be counted as a nap; a watch off the
+wrist, charging, without a worn proof, or with a heart rate above the threshold
+is not. With a long heart-rate interval (30 or 60 minutes) a short nap can miss
+a reading and be dropped. Not tried on a wrist.
+
 ## Finding out why a night is missing
 
 The watch writes to its own log when the automatic check starts and ends, and
@@ -165,7 +199,9 @@ These follow from the rules above. None has been reproduced on a watch.
 - **Still but awake.** Reading or watching a film in bed with a still wrist
   can start the night early. With van Hees there is no movement check to wake
   the session.
-- **Short naps.** Under about 50 minutes of sleep, nothing is recorded.
+- **Short naps.** Under about 50 minutes of sleep, nothing is recorded, unless
+  the experimental [short-nap option](#short-naps-with-heart-rate) is built in
+  and heart-rate evidence covers it (then about 20 minutes can be recorded).
 - **Watch left on a table.** With heart rate monitoring off, only movement can
   tell. A watch on a table can show as sleep while it lasts; the not-worn
   rules remove it later.
@@ -245,7 +281,8 @@ Suggestions, not decisions. In order of value for effort.
 - The cost at night is the heart sensor. Fewer night measurements (every 30
   minutes) would save power, but make the off-wrist check weaker.
 - The automatic worn check adds short readings when sleep is in doubt, also
-  during *Still mode*.
+  during *Still mode*. The experimental short-nap option adds no sensor time of
+  its own.
 - Keep blood oxygen off unless you want it.
 
 Nothing here has been measured. Power changes should be checked with a current

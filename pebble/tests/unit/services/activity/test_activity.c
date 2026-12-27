@@ -2847,6 +2847,23 @@ PBL_TEST(activity, hrm_worn_check) {
   pbl_test_assert(prv_advance_until_worn_check(4 * PBL_SEC_PER_MIN));
 }
 
+// With heart-rate monitoring off no worn check opens a window and no extra sensor is used
+PBL_TEST(activity, hrm_worn_check_disabled_when_hr_off) {
+  activity_prefs_set_hrm_measurement_interval(HRMonitoringInterval_Disabled);
+  s_hrm_wear_check = false;
+  s_hrm_num_wear_checks = 0;
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  s_test_alg_state.orientation = 0x11; // Not flat
+  s_test_alg_state.wants_worn_check = true;
+
+  pbl_test_assert(!prv_advance_until_worn_check(2 * PBL_SEC_PER_MIN));
+  pbl_test_assert_eq(s_hrm_num_wear_checks, 0);
+  pbl_test_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
+
+  activity_prefs_set_hrm_measurement_interval(HRMonitoringInterval_10Min);
+}
+
 // Checks that find no wearer stop until the watch moves strongly
 PBL_TEST(activity, hrm_worn_check_gives_up_until_movement) {
   s_hrm_wear_check = false;

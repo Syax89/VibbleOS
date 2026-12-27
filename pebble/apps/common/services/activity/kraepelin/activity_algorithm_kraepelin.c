@@ -825,6 +825,11 @@ bool activity_algorithm_init(AccelSamplingRate *sampling_rate) {
     .sleep_max_avg_vmc = CONFIG_SERVICE_ACTIVITY_SLEEP_MAX_AVG_VMC,
     .not_worn_min_worn_vmc = CONFIG_SERVICE_ACTIVITY_NOT_WORN_MIN_WORN_VMC,
     .not_worn_max_low_vmc_run_m = CONFIG_SERVICE_ACTIVITY_NOT_WORN_MAX_LOW_VMC_RUN_M,
+#if defined(CONFIG_VIBBLE_NAP_HEART_RATE)
+    .nap_min_cycle_len_minutes = ALG_NAP_MIN_CYCLE_LEN_MINUTES,
+#else
+    .nap_min_cycle_len_minutes = 0,
+#endif
   };
   pbl_kraepelin_init(k_state, &params, nullptr);
   pbl_vanhees_init(vh_state);
@@ -1035,6 +1040,22 @@ static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_o
       !not_worn && (hr_proof_utc != 0) && (hr_proof_utc > s_alg_state->worn_proof_after_utc) &&
       (utc_sec >= hr_proof_utc) && ((utc_sec - hr_proof_utc) <= ACTIVITY_HR_WORN_PROOF_STALE_SEC);
 
+#if defined(CONFIG_VIBBLE_NAP_HEART_RATE)
+  // A short daytime nap needs heart-rate evidence throughout: only a minute inside the nap window
+  // with a proven worn watch and a low reading below the user's resting heart rate counts. With
+  // heart-rate monitoring off there is no proof and no reading, so nothing is marked.
+  const unsigned minute_of_day = time_util_get_minute_of_day(utc_sec - PBL_SEC_PER_MIN);
+  const bool nap_window =
+      PBL_IN_RANGE(minute_of_day, ALG_PRIMARY_MORNING_MINUTE, ALG_PRIMARY_EVENING_MINUTE);
+  const uint8_t resting_hr = activity_prefs_heart_get_resting_hr();
+  const bool nap_hr_evidence =
+      nap_window && definitely_worn && (m_rec->heart_rate_bpm > 0) &&
+      ((uint16_t)m_rec->heart_rate_bpm + ALG_NAP_HR_MARGIN_BPM <= resting_hr);
+#else
+  const bool nap_window = false;
+  const bool nap_hr_evidence = false;
+#endif
+
   PBL_LOG_DBG("minute handler: steps: %" PRIu8 ", orientation: 0x%" PRIx8 ", vmc: %" PRIu16
               ", "
               "light: %" PRIu8 ", plugged_in: %d, hrm_offwrist: %d, worn_proof: %d",
@@ -1054,6 +1075,7 @@ static void prv_activity_update_states(time_t utc_sec, AlgMinuteRecord *record_o
 
   // Pass the minute data onto the activity detection logic
   pbl_kraepelin_set_worn_minute(s_alg_state->k_state, definitely_worn);
+  pbl_kraepelin_set_nap_minute(s_alg_state->k_state, nap_window, nap_hr_evidence);
   pbl_kraepelin_activities_update(s_alg_state->k_state, utc_sec, m_rec->base.steps, m_rec->base.vmc,
                                   m_rec->base.orientation, not_worn, m_rec->resting_calories,
                                   m_rec->active_calories, minute_distance_mm, shutting_down,

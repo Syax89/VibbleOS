@@ -33,6 +33,19 @@
 #define ALG_MAX_NAP_MINUTES (3 * PBL_MIN_PER_HOUR)
 
 /**
+ * @brief Minimum nap cycle length, in minutes, when heart-rate evidence supports it.
+ *
+ * Counts the opening awake minutes like the normal minimum, so this keeps about 20 minutes of
+ * sleep. Used only with @c CONFIG_VIBBLE_NAP_HEART_RATE.
+ */
+#define ALG_NAP_MIN_CYCLE_LEN_MINUTES (30)
+
+/**
+ * @brief Heart rate must be this many beats below resting to count as nap evidence.
+ */
+#define ALG_NAP_HR_MARGIN_BPM (5)
+
+/**
  * @brief Hours of past minute data processed to compute today's sleep.
  *
  * A sleep session ending after midnight counts as today's, so it may have started more than 24

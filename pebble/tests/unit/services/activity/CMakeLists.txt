@@ -123,6 +123,7 @@ pebble_unit_test(test_activity_algorithm_kraepelin
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES
     CONFIG_SERVICE_HRM
+    CONFIG_VIBBLE_NAP_HEART_RATE=1
     CONFIG_SERVICE_ACTIVITY_SLEEP_MAX_MINUTE_SCORE=330
     CONFIG_SERVICE_ACTIVITY_SLEEP_MIN_VALID_VMC=20
     CONFIG_SERVICE_ACTIVITY_SLEEP_MAX_AVG_VMC=180

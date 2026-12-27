@@ -57,6 +57,14 @@ section was checked on a watch.
 - Sleep: with heart rate monitoring on, a good timed reading also proves that the
   watch is worn, so a very still night is less likely to be discarded. Tried only in a
   computer simulation ([sleep tracking](docs/vibbleos/sleep.md#heart-sensor-at-night)).
+- Experimental, **off by default** and in no published package: short daytime
+  naps (`CONFIG_VIBBLE_NAP_HEART_RATE`, needs `CONFIG_EXPERIMENTAL_FEATURES`).
+  A daytime sleep of about 20 minutes or more can be kept when every sleep
+  minute is between 12:00 and 21:00 and at least one has a heart-rate reading
+  showing the watch is worn and at least 5 beats below the resting heart rate.
+  It reuses the existing readings and worn check; with heart-rate monitoring
+  off no short nap is recorded and no extra sensor is turned on. It changes
+  what Health and the timeline show. Not tried on a watch.
 - Sleep: when a still night could also be a watch left on a table, the watch
   takes one heart rate reading to check that it is worn, also during *Still
   mode*, unless *Heart rate checks* is set to *Never*. Sleep accuracy and

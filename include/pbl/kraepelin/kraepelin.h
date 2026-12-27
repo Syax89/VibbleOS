@@ -156,16 +156,23 @@ struct pbl_kraepelin_params {
   uint16_t not_worn_min_worn_vmc;
   /** A run of possibly not-worn minutes at least this long, in minutes, is not worn. */
   uint16_t not_worn_max_low_vmc_run_m;
+  /**
+   * Minimum length of a nap cycle in minutes when every scored minute of the nap is inside the
+   * nap window and at least one carries heart-rate evidence. 0 disables short naps and keeps the
+   * normal minimum of 60 minutes.
+   */
+  uint16_t nap_min_cycle_len_minutes;
 };
 
 /** @brief Default @ref pbl_kraepelin_params initializer. */
-#define PBL_KRAEPELIN_PARAMS_DEFAULT   \
-  {                                    \
-    .sleep_max_minute_score = 330,     \
-    .sleep_min_valid_vmc = 20,         \
-    .sleep_max_avg_vmc = 180,          \
-    .not_worn_min_worn_vmc = 4,        \
-    .not_worn_max_low_vmc_run_m = 180, \
+#define PBL_KRAEPELIN_PARAMS_DEFAULT      \
+  {                                       \
+    .sleep_max_minute_score = 330,        \
+    .sleep_min_valid_vmc = 20,            \
+    .sleep_max_avg_vmc = 180,             \
+    .not_worn_min_worn_vmc = 4,           \
+    .not_worn_max_low_vmc_run_m = 180,    \
+    .nap_min_cycle_len_minutes = 0,       \
   }
 
 /**
@@ -288,6 +295,21 @@ void pbl_kraepelin_set_sleep_minute(struct pbl_kraepelin *state, bool asleep);
  * @param definitely_worn true if something other than the accelerometer proves the watch is worn.
  */
 void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn);
+
+/**
+ * @brief Mark the next minute as a daytime nap candidate and whether it has heart-rate evidence.
+ *
+ * When @ref pbl_kraepelin_params::nap_min_cycle_len_minutes is not 0, a sleep session may be
+ * accepted at that shorter length only if every scored sleep minute was marked inside the nap
+ * window and at least one such minute carried heart-rate evidence. Without heart-rate monitoring
+ * the caller never sets @p hr_evidence and no short nap is accepted. Both marks apply to the next
+ * pbl_kraepelin_activities_update() only.
+ *
+ * @param state State passed to pbl_kraepelin_init().
+ * @param in_window true if the minute is inside the daytime nap window.
+ * @param hr_evidence true if a heart-rate reading shows the watch is worn and the wearer is at rest.
+ */
+void pbl_kraepelin_set_nap_minute(struct pbl_kraepelin *state, bool in_window, bool hr_evidence);
 
 /** @brief Why a sleep period was discarded. */
 enum pbl_kraepelin_sleep_reject {

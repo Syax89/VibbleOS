@@ -98,6 +98,10 @@ static bool s_kalg_pending_worn;
 static bool s_kalg_last_worn_verdict;
 static int s_kalg_num_worn_updates;
 
+// Nap marks passed to pbl_kraepelin_set_nap_minute()
+static bool s_kalg_last_nap_window;
+static bool s_kalg_last_nap_hr_evidence;
+
 static struct pbl_tm s_start_time_tm = {.tm_hour = 17, .tm_mday = 1, .tm_mon = 0, .tm_year = 115};
 
 // ============================================================================================
@@ -367,6 +371,11 @@ uint16_t pbl_kraepelin_doubtful_sleep_minutes(const struct pbl_kraepelin *state)
 void pbl_kraepelin_set_worn_minute(struct pbl_kraepelin *state, bool definitely_worn) {
   s_kalg_num_pending_worn_marks++;
   s_kalg_pending_worn = definitely_worn;
+}
+
+void pbl_kraepelin_set_nap_minute(struct pbl_kraepelin *state, bool in_window, bool hr_evidence) {
+  s_kalg_last_nap_window = in_window;
+  s_kalg_last_nap_hr_evidence = hr_evidence;
 }
 
 uint32_t pbl_vanhees_state_size(void) {
@@ -1350,6 +1359,46 @@ PBL_TEST(activity_algorithm_kraepelin, worn_proof_sets_kraepelin_worn_minute) {
   pbl_test_assert(s_kalg_last_worn_verdict);
 
   s_activity_next_hrm_offwrist = false;
+}
+
+// ---------------------------------------------------------------------------------------
+// Nap heart-rate evidence needs the daytime window, a fresh worn proof and a reading at least
+// five beats below resting; off the wrist it is never passed on.
+PBL_TEST(activity_algorithm_kraepelin, nap_hr_evidence) {
+  s_activity_next_hr_worn_proof = 0;
+  s_activity_next_heart_rate_bpm = 0;
+  s_activity_next_hrm_offwrist = false;
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert(s_kalg_last_nap_window);
+  pbl_test_assert(!s_kalg_last_nap_hr_evidence);
+
+  // Resting heart rate is 70 in the test stub; 64 + 5 <= 70 is low enough.
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  s_activity_next_heart_rate_bpm = 64;
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert(s_kalg_last_nap_window);
+  pbl_test_assert(s_kalg_last_nap_hr_evidence);
+
+  // 66 + 5 > 70 is not lower than resting by the margin.
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  s_activity_next_heart_rate_bpm = 66;
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert(s_kalg_last_nap_window);
+  pbl_test_assert(!s_kalg_last_nap_hr_evidence);
+
+  // An off-wrist reading takes precedence over an old proof.
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  s_activity_next_heart_rate_bpm = 60;
+  prv_feed_activity_minute(0, false, true /*offwrist*/);
+  pbl_test_assert(!s_kalg_last_nap_hr_evidence);
+
+  // Outside 12:00-21:00 the window flag is false, so a reading is not nap evidence.
+  pbl_realtime_set(pbl_realtime() + (5 * PBL_SEC_PER_HOUR)); // 22:00 UTC
+  s_activity_next_hr_worn_proof = pbl_realtime();
+  s_activity_next_heart_rate_bpm = 60;
+  prv_feed_activity_minute(0, false, false);
+  pbl_test_assert(!s_kalg_last_nap_window);
+  pbl_test_assert(!s_kalg_last_nap_hr_evidence);
 }
 
 // ---------------------------------------------------------------------------------------
