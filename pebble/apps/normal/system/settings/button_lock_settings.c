@@ -35,6 +35,13 @@ static const char *s_button_lock_hold_labels[] = {
   pbl_i18n_noop("5 Seconds"),
 };
 
+static const char *s_button_lock_hold_subtitles[] = {
+  pbl_i18n_noop("Unlock: hold 1 s"),
+  pbl_i18n_noop("Unlock: hold 2 s"),
+  pbl_i18n_noop("Unlock: hold 3 s"),
+  pbl_i18n_noop("Unlock: hold 5 s"),
+};
+
 static const char *s_button_lock_combo_labels[] = {
   [ButtonLockComboOff] = pbl_i18n_noop("Off"),
   [ButtonLockComboBackDown] = pbl_i18n_noop("Back + Down"),
@@ -66,7 +73,7 @@ static int prv_button_lock_get_selection_index(void) {
 }
 
 const char *settings_button_lock_get_hold_label(void) {
-  return s_button_lock_hold_labels[prv_button_lock_get_selection_index()];
+  return s_button_lock_hold_subtitles[prv_button_lock_get_selection_index()];
 }
 
 static int prv_button_lock_auto_get_selection_index(void) {

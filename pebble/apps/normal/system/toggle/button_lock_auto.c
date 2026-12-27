@@ -35,8 +35,8 @@ static const ActionToggleImpl s_button_lock_auto_action_toggle_impl = {
   .result_icon_static = true,
   .prompt_enable_message = pbl_i18n_noop("Turn On Auto-Lock?"),
   .prompt_disable_message = pbl_i18n_noop("Turn Off Auto-Lock?"),
-  .result_enable_message = pbl_i18n_noop("Auto-Lock\nOn"),
-  .result_disable_message = pbl_i18n_noop("Auto-Lock\nOff"),
+  .result_enable_message = pbl_i18n_noop("Auto-lock\nOn"),
+  .result_disable_message = pbl_i18n_noop("Auto-lock\nOff"),
   .callbacks = {
     .get_state = prv_get_state,
     .set_state = prv_set_state,
@@ -48,7 +48,7 @@ static const ActionToggleImpl s_button_lock_auto_action_toggle_impl = {
 //! missing step, or returns NULL when there is none.
 static const char *prv_missing_setup_message(void) {
   if (!button_lock_has_unlock_gesture()) {
-    return pbl_i18n_noop("Add Lock Buttons to Quick Actions");
+    return pbl_i18n_noop("Add Lock now to Quick Actions");
   }
   if (shell_prefs_get_button_lock_auto_ms() == 0) {
     return pbl_i18n_noop("Set up Auto-Lock in Settings");

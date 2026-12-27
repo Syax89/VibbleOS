@@ -150,7 +150,6 @@ typedef struct SystemInformationData {
   char hw_version_string[MFG_HW_VERSION_SIZE + 1];
   char uptime_string[16]; // "xxd xxh xxm xxs"
   char const *subtitle_text[SystemInformationItem_Count];
-  char language_string[16];
   char firmware_string[sizeof("VibbleOS ") + sizeof(TINTIN_METADATA.version_tag)];
 } SystemInformationData;
 
@@ -237,7 +236,7 @@ static const char *s_information_titles[SystemInformationItem_Count] = {
   [SystemInformationItemRecovery] = pbl_i18n_noop("Recovery version"),
   [SystemInformationItemBootloader] = pbl_i18n_noop("Startup version"),
   [SystemInformationItemHardware] = pbl_i18n_noop("Hardware"),
-  [SystemInformationItemSerial] = pbl_i18n_noop("Serial"),
+  [SystemInformationItemSerial] = pbl_i18n_noop("Serial number"),
   [SystemInformationItemUptime] = pbl_i18n_noop("On for"),
   [SystemInformationItemCertification] = pbl_i18n_noop("Certification"),
   [SystemInformationItemLegal] = pbl_i18n_noop("Legal")
@@ -262,7 +261,11 @@ static void prv_information_draw_row_callback(GContext *ctx, const Layer *cell_l
   SystemInformationData *info = &data->information_data;
 
   const char *title = pbl_i18n_get(s_information_titles[cell_index->row], data);
-  menu_cell_basic_draw(ctx, cell_layer, title, info->subtitle_text[cell_index->row], nullptr);
+  const char *subtitle = info->subtitle_text[cell_index->row];
+  if (cell_index->row == SystemInformationItemLegal) {
+    subtitle = pbl_i18n_get(subtitle, data);
+  }
+  menu_cell_basic_draw(ctx, cell_layer, title, subtitle, nullptr);
 }
 
 static uint16_t prv_information_get_num_rows_callback(MenuLayer *menu_layer, uint16_t section_index,
@@ -337,20 +340,17 @@ static void prv_information_window_push(SettingsSystemData *data) {
   mfg_info_get_hw_version(info->hw_version_string, MFG_HW_VERSION_SIZE + 1);
   prv_populate_uptime_string(info);
 
-  snprintf(info->language_string, sizeof(info->language_string), "%s, v%u", pbl_i18n_get_locale(),
-           pbl_i18n_get_version());
-
   info->subtitle_text[SystemInformationItemBtAddress] = info->bt_mac_addr;
   info->subtitle_text[SystemInformationItemFirmware] =
       settings_firmware_version(TINTIN_METADATA.version_tag, TINTIN_METADATA.version_short,
                                 info->firmware_string, sizeof(info->firmware_string));
-  info->subtitle_text[SystemInformationItemLanguage] = info->language_string;
+  info->subtitle_text[SystemInformationItemLanguage] = pbl_i18n_get_lang_name();
   info->subtitle_text[SystemInformationItemRecovery] = info->recovery_version_string;
   info->subtitle_text[SystemInformationItemBootloader] = info->boot_version_string;
   info->subtitle_text[SystemInformationItemHardware] = info->hw_version_string;
   info->subtitle_text[SystemInformationItemSerial] = info->serial_string;
   info->subtitle_text[SystemInformationItemUptime] = info->uptime_string;
-  info->subtitle_text[SystemInformationItemLegal] = "repebble.com/terms";
+  info->subtitle_text[SystemInformationItemLegal] = pbl_i18n_noop("Open on phone");
 
   window_init(&data->window, WINDOW_NAME("System Information"));
   window_set_user_data(&data->window, data);
@@ -498,7 +498,7 @@ static const char *s_debugging_titles[DebuggingItem_Count] = {
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
   [DebuggingItemCalls] = pbl_i18n_noop("Calls"),
 #endif
-  [DebuggingItemBackgroundApp] = pbl_i18n_noop("Background App"),
+  [DebuggingItemBackgroundApp] = pbl_i18n_noop("Background app"),
 };
 
 #ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE

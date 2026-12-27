@@ -99,6 +99,12 @@ section was checked on a watch.
   when they act on the phone (*Dismiss on phone* / *Togli dal telefono*,
   *Dismiss all* / *Togli tutte*), and the other menu texts follow the review
   (for example *Avvisi*, *Fino a chiusura*, *Rileva sonno*, *Blocco tasti*).
+- More texts follow the review: the remaining *Sì/No* states (alarm vibration
+  and the quick toggle results), *Serial number* and *Open on phone* under
+  *System > Information*, the *Unlock: hold 2 s* subtitle under *Button lock*,
+  *Pick area* and *Pick city* for the manual time zone, and *Background app*,
+  *None (stop)* and its confirmation under *Developer*. The Auto-Lock setup
+  notice now names the *Lock now* action.
 - With Health off, the Health and Workout apps say where to turn it on
   (*Settings > Health > Health tracking*); the Health settings rows say *Needs
   health tracking* and tapping one explains which row to turn on first.

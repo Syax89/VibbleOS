@@ -88,10 +88,10 @@ void switch_worker_confirm(AppInstallId new_worker_id, bool set_as_default,
 
   s_is_on_screen = true;
 
-  ConfirmationDialog *confirmation_dialog = confirmation_dialog_create("Background App");
+  ConfirmationDialog *confirmation_dialog = confirmation_dialog_create("Background app");
   Dialog *dialog = confirmation_dialog_get_dialog(confirmation_dialog);
   const char *fmt =
-      pbl_i18n_get("Run %s instead of %s as the background app?", confirmation_dialog);
+      pbl_i18n_get("Run %s instead of %s?", confirmation_dialog);
   char *msg_buffer = applib_zalloc(DIALOG_MAX_MESSAGE_LEN);
   snprintf(msg_buffer, DIALOG_MAX_MESSAGE_LEN, fmt, new_entry.name, old_entry.name);
 

@@ -448,8 +448,8 @@ msgid "Call Declined"
 msgstr "Rifiutata"
 
 #, c-format
-msgid "Run %s instead of %s as the background app?"
-msgstr "Eseguire %s invece di %s in background?"
+msgid "Run %s instead of %s?"
+msgstr "Avviare %s al posto di %s?"
 
 msgid "While your Pebble was off wakeup events occurred for:\n"
 msgstr "Eventi di attivazione durante lo spegnimento:\n"
@@ -1534,10 +1534,10 @@ msgid "Sound"
 msgstr "Suono"
 
 msgid "Vibration: On"
-msgstr "Vibrazione: On"
+msgstr "Vibrazione: Sì"
 
 msgid "Vibration: Off"
-msgstr "Vibrazione: Off"
+msgstr "Vibrazione: No"
 
 msgid "Snooze Delay"
 msgstr "Posticipa"
@@ -1762,8 +1762,8 @@ msgstr "Nessuna app attiva"
 msgid "None"
 msgstr "Nessuno"
 
-msgid "Background App"
-msgstr "App in secondo piano"
+msgid "Background app"
+msgstr "App di sfondo"
 
 msgid "<Untitled>"
 msgstr "<Senza nome>"
@@ -2233,8 +2233,8 @@ msgstr "Bootloader"
 msgid "Hardware"
 msgstr "Hardware"
 
-msgid "Serial"
-msgstr "Seriale"
+msgid "Serial number"
+msgstr "Numero seriale"
 
 msgid "Uptime"
 msgstr "Attivo da..."
@@ -2458,19 +2458,11 @@ msgstr "Attivare modalità aereo?"
 msgid "Turn Off Airplane Mode?"
 msgstr "Disattivare mod. aereo?"
 
-msgid ""
-"Airplane Mode\n"
-"On"
-msgstr ""
-"Modalità aereo\n"
-"Attiva"
+msgid "Airplane mode\nOn"
+msgstr "Modalità aereo\nSì"
 
-msgid ""
-"Airplane Mode\n"
-"Off"
-msgstr ""
-"Modalità aereo\n"
-"Disattiva"
+msgid "Airplane mode\nOff"
+msgstr "Modalità aereo\nNo"
 
 msgid "Toggle Airplane Mode"
 msgstr "Modalità aereo ON/OFF"
@@ -2482,10 +2474,10 @@ msgid "Turn Off Backlight?"
 msgstr "Disattivare retroill.?"
 
 msgid "Backlight On"
-msgstr "Retroilluminazione On"
+msgstr "Retroilluminazione Sì"
 
 msgid "Backlight Off"
-msgstr "Retroilluminazione Off"
+msgstr "Retroilluminazione No"
 
 msgid "Toggle Backlight"
 msgstr "Commuta Retroill."
@@ -2496,19 +2488,11 @@ msgstr "Attivare movimento retroilluminazione ?"
 msgid "Turn Off Motion Backlight?"
 msgstr "Disattivare movimento retroilluminazione?"
 
-msgid ""
-"Motion\n"
-"Backlight On"
-msgstr ""
-"Retroilluminazione\n"
-"con movimento: ON"
+msgid "Motion light\nOn"
+msgstr "Retroill. movimento\nSì"
 
-msgid ""
-"Motion\n"
-"Backlight Off"
-msgstr ""
-"Retroilluminazione\n"
-"con movimento: OFF"
+msgid "Motion light\nOff"
+msgstr "Retroill. movimento\nNo"
 
 msgid "Toggle Motion Backlight"
 msgstr "Attiva/disattiva retroill. al movimento"
@@ -2523,10 +2507,10 @@ msgid "Turn Off Touch?"
 msgstr "Disattivare il touch?"
 
 msgid "Touch On"
-msgstr "Touch ON"
+msgstr "Tocco Sì"
 
 msgid "Touch Off"
-msgstr "Touch OFF"
+msgstr "Tocco No"
 
 msgid "Toggle Touch"
 msgstr "Attiva/disattiva touch"
@@ -3010,8 +2994,8 @@ msgid "2 Seconds"
 msgstr "2 secondi"
 
 #. VibbleOS
-msgid "Add Lock Buttons to Quick Actions"
-msgstr "Aggiungi Blocca tasti alle Azioni rapide"
+msgid "Add Lock now to Quick Actions"
+msgstr "Aggiungi Blocca ora alle Azioni rapide"
 
 #. VibbleOS
 msgid "Set up Auto-Lock in Settings"
@@ -3062,20 +3046,12 @@ msgid "AUTO-LOCK"
 msgstr "BLOCCO AUTOMATICO"
 
 #. VibbleOS
-msgid ""
-"Auto-Lock\n"
-"Off"
-msgstr ""
-"Blocco auto\n"
-"Off"
+msgid "Auto-lock\nOff"
+msgstr "Blocco automatico\nNo"
 
 #. VibbleOS
-msgid ""
-"Auto-Lock\n"
-"On"
-msgstr ""
-"Blocco auto\n"
-"On"
+msgid "Auto-lock\nOn"
+msgstr "Blocco automatico\nSì"
 
 #. VibbleOS
 msgid "Turn On Auto-Lock?"
@@ -4248,3 +4224,28 @@ msgstr "Serve Monitoraggio salute: attivalo in Impostazioni > Salute."
 
 msgid "Health is off: turn it on in Settings > Health."
 msgstr "Salute è spenta: attivala in Impostazioni > Salute."
+
+
+msgid "Open on phone"
+msgstr "Apri sul telefono"
+
+msgid "Unlock: hold 1 s"
+msgstr "Sblocca: tieni 1 s"
+
+msgid "Unlock: hold 2 s"
+msgstr "Sblocca: tieni 2 s"
+
+msgid "Unlock: hold 3 s"
+msgstr "Sblocca: tieni 3 s"
+
+msgid "Unlock: hold 5 s"
+msgstr "Sblocca: tieni 5 s"
+
+msgid "Pick area"
+msgstr "Scegli area"
+
+msgid "Pick city"
+msgstr "Scegli città"
+
+msgid "None (stop)"
+msgstr "Nessuna (ferma)"

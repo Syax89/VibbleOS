@@ -157,9 +157,14 @@ static void prv_init_continent_and_region_names(SettingsTimeData *data) {
   data->continent_names = continent_names;
 }
 
-static char *prv_get_timezone_title(void) {
-  /// Title of the menu for changing the watch's timezone.
-  return pbl_i18n_noop("Timezone");
+static char *prv_get_timezone_area_title(void) {
+  /// Title of the first menu for changing the watch's timezone: pick an area of the world.
+  return pbl_i18n_noop("Pick area");
+}
+
+static char *prv_get_timezone_city_title(void) {
+  /// Title of the second menu for changing the watch's timezone: pick a city in that area.
+  return pbl_i18n_noop("Pick city");
 }
 
 // Timezone Region Menu
@@ -177,7 +182,7 @@ static void prv_region_menu_select(OptionMenu *option_menu, int selection, void 
 }
 
 static void prv_region_menu_push(SettingsTimeData *data) {
-  const char *title = prv_get_timezone_title();
+  const char *title = prv_get_timezone_city_title();
   const OptionMenuCallbacks callbacks = {
     .select = prv_region_menu_select,
   };
@@ -198,7 +203,7 @@ static void prv_continent_menu_select(OptionMenu *option_menu, int selection, vo
 }
 
 static void prv_continent_menu_push(SettingsTimeData *data) {
-  const char *title = prv_get_timezone_title();
+  const char *title = prv_get_timezone_area_title();
   const OptionMenuCallbacks callbacks = {
     .select = prv_continent_menu_select,
   };

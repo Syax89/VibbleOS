@@ -154,7 +154,7 @@ not been tried on a watch.
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
   turn it all off, set Lock Combo and Auto-Lock to Off and remove the Quick
   Actions binding. *Toggle Auto-Lock* in Quick Actions only pauses Auto-Lock.
-  Without an unlock gesture it shows "Add Lock Buttons to Quick Actions" for
+  Without an unlock gesture it shows "Add Lock now to Quick Actions" for
   3 seconds.
 - To also keep notifications off the locked screen, see
   [Privacy Lock](#privacy-lock).
@@ -825,7 +825,7 @@ screens nor the JavaScript error were evaluated. There is nothing to enable.
 - **Dark theme:** the factory reset confirmation, the notification group header
   and download errors are readable.
 - **Shutdown and Auto-Lock:** small screens with large text ask "Shut down?";
-  Time 2 keeps the full question. The setup hint reads "Add Lock Buttons to Quick
+  Time 2 keeps the full question. The setup hint reads "Add Lock now to Quick
   Actions" on `main` ("Quick Launch" in 1.0.0).
 - **Weather:** swipe right to go back.
 - **Workout:** on a detected workout, the three dots on the Down side open the

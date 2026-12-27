@@ -163,7 +163,7 @@ static void prv_draw_row_cb(OptionMenu *option_menu, GContext *ctx, const Layer 
 
   const char *title = nullptr;
   if (row == 0) {
-    title = pbl_i18n_get("None", data);
+    title = pbl_i18n_get("None (stop)", data);
   } else {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(data->data_source, row - 1);
     title = node->name;
@@ -236,7 +236,7 @@ static Window *prv_init(void) {
   // Not using option_menu_configure because prv_reload_menu_data already sets
   // icons_enabled and chosen row index
   option_menu_set_colors_follow_theme(&data->option_menu);
-  option_menu_set_title(&data->option_menu, pbl_i18n_get("Background App", data));
+  option_menu_set_title(&data->option_menu, pbl_i18n_get("Background app", data));
   option_menu_set_content_type(&data->option_menu, OptionMenuContentType_SingleLine);
   option_menu_set_callbacks(&data->option_menu, &option_menu_callbacks, data);
   prv_reload_menu_data(data);
@@ -258,7 +258,7 @@ void settings_activity_tracker_push(void) {
 
 const SettingsModuleMetadata *settings_activity_tracker_get_info(void) {
   static const SettingsModuleMetadata s_module_info = {
-    .name = pbl_i18n_noop("Background App"),
+    .name = pbl_i18n_noop("Background app"),
     .init = prv_init,
   };
 
