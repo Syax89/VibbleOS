@@ -28,6 +28,7 @@
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/services/minute_wakeup.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/time.h>
 #include <pebble/services/vibe_pattern.h>
@@ -57,6 +58,14 @@ void prefs_sync_init(void) {
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
+
+static void prv_fire_minute(void) {
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  minute_wakeup_test_fire();
+#else
+  fake_cron_job_fire();
+#endif
+}
 
 // We start time out at 5pm on Jan 1, 2015 for all of these tests
 static const struct pbl_tm s_init_time_tm = {
@@ -775,7 +784,7 @@ static void prv_feed_canned_accel_data(uint32_t num_sec, uint32_t steps_per_minu
     // Is it time to call the minute callback?
     utc_secs += 1;
     if ((utc_secs % 60) == 0) {
-      fake_cron_job_fire();
+      prv_fire_minute();
       fake_sys_work_callbacks_invoke_pending();
     }
   }
@@ -811,7 +820,7 @@ static void prv_feed_raw_accel_data(AccelRawData *samples, uint32_t num_samples)
     // Is it time to call the minute callback?
     utc_secs += 1;
     if ((utc_secs % 60) == 0) {
-      fake_cron_job_fire();
+      prv_fire_minute();
       fake_sys_work_callbacks_invoke_pending();
     }
   }
@@ -826,7 +835,7 @@ static void prv_advance_by_days(uint32_t num_days) {
     fake_rtc_increment_time(PBL_SEC_PER_DAY);
     fake_rtc_increment_ticks(PBL_TICK_HZ * PBL_SEC_PER_DAY);
 
-    fake_cron_job_fire();
+    prv_fire_minute();
     fake_sys_work_callbacks_invoke_pending();
   }
 }

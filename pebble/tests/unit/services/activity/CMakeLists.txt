@@ -30,6 +30,38 @@ pebble_unit_test(test_activity
   FUZZ
 )
 
+pebble_unit_test(test_activity_minute_wakeups
+  SOURCE test_activity.c
+  MODULES settings time
+  SOURCES
+    pebble/apps/common/applib/health_service.c
+    pebble/apps/common/services/activity/activity.c
+    pebble/apps/common/services/activity/activity_metrics.c
+    pebble/apps/common/services/activity/activity_sessions.c
+    pebble/apps/common/services/activity/activity_spo2_history.c
+    pebble/apps/common/services/activity/activity_sleep_battery.c
+    pebble/apps/common/services/activity/activity_calculators.c
+    pebble/apps/common/services/activity/hr_util.c
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
+    pebble/apps/normal/shell/normal/prefs.c
+    pebble/tests/unit/support/stubs/stubs_system_resource.c
+    pebble/tests/unit/support/fakes/fake_accel_service.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
+  DEFINES
+    CAPABILITY_HAS_HEALTH_TRACKING=1
+    CONFIG_ALS_BITS=12
+    CONFIG_SERVICE_HRM
+    CONFIG_SERVICE_ACTIVITY
+    CONFIG_SERVICE_ACTIVITY_BATCH_SAMPLES=25
+    CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
+    CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
+    CONFIG_VIBBLE_MINUTE_WAKEUPS=1
+  FUZZ
+)
+
 pebble_unit_test(test_activity_insights
   MODULES settings time rand
   SOURCES

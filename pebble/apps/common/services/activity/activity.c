@@ -36,6 +36,7 @@
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/health_db.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/services/minute_wakeup.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/protobuf_log/protobuf_log_hr.h>
 #include <pebble/services/time.h>
@@ -1056,7 +1057,9 @@ static void PBL_NOINLINE prv_process_minute_data(time_t utc_sec) {
   prv_process_minute_data_tail(utc_sec);
 }
 
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
 static struct pbl_cron_job s_activity_job;
+#endif
 
 // ------------------------------------------------------------------------------------------------
 // This callback, triggered every minute of the wall clock, takes care of updating the history
@@ -1065,8 +1068,10 @@ PBL_T_STATIC void prv_minute_sys_work_cb(void *data) {
   if (!s_activity_state.started) {
     return;
   }
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   // Rescheduled on SysWorkq, so it cannot race with stopping the tracking
   pbl_cron_job_schedule(&s_activity_job);
+#endif
   PBL_LOG_DBG("running minute work");
 
   // Get the current time
@@ -1086,6 +1091,11 @@ PBL_T_STATIC void prv_minute_sys_work_cb(void *data) {
 
 // ------------------------------------------------------------------------------------------------
 // Runs on the timer task. Simply register a callback for the background work queue from here.
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static void prv_minute_wakeup_cb(void *data) {
+  pbl_sys_work_call(prv_minute_sys_work_cb, data);
+}
+#else
 static void prv_minute_cb(struct pbl_cron_job *job, void *data) {
   pbl_sys_work_call(prv_minute_sys_work_cb, data);
 }
@@ -1097,6 +1107,7 @@ static struct pbl_cron_job s_activity_job = {
   .month = PBL_CRON_MONTH_ANY,
   .cb = prv_minute_cb,
 };
+#endif
 
 // ------------------------------------------------------------------------------------------------
 // Capture raw accel data
@@ -1342,7 +1353,11 @@ static void prv_start_tracking_cb(void *context) {
     activity_algorithm_metrics_changed_notification();
 
     // Register our minutes callback
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+    minute_wakeup_subscribe(prv_minute_wakeup_cb, NULL);
+#else
     pbl_cron_job_schedule(&s_activity_job);
+#endif
     s_activity_state.started = true;
     PBL_LOG_INFO("Activity tracking started");
 
@@ -1358,7 +1373,11 @@ static void prv_stop_tracking_cb(void *context) {
     return;
   }
 
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  minute_wakeup_unsubscribe(prv_minute_wakeup_cb, NULL);
+#else
   pbl_cron_job_unschedule(&s_activity_job);
+#endif
   if (s_activity_state.accel_session) {
     accel_session_data_unsubscribe(s_activity_state.accel_session);
     accel_session_delete(s_activity_state.accel_session);
@@ -2075,7 +2094,11 @@ bool activity_test_reset(bool reset_settings, bool tracking_on,
     // Wait for stop_tracking SysWorkq callback to run
     sys_psleep(1);
   }
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  minute_wakeup_unsubscribe(prv_minute_wakeup_cb, NULL);
+#else
   pbl_cron_job_unschedule(&s_activity_job);
+#endif
   pbl_mutex_deinit(&s_activity_state.mutex);
   if (reset_settings) {
     pbl_fs_unlink(ACTIVITY_SETTINGS_FILE_NAME);
