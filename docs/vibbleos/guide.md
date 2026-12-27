@@ -63,6 +63,7 @@ Many entries were also renamed, so that they say what they do:
 | Timeline *Quick View*, *Timing* | *Event preview*, *Notify before* |
 | Bluetooth *Forget*; notification list *Clear All* | *Unpair phone*; *Clear history* |
 | Notification actions *Dismiss*, *Dismiss All* | *Dismiss on phone*, *Dismiss all* (they act on the phone too) |
+| Quick Actions *Toggle Backlight*, *Toggle Auto-Lock*, *Toggle Touch*, *Toggle Airplane Mode* | *Backlight on/off* (*Retroill. sì/no*), *Auto-lock on/off* (*Blocco auto sì/no*), *Touch on/off* (*Tocco sì/no*), *Airplane mode on/off* (*Modalità aereo sì/no*) |
 
 The menus were checked with automated tests and emulator captures, not on a
 watch.
@@ -174,7 +175,8 @@ been tried on a watch.
   underneath, for 3 seconds and with a vibration ("Buttons Locked" on watches
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
   turn it all off, set *Unlock combo* and *Auto-lock* to *Off* and remove the
-  Quick Actions binding. *Auto-lock on/off* in Quick Actions only pauses it.
+  Quick Actions binding. *Auto-lock on/off* (*Blocco auto sì/no*) in Quick
+  Actions only pauses it.
   Without an unlock gesture it shows "Add Lock now to Quick Actions" for
   3 seconds.
 - To also keep notifications off the locked screen, see

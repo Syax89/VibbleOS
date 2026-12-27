@@ -124,8 +124,10 @@ section was checked on a watch.
   *System > Information*, the *Unlock: hold 2 s* subtitle under *Button lock*,
   *Pick area* and *Pick city* for the manual time zone, and *Background app*,
   *None (stop)* and its confirmation under *Developer*. The Auto-Lock setup
-  notice now names the *Lock now* action. In Quick Actions the *Touch on/off*
-  and *Airplane mode on/off* names match the others, the *Apps* category is
+  notice now names the *Lock now* action. In Quick Actions the *Touch on/off*,
+  *Airplane mode on/off*, *Backlight on/off* and *Auto-lock on/off* names
+  match the others, and in Italian they read *Tocco sì/no*, *Modalità aereo
+  sì/no*, *Retroill. sì/no* and *Blocco auto sì/no*; the *Apps* category is
   *App* in Italian, *Disable* is *Disattiva*, the dark-mode schedule is *Time
   range* / *Fascia oraria*, and the hold directions read *Tieni premuto Su*,
   *Tieni premuto Centro*, *Tieni premuto Giù* and *Tieni premuto Indietro*.

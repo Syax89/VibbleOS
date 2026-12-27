@@ -3916,7 +3916,7 @@ msgid "Open favorite apps with a long press on the watch face or a button."
 msgstr "Apri le app preferite tenendo premuto il quadrante o un tasto."
 
 msgid "Backlight on/off"
-msgstr "Retroill. ON/OFF"
+msgstr "Retroill. sì/no"
 
 msgid "Motion light"
 msgstr "Retroill. movimento"
@@ -3925,7 +3925,7 @@ msgid "Quiet time on/off"
 msgstr "Non disturbare"
 
 msgid "Auto-lock on/off"
-msgstr "Blocco auto ON/OFF"
+msgstr "Blocco auto sì/no"
 
 msgid "Lock now"
 msgstr "Blocca ora"
