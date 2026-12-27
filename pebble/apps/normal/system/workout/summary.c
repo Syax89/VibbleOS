@@ -27,9 +27,11 @@
 #define BACKGROUND_COLOR   GColorBlack
 #define COLLAPSE_MS        200
 #define UNFOLD_MS          300
-#define PICKER_DOT_INSET   PBL_IF_ROUND_ELSE(14, 8)
-#define PICKER_DOT_SPACING 10
-#define PICKER_DOT_RADIUS  3
+// A short bar instead of one dot per type, which with eleven types became a column down the edge
+#define PICKER_BAR_INSET   PBL_IF_ROUND_ELSE(14, 8)
+#define PICKER_BAR_H       56
+#define PICKER_BAR_W       4
+#define PICKER_BAR_THUMB_H 12
 
 static const ActivitySessionType s_default_types[] = {
   ActivitySessionType_Run,        ActivitySessionType_Walk,     ActivitySessionType_Cycling,
@@ -117,17 +119,24 @@ static void prv_render_activity_type(GContext *ctx, Layer *layer,
   const int footer_y = workout_picker_footer_y(layer->bounds.size);
   workout_draw_picker_heading(ctx, w, WORKOUT_PICKER_HEADER_Y, pbl_i18n_get("WORKOUT", layer));
   workout_draw_picker_name(ctx, w, footer_y, pbl_i18n_get(window->shown_name, layer));
-  for (int i = 0; i < window->num_types; i++) {
-    const GColor color = workout_activity_color(window->types[i]);
-    // Centered on the screen, level with the select indicator
-    const GPoint center =
-        workout_page_dot_center(layer->bounds.size, PICKER_DOT_INSET, layer->bounds.size.h / 2,
-                                PICKER_DOT_SPACING, i, window->num_types);
-    graphics_context_set_fill_color(ctx,
-                                    window->shown_type == window->types[i] ? color : GColorBlack);
-    graphics_fill_circle(ctx, center, PICKER_DOT_RADIUS);
-    graphics_context_set_stroke_color(ctx, color);
-    graphics_draw_circle(ctx, center, PICKER_DOT_RADIUS);
+  const int num_types = window->num_types;
+  if (num_types >= 2) {
+    int index = 0;
+    while (index < num_types - 1 && window->types[index] != window->shown_type) {
+      index++;
+    }
+    // Centered on the screen, on the edge away from the buttons like the page dots
+    const int center_x = action_bar_layer_is_on_right() ? PICKER_BAR_INSET
+                                                        : w - 1 - PICKER_BAR_INSET;
+    const int top = layer->bounds.size.h / 2 - PICKER_BAR_H / 2;
+    const GRect track = GRect(center_x - PICKER_BAR_W / 2, top, PICKER_BAR_W, PICKER_BAR_H);
+    graphics_context_set_fill_color(ctx, PBL_IF_COLOR_ELSE(GColorDarkGray, GColorLightGray));
+    graphics_fill_rect(ctx, &track);
+    const int thumb_y = top + index * (PICKER_BAR_H - PICKER_BAR_THUMB_H) / (num_types - 1);
+    const GRect thumb =
+        GRect(center_x - PICKER_BAR_W / 2, thumb_y, PICKER_BAR_W, PICKER_BAR_THUMB_H);
+    graphics_context_set_fill_color(ctx, workout_activity_color(window->shown_type));
+    graphics_fill_rect(ctx, &thumb);
   }
   workout_draw_select_indicator(ctx, layer);
   pbl_i18n_free_all(layer);

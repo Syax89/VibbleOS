@@ -4291,7 +4291,7 @@ msgid "Boxing"
 msgstr "Boxe"
 
 msgid "Rowing"
-msgstr "Remo"
+msgstr "Canottaggio"
 
 msgid "STROKES"
 msgstr "BRACCIATE"

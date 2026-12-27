@@ -167,6 +167,14 @@ PBL_TEST(health_activity_detail_card, render_tracking_off) {
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
+PBL_TEST(health_activity_detail_card, no_workouts_no_footer_page) {
+  HealthData health_data = s_step_data;
+
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
+
+  pbl_test_assert(card->footer.draw == nullptr);
+}
+
 PBL_TEST(health_activity_detail_card, render_workouts) {
   HealthData health_data = s_step_data;
   const ActivitySession sessions[] = {
