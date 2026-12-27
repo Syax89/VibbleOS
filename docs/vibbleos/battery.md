@@ -107,6 +107,27 @@ The wrist tilt program comes from an STMicroelectronics example, copyright 2025
 STMicroelectronics, under the BSD-3-Clause license: see
 [`lsm6dso_wrist_tilt.LICENSE`](../../drivers/sensor/imu/lsm6dso_wrist_tilt.LICENSE).
 
+## Shared minute wake-up
+
+For developers, not in any published or normal package. `CONFIG_VIBBLE_MINUTE_WAKEUPS`
+(**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) uses one wall-clock
+timer at each minute boundary instead of separate timers for the clock's DST and
+hourly chime check, activity minute work, battery sampling, the scheduled dark
+mode and minute ticks for a watchface. With the option off every service keeps
+its own timer and behavior is unchanged.
+
+When it is on, all the minute work runs from the one timer in the high-priority
+work queue. The battery keeps its one-minute period, or its five-minute period
+if `CONFIG_VIBBLE_POWER_EXPERIMENTS` is also on, including the one-minute fast
+period while charging or at low battery. Seconds ticks for watchfaces and forced
+battery updates on charger events keep their own timers.
+
+Unit tests cover the shared timer and both option states; the code has not been
+tried on a watch and no power was measured. Expected saving: three or four
+wake-ups fewer per minute, about 4,320 to 5,760 a day, plus less work queued at
+the boundary. The risk is a missed or late minute update for one of the five
+users, for example an hourly chime, a dark mode change or a battery sample.
+
 ## To make the battery last longer
 
 1. Choose *Light preset > Battery Saver*.
