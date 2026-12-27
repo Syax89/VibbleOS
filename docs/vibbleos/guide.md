@@ -244,9 +244,9 @@ From the design note for PebbleOS issue 3505.
 - Controls: Up, Down, Select or a tap on the strip opens the full notification
   from the start, without vibrating or lighting the screen again. Back or a
   right swipe on the strip hides it; the message stays in history. If ignored,
-  it hides after *Notification Duration* (3 minutes by default); with *None* it
-  stays until closed or opened. A new notification replaces it and restarts the
-  time.
+  it hides after *Notification Duration* (3 minutes by default); with *Until
+  closed* (*Fino a chiusura*) it stays until closed or opened. A new
+  notification replaces it and restarts the time.
 - While the strip is visible, the watchface is told how much room is free and
   Timeline Peek is paused.
 - Inside an app, notifications still open full screen. Calls, alarms, Quiet

@@ -68,7 +68,8 @@ section was checked on a watch.
   watchface is showing, a notification slides up as a strip at the bottom with
   the app colour and icon, sender and first line; Up, Down, Select or a tap
   opens the full message, Back or a right swipe hides it, and it otherwise
-  hides after *Notification Duration* (or stays with *None*). New notifications
+  hides after *Notification Duration* (or stays with *Until closed* / *Fino a
+  chiusura*). New notifications
   replace it; apps still show notifications full screen. Not tried in the
   emulator or on a watch.
 - Dictation lock (PebbleOS #3529): dictation waits 2.5 seconds of silence
