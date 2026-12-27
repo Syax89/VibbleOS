@@ -7,13 +7,16 @@
 #include <pbl/util/units.h>
 
 #include <pebble/services/clock.h>
+#include <pebble/services/minute_wakeup.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 
 //! Last state announced to dark_mode_chan
 static bool s_is_dark;
 
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
 static struct pbl_wallclock_work s_minute_timer;
+#endif
 
 bool dark_mode_schedule_is_active(const DarkModeSchedule *schedule, int minute_of_day) {
   const int start = schedule->from_hour * PBL_MIN_PER_HOUR + schedule->from_minute;
@@ -79,22 +82,38 @@ static void prv_update(void) {
   pbl_wire_publish(&dark_mode_chan, nullptr);
 }
 
-static void prv_minute_callback(struct pbl_work *work) {
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static void prv_minute_callback(void *data) {
   prv_update();
 }
+#else
+static void prv_minute_work_callback(struct pbl_work *work) {
+  prv_update();
+}
+#endif
 
 void dark_mode_updater_prefs_changed(void) {
   prv_update();
   // The schedule has minute resolution, so follow the wall clock's minute
   if (prv_follows_clock(shell_prefs_get_dark_mode())) {
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+    minute_wakeup_subscribe(prv_minute_callback, NULL);
+#else
     pbl_wallclock_work_start(&pbl_sys_workq_high, &s_minute_timer, PBL_SEC_PER_MIN, 1);
+#endif
   } else {
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+    minute_wakeup_unsubscribe(prv_minute_callback, NULL);
+#else
     pbl_wallclock_work_stop(&s_minute_timer);
+#endif
   }
 }
 
 void dark_mode_updater_init(void) {
-  pbl_wallclock_work_init(&s_minute_timer, prv_minute_callback);
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  pbl_wallclock_work_init(&s_minute_timer, prv_minute_work_callback);
+#endif
   s_is_dark = prv_is_dark();
   system_theme_set_dark_mode(s_is_dark);
   dark_mode_updater_prefs_changed();

@@ -51,6 +51,18 @@ pebble_unit_test(test_dark_mode_updater
     CONFIG_BACKLIGHT_HAS_COLOR
 )
 
+pebble_unit_test(test_dark_mode_updater_minute_wakeups
+  SOURCE test_dark_mode_updater.c
+  SOURCES
+    pebble/apps/normal/shell/normal/dark_mode_updater.c
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES
+    CONFIG_BACKLIGHT_HAS_COLOR
+    CONFIG_VIBBLE_MINUTE_WAKEUPS=1
+)
+
 pebble_unit_test(test_watchface_saver_updater
   SOURCES
     pebble/apps/normal/shell/normal/watchface_saver_updater.c
