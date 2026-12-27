@@ -4268,3 +4268,36 @@ msgstr "Le notifiche compaiono in basso sul quadrante. Tocca per aprire, Indietr
 #. VibbleOS
 msgid "Package"
 msgstr "Pacchetto"
+
+msgid "Cycling"
+msgstr "Ciclismo"
+
+msgid "Strength"
+msgstr "Forza"
+
+msgid "Swimming"
+msgstr "Nuoto"
+
+msgid "Skiing"
+msgstr "Sci"
+
+msgid "Pickleball"
+msgstr "Pickleball"
+
+msgid "Tennis"
+msgstr "Tennis"
+
+msgid "Boxing"
+msgstr "Boxe"
+
+msgid "Rowing"
+msgstr "Remo"
+
+msgid "STROKES"
+msgstr "BRACCIATE"
+
+msgid "Strokes"
+msgstr "Bracciate"
+
+msgid "TODAY'S WORKOUTS"
+msgstr "ALLENAMENTI DI OGGI"

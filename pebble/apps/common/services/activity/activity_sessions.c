@@ -94,6 +94,14 @@ bool activity_sessions_prv_is_sleep_activity(ActivitySessionType activity_type) 
     case ActivitySessionType_Walk:
     case ActivitySessionType_Run:
     case ActivitySessionType_Open:
+    case ActivitySessionType_Cycling:
+    case ActivitySessionType_Strength:
+    case ActivitySessionType_Swimming:
+    case ActivitySessionType_Skiing:
+    case ActivitySessionType_Pickleball:
+    case ActivitySessionType_Tennis:
+    case ActivitySessionType_Boxing:
+    case ActivitySessionType_Rowing:
       return false;
     case ActivitySessionType_None:
     case ActivitySessionTypeCount:
@@ -114,6 +122,14 @@ static bool prv_is_valid_activity_session(ActivitySession *session) {
     case ActivitySessionType_Walk:
     case ActivitySessionType_Run:
     case ActivitySessionType_Open:
+    case ActivitySessionType_Cycling:
+    case ActivitySessionType_Strength:
+    case ActivitySessionType_Swimming:
+    case ActivitySessionType_Skiing:
+    case ActivitySessionType_Pickleball:
+    case ActivitySessionType_Tennis:
+    case ActivitySessionType_Boxing:
+    case ActivitySessionType_Rowing:
       break;
     case ActivitySessionType_None:
     case ActivitySessionTypeCount:
@@ -509,7 +525,7 @@ static void prv_log_activities(time_t now_utc) {
     ActivityClass_Sleep = 0,
     // for ActivitySessionType_RestfulSleep, ActivitySessionType_RestfulNap
     ActivityClass_RestfulSleep = 1,
-    // for ActivitySessionType_Walk, ActivitySessionType_Run, ActivitySessionType_Open
+    // for ActivitySessionType_Walk, ActivitySessionType_Run and the workout types
     ActivityClass_Step = 2,
 
     // Leave at end
@@ -572,6 +588,14 @@ static void prv_log_activities(time_t now_utc) {
       case ActivitySessionType_Walk:
       case ActivitySessionType_Run:
       case ActivitySessionType_Open:
+      case ActivitySessionType_Cycling:
+      case ActivitySessionType_Strength:
+      case ActivitySessionType_Swimming:
+      case ActivitySessionType_Skiing:
+      case ActivitySessionType_Pickleball:
+      case ActivitySessionType_Tennis:
+      case ActivitySessionType_Boxing:
+      case ActivitySessionType_Rowing:
         params = &class_settings[ActivityClass_Step];
         break;
       case ActivitySessionType_None:
@@ -634,6 +658,25 @@ static_assert(sizeof(ActivitySessionStored) == 16, "ActivitySessionStored is per
 
 typedef ActivitySessionStored ActivitySessionsStored[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
 
+//! Companion record with the workout type earlier firmware cannot read. Keyed by start time so
+//! a stale record from before earlier firmware rewrote the session is not reused.
+typedef struct PBL_PACKED {
+  uint32_t start_utc;
+  uint8_t type;
+} ActivitySessionStoredWorkoutType;
+static_assert(sizeof(ActivitySessionStoredWorkoutType) == 5,
+              "ActivitySessionStoredWorkoutType is persisted");
+typedef ActivitySessionStoredWorkoutType
+    ActivitySessionsStoredWorkoutTypes[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
+
+//! Earlier firmware panics on a stored session type above Open; save those as Open.
+static uint8_t prv_stored_type_for(ActivitySessionType type) {
+  if (type >= ActivitySessionType_Cycling && type < ActivitySessionTypeCount) {
+    return ActivitySessionType_Open;
+  }
+  return type;
+}
+
 static int prv_load_stored_sessions(struct pbl_settings_file *file, ActivitySettingsKey key,
                                     time_t utc_now, ActivitySession *sessions, size_t count) {
   const size_t len = sizeof(ActivitySessionStored) * count;
@@ -652,6 +695,22 @@ static int prv_load_stored_sessions(struct pbl_settings_file *file, ActivitySett
         .step_data = stored[i].step_data,
       };
     }
+
+    // Put back the workout types saved as Open with their original type saved on the side.
+    const size_t types_len = sizeof(ActivitySessionStoredWorkoutType) * count;
+    ActivitySessionStoredWorkoutType *types = pbl_malloc(types_len);
+    ActivitySettingsKey types_key = ActivitySettingsKeyStoredWorkoutTypes;
+    if (types && pbl_settings_get(file, &types_key, sizeof(types_key), types, types_len) == 0) {
+      for (size_t i = 0; i < count; i++) {
+        if ((uint32_t)sessions[i].start_utc == types[i].start_utc &&
+            sessions[i].type == ActivitySessionType_Open &&
+            types[i].type >= ActivitySessionType_Cycling &&
+            types[i].type < ActivitySessionTypeCount) {
+          sessions[i].type = types[i].type;
+        }
+      }
+    }
+    pbl_free(types);
   }
   pbl_free(stored);
   return result;
@@ -662,21 +721,35 @@ int activity_sessions_prv_save(struct pbl_settings_file *file) {
   ActivityState *state = activity_private_state();
   ActivitySettingsKey key = ActivitySettingsKeyStoredActivities;
   ActivitySessionStored *stored = pbl_malloc(sizeof(ActivitySessionsStored));
-  if (!stored) {
+  ActivitySessionStoredWorkoutType *types = pbl_malloc(sizeof(ActivitySessionsStoredWorkoutTypes));
+  if (!stored || !types) {
+    pbl_free(stored);
+    pbl_free(types);
     return -ENOMEM;
   }
   for (size_t i = 0; i < PBL_ARRAY_SIZE(state->activity_sessions); i++) {
     const ActivitySession *session = &state->activity_sessions[i];
+    const bool new_type = session->type >= ActivitySessionType_Cycling &&
+                          session->type < ActivitySessionTypeCount;
     stored[i] = (ActivitySessionStored){
       .start_utc = (uint32_t)session->start_utc,
       .length_min = session->length_min,
-      .type = session->type,
+      .type = prv_stored_type_for(session->type),
       .flags = session->flags,
       .step_data = session->step_data,
     };
+    types[i] = (ActivitySessionStoredWorkoutType){
+      .start_utc = (uint32_t)session->start_utc,
+      .type = new_type ? session->type : ActivitySessionType_None,
+    };
   }
-  const int result =
-      pbl_settings_set(file, &key, sizeof(key), stored, sizeof(ActivitySessionsStored));
+  int result = pbl_settings_set(file, &key, sizeof(key), stored, sizeof(ActivitySessionsStored));
+  if (result >= 0) {
+    ActivitySettingsKey types_key = ActivitySettingsKeyStoredWorkoutTypes;
+    result = pbl_settings_set(file, &types_key, sizeof(types_key), types,
+                              sizeof(ActivitySessionsStoredWorkoutTypes));
+  }
+  pbl_free(types);
   pbl_free(stored);
   return result;
 }

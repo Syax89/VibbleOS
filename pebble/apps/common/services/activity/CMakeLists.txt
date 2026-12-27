@@ -15,6 +15,7 @@ set(sources
   activity_spo2_history.c
   activity_sleep_battery.c
   kraepelin/activity_algorithm_kraepelin.c
+  stroke_counter.c
   workout_service.c
 )
 pbl_library()

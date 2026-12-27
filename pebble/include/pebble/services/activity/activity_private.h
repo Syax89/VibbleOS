@@ -279,6 +279,10 @@ typedef enum {
   ActivitySettingsKeyHeartRateZone2Minutes,
   /** Minutes in heart rate zone 3 today (@ref ActivityScalarStore). */
   ActivitySettingsKeyHeartRateZone3Minutes,
+  /** Original workout type of each stored session, for sessions saved as
+   * @ref ActivitySessionType_Open so earlier firmware can read them:
+   * ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT entries of 5 bytes (uint32_t start_utc, uint8_t type). */
+  ActivitySettingsKeyStoredWorkoutTypes,
 } ActivitySettingsKey;
 
 /**

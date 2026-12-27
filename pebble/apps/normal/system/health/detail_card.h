@@ -84,6 +84,12 @@ typedef struct HealthDetailAction {
   void *context;
 } HealthDetailAction;
 
+//! A page of its own drawn after everything else
+typedef struct HealthDetailFooter {
+  HealthDetailHeaderDrawCallback draw;
+  void *context;
+} HealthDetailFooter;
+
 typedef struct HealthDetailCardConfig {
   GColor bg_color;
   //! Use the system theme's background instead of bg_color, following dark mode flips
@@ -104,6 +110,7 @@ typedef struct HealthDetailCardConfig {
   const HealthDetailHeader *header2;
   //! Optional action button under the chart's first page
   const HealthDetailAction *action;
+  const HealthDetailFooter *footer; //!< Optional, NULL for none
   void *data;
 } HealthDetailCardConfig;
 
@@ -141,6 +148,7 @@ typedef struct HealthDetailCard {
   HealthDetailAction action;
   GDrawCommandImage *action_icon;
   GRect action_rect; //!< Content coordinates of the action button, empty when not drawn
+  HealthDetailFooter footer; //!< No footer when draw is NULL
 
   //! A button page turn feeds the paper a step at a time, printing each new strip
   AppTimer *feed_timer;

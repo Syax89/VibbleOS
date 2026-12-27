@@ -10,6 +10,16 @@ section was checked on a watch.
 
 ### Added
 
+- Eight more workout types (PebbleOS #3516): *Cycling*, *Strength*, *Swimming*,
+  *Skiing*, *Pickleball*, *Tennis*, *Boxing* and *Rowing* (*Ciclismo*, *Forza*,
+  *Nuoto*, *Sci*, *Pickleball*, *Tennis*, *Boxe*, *Remo*), started by hand.
+  Swimming counts arm strokes instead of steps and ignores touches while active;
+  the picker lists recently started workouts first; the activity card in Health
+  gets a *Today's workouts* page with the latest finished ones. Older firmware
+  reads saved sessions of the new types as a generic workout; the original type
+  is kept beside them. The official phone app doesn't know the new types and
+  skips their activity records; the watch screens and insights show them. Not
+  tried in the emulator or on a watch.
 - Hold a finger on the watchface to open the app menu, **on by default**, on
   touch watches. The action can be changed or turned off in *Settings > Buttons &
   Gestures > Quick Actions*.
