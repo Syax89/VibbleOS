@@ -21,11 +21,15 @@
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/ui/app_window_stack.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 #include <pebble/ui/option_menu_window.h>
 #include <pebble/ui/ui.h>
+#include <resource/resource_ids.auto.h>
 
 // Offset between vibe intensity menu item index and vibe intensity enum values
 #define INTENSITY_ROW_OFFSET 1
+
+#define WATCHFACE_STRIP_NOTICE_TIMEOUT_MS 5000
 
 typedef struct {
   SettingsCallbacks callbacks;
@@ -435,6 +439,23 @@ static void prv_deinit_cb(SettingsCallbacks *context) {
   app_free(data);
 }
 
+//! Explain what the watchface strip does as soon as it is switched on.
+static void prv_watchface_strip_notice_show(void) {
+  SimpleDialog *simple_dialog = simple_dialog_create("WatchfaceStrip");
+  if (!simple_dialog) {
+    return;
+  }
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  dialog_set_text(dialog, pbl_i18n_get("Notifications slide up on the watch face. Tap to open, "
+                                       "Back to hide.",
+                                       dialog));
+  dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_TINY);
+  dialog_set_timeout(dialog, WATCHFACE_STRIP_NOTICE_TIMEOUT_MS);
+  pbl_i18n_free_all(dialog);
+  simple_dialog_set_fit_text(simple_dialog);
+  app_simple_dialog_push(simple_dialog);
+}
+
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   SettingsNotificationsData *data = (SettingsNotificationsData *)context;
 
@@ -474,9 +495,14 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       alerts_preferences_set_notification_shake_to_dismiss(
           !alerts_preferences_get_notification_shake_to_dismiss());
       break;
-    case NotificationsItemWatchfaceStrip:
-      shell_prefs_set_notification_strip_enabled(!shell_prefs_get_notification_strip_enabled());
+    case NotificationsItemWatchfaceStrip: {
+      const bool enabled = !shell_prefs_get_notification_strip_enabled();
+      shell_prefs_set_notification_strip_enabled(enabled);
+      if (enabled) {
+        prv_watchface_strip_notice_show();
+      }
       break;
+    }
     default:
       pbl_panic();
   }

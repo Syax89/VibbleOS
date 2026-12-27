@@ -234,7 +234,9 @@ away from a passing glance, not from someone who wants to read them.
 From the design note for PebbleOS issue 3505.
 
 - Where: *Settings > Notifications > Watchface Strip* (*Striscia sul quadrante*).
-  **Off by default.**
+  **Off by default.** Turning it on shows a first-use notice: *Notifications
+  slide up on the watch face. Tap to open, Back to hide.* (*Le notifiche
+  compaiono in basso sul quadrante. Tocca per aprire, Indietro per nascondere.*)
 - What it does: while the watchface is showing, a new phone notification slides
   up as an opaque strip at the bottom instead of taking over the whole screen.
   It uses the app colour and tiny icon, with the sender in Gothic 24 Bold and
