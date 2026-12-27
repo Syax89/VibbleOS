@@ -4,6 +4,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/process_loader.h>
 #include <pebble/process_management/process_runtime.h>
+#include <pebble/apps/system_app_ids.h>
 
 // Pebble stuff
 #include "process_heap.h"
@@ -14,6 +15,8 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
+#include <inttypes.h>
+
 #include <pbl/kernel/time.h>
 #include <pbl/util/memory_segment.h>
 
@@ -298,6 +301,16 @@ static void prv_collect_watchface(void) {
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_watchface);
 
 // ---------------------------------------------------------------------------------------------
+static void prv_log_menu_open(const char *phase) {
+#ifdef APP_ID_LAUNCHER_MENU
+  if (s_app_task_context.install_id == APP_ID_LAUNCHER_MENU) {
+    PBL_LOG_INFO("MENUOPEN %s %" PRIu32, phase, (uint32_t)pbl_uptime_ms());
+  }
+#else
+  (void)phase;
+#endif
+}
+
 //! @return True on success, False if:
 //!     - We fail to start the app. No app is running and the caller is responsible for starting
 //!       a different app.
@@ -314,6 +327,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   prv_dump_start_app_info(app_md);
 
   process_manager_init_context(&s_app_task_context, app_md, args);
+  prv_log_menu_open("start");
 
   // Set up the app's memory and load the app into it.
   size_t app_segment_size = prv_get_app_segment_size(app_md);
@@ -326,6 +340,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
 
   memset((char *)app_ram.start + stack_guard_size, 0,
          pbl_memory_segment_get_size(&app_ram) - stack_guard_size);
+  prv_log_menu_open("clear");
 
   struct pbl_memory_segment app_segment;
   void *segment_start = pbl_memory_segment_split(&app_ram, &app_segment, app_segment_size);
@@ -345,6 +360,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   g_app_load_address = app_segment.start;
   void *entry_point = process_loader_load(app_md, PebbleTask_App, &app_segment);
   s_app_task_context.load_end = app_segment.start;
+  prv_log_menu_open("loaded");
   if (!entry_point) {
     PBL_LOG_WRN("Tried to launch an invalid app in bank %u!",
                 process_metadata_get_code_bank_num(app_md));
@@ -439,6 +455,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
 #endif
 
   s_app_task_context.task_handle = process_manager_thread_create(PebbleTask_App, &attr);
+  prv_log_menu_open("thread");
 
   // Always notify the phone that the application is running
   app_run_state_send_update(&app_md->uuid, RUNNING);
@@ -761,6 +778,12 @@ struct prv_launch {
 
 static void prv_launch_on_main(void *data) {
   struct prv_launch *launch = data;
+
+#ifdef APP_ID_LAUNCHER_MENU
+  if (launch->id == APP_ID_LAUNCHER_MENU) {
+    PBL_LOG_INFO("MENUOPEN event %" PRIu32, (uint32_t)pbl_uptime_ms());
+  }
+#endif
 
   if (!app_install_is_app_running(launch->id)) {
     process_manager_launch_process(&(ProcessLaunchConfig){

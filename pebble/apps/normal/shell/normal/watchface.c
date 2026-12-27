@@ -1,7 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <inttypes.h>
+
 #include <pbl/kernel/fatal.h>
+#include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
 
@@ -50,8 +53,15 @@ static bool prv_should_ignore_button_click(void) {
   return false;
 }
 
+static void prv_log_menu_input(void) {
+  PBL_LOG_INFO("MENUOPEN input %" PRIu32, (uint32_t)pbl_uptime_ms());
+}
+
 static void prv_launch_app_via_button(AppLaunchEventConfig *config, ClickRecognizerRef recognizer) {
   config->common.button = click_recognizer_get_button_id(recognizer);
+  if (config->id == APP_ID_LAUNCHER_MENU) {
+    prv_log_menu_input();
+  }
   app_manager_put_launch_app_event(config);
 }
 
@@ -194,6 +204,9 @@ static void prv_launch_quick_launch_app(AppInstallId app_id, ButtonId button,
   if (is_timeline) {
     prv_launch_timeline_app(app_id, button, timeline_reason, action);
   } else {
+    if (app_id == APP_ID_LAUNCHER_MENU) {
+      prv_log_menu_input();
+    }
     app_manager_put_launch_app_event(&(AppLaunchEventConfig){
       .id = app_id,
       .common.reason = APP_LAUNCH_QUICK_LAUNCH,
@@ -209,6 +222,7 @@ void watchface_launch_touch_hold_action(AppInstallId app_id) {
   }
   if (app_id == APP_ID_LAUNCHER_MENU) {
     static const LauncherMenuArgs s_launcher_args = {.reset_scroll = true};
+    prv_log_menu_input();
     app_manager_put_launch_app_event(&(AppLaunchEventConfig){
       .id = APP_ID_LAUNCHER_MENU,
       .common.reason = APP_LAUNCH_QUICK_LAUNCH,

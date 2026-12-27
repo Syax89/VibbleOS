@@ -1,12 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <inttypes.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 #include <pbl/profiler/profiler.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
+#include <pbl/util/uuid.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/graphics/framebuffer.h>
@@ -32,6 +35,13 @@
 PBL_PROFILER_NODE_DEFINE(compositor);
 
 PBL_LOG_MODULE_DEFINE(service_compositor, CONFIG_SERVICE_COMPOSITOR_LOG_LEVEL);
+
+static bool prv_is_menu_open(void) {
+  static const Uuid s_launcher_uuid = {0xde, 0xc0, 0x42, 0x4c, 0x06, 0x25, 0x48, 0x78,
+                                       0xb1, 0xf2, 0x14, 0x7e, 0x57, 0xe8, 0x36, 0x88};
+  const PebbleProcessMd *app_md = app_manager_get_current_app_md();
+  return app_md && uuid_equal(&app_md->uuid, &s_launcher_uuid);
+}
 
 // The number of pixels for a given row which get set to black to round the corner. These numbers
 // are for the top-left corner, but can easily be translated to the other corners. This is used by
@@ -426,6 +436,9 @@ void compositor_app_render_ready(void) {
     if (s_animation_state.animation) {
       // We have an animation to run, run it.
       s_state = CompositorState_Transitioning;
+      if (prv_is_menu_open()) {
+        PBL_LOG_INFO("MENUOPEN frame %" PRIu32, (uint32_t)pbl_uptime_ms());
+      }
       animation_schedule(s_animation_state.animation);
 
       // Don't release the app framebuffer yet, we'll do this once the transition completes. This
@@ -550,6 +563,9 @@ static void prv_finish_transition(void) {
 }
 
 static void prv_animation_teardown(Animation *animation) {
+  if (prv_is_menu_open()) {
+    PBL_LOG_INFO("MENUOPEN done %" PRIu32, (uint32_t)pbl_uptime_ms());
+  }
   if (s_animation_state.impl->teardown) {
     s_animation_state.impl->teardown(animation);
   }
@@ -593,6 +609,9 @@ void compositor_transition(const CompositorTransition *compositor_animation) {
 
   if (compositor_animation) {
     // Set up our animation state and schedule it
+    if (prv_is_menu_open()) {
+      PBL_LOG_INFO("MENUOPEN transition %" PRIu32, (uint32_t)pbl_uptime_ms());
+    }
 
     s_animation_state =
         (CompositorTransitionState){.animation = animation_create(), .impl = compositor_animation};

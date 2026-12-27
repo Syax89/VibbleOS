@@ -1,8 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <inttypes.h>
+
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
+#include <pbl/logging/logging.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_focus_service.h>
@@ -119,6 +122,7 @@ static void prv_window_load(Window *window) {
     .context = data,
   };
   pbl_wire_subscribe(&data->pref_change_subscriber);
+  PBL_LOG_INFO("MENUOPEN window %" PRIu32, (uint32_t)pbl_uptime_ms());
 }
 
 static void prv_window_unload(Window *window) {
@@ -165,6 +169,7 @@ static void prv_launcher_menu_window_push(void) {
 }
 
 static void prv_main(void) {
+  PBL_LOG_INFO("MENUOPEN main %" PRIu32, (uint32_t)pbl_uptime_ms());
   const LauncherMenuArgs *args = (const LauncherMenuArgs *)app_manager_get_task_context()->args;
   // Reset the selection state of the launcher if we're visiting it for the first time or if
   // it has been more than RETURN_TIMEOUT_TICKS since we were last in the launcher
