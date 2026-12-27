@@ -72,9 +72,9 @@ section was checked on a watch.
   opens the full message, Back or a right swipe hides it, and it otherwise
   hides after *Notification duration* (or stays with *Until closed* / *Fino a
   chiusura*). New notifications
-  replace it; apps still show notifications full screen. The first time it is
-  switched on, a notice says: *Notifications slide up on the watch face. Tap to
-  open, Back to hide.* Not tried in the emulator or on a watch.
+  replace it; apps still show notifications full screen. When it is switched
+  on, a notice says: *Notifications slide up on the watch face. Tap to open,
+  Back to hide.* Not tried in the emulator or on a watch.
 - Dictation lock (PebbleOS #3529): dictation waits 2.5 seconds of silence
   instead of 2, and can record through a longer pause. While it says
   *Listening* (*In ascolto*), press Up or tap the padlock to lock it: the text

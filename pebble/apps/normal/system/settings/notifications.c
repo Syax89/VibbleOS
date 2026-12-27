@@ -29,7 +29,7 @@
 // Offset between vibe intensity menu item index and vibe intensity enum values
 #define INTENSITY_ROW_OFFSET 1
 
-#define WATCHFACE_STRIP_NOTICE_TIMEOUT_MS 5000
+#define WATCHFACE_STRIP_NOTICE_TIMEOUT_MS 8000
 
 typedef struct {
   SettingsCallbacks callbacks;
