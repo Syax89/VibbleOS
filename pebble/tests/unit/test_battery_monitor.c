@@ -10,6 +10,7 @@
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
+#include <pebble/services/minute_wakeup.h>
 
 // Stubs
 ////////////////////////////////////
@@ -56,11 +57,25 @@ void battery_charge_limit_evaluate(PreciseBatteryChargeState state) {
 
 static void periodic_timer_trigger(int count) {
   struct pbl_delayed_work *timer = battery_state_get_periodic_timer();
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  // Forced updates use the one-shot delayed work; regular samples come from the shared minute
+  // wake-up.
+  if (fake_work_is_scheduled(timer) && count > 0) {
+    fake_work_fire(timer);
+    fake_sys_work_callbacks_invoke_pending();
+    count--;
+  }
+  for (int i = 0; i < count; ++i) {
+    minute_wakeup_test_fire();
+    fake_sys_work_callbacks_invoke_pending();
+  }
+#else
   pbl_test_assert(fake_work_is_scheduled(timer));
   for (int i = 0; i < count; ++i) {
     fake_work_fire(timer);
     fake_sys_work_callbacks_invoke_pending();
   }
+#endif
 }
 
 static void standby_timer_trigger(int count) {

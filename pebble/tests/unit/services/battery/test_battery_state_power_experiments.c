@@ -140,7 +140,9 @@ PBL_TEST(battery_state_power_experiments, good_battery_samples_every_five_minute
   pbl_test_assert_near(battery_get_charge_state().charge_percent, 50, 1);
   pbl_test_assert(prv_sample_timer() != nullptr);
   pbl_test_assert_eq(prv_sample_timer()->unit_ms, 60000U);
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   pbl_test_assert_eq(prv_sample_timer()->every, 5U);
+#endif
 
   const int calls = s_charger.meas_calls;
   prv_minutes(4U);
@@ -158,7 +160,9 @@ PBL_TEST(battery_state_power_experiments, low_battery_samples_every_minute) {
   pbl_test_assert(battery_get_charge_state().charge_percent <=
                   VIBBLE_POWER_CHECK_LOW_BATTERY_PERCENT);
   pbl_test_assert(prv_sample_timer() != nullptr);
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   pbl_test_assert_eq(prv_sample_timer()->every, 1U);
+#endif
 
   const int calls = s_charger.meas_calls;
   prv_minutes(1U);
@@ -168,7 +172,11 @@ PBL_TEST(battery_state_power_experiments, low_battery_samples_every_minute) {
 PBL_TEST(battery_state_power_experiments, charging_samples_every_minute_then_slows_down) {
   prv_set(3850, 0);
   prv_init();
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   pbl_test_assert_eq(prv_sample_timer()->every, 5U);
+#else
+  pbl_test_assert(prv_sample_timer() != nullptr);
+#endif
 
   // Plug in and charge: the first sample reacts within the update, not the next five minutes
   prv_set_charger(true, PBL_CHARGER_STATUS_CONSTANT_CURRENT);
@@ -179,7 +187,14 @@ PBL_TEST(battery_state_power_experiments, charging_samples_every_minute_then_slo
   pbl_test_assert(battery_get_charge_state().is_plugged);
   pbl_test_assert(battery_get_charge_state().is_charging);
   pbl_test_assert(prv_last_event_state().is_charging);
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   pbl_test_assert_eq(prv_sample_timer()->every, 1U);
+#else
+  // A period change makes the next minute sample due.
+  const int charging_calls = s_charger.meas_calls;
+  prv_minutes(1U);
+  pbl_test_assert_eq(s_charger.meas_calls, charging_calls + 1);
+#endif
 
   // Unplug with a good battery: back to a sample every five minutes
   prv_set_charger(false, PBL_CHARGER_STATUS_UNKNOWN);
@@ -189,5 +204,14 @@ PBL_TEST(battery_state_power_experiments, charging_samples_every_minute_then_slo
 
   pbl_test_assert(!battery_get_charge_state().is_plugged);
   pbl_test_assert(battery_get_charge_state().charge_percent > VIBBLE_POWER_CHECK_LOW_BATTERY_PERCENT);
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   pbl_test_assert_eq(prv_sample_timer()->every, 5U);
+#else
+  // Back to a sample every five minutes, counted from the change.
+  const int unplugged_calls = s_charger.meas_calls;
+  prv_minutes(4U);
+  pbl_test_assert_eq(s_charger.meas_calls, unplugged_calls);
+  prv_minutes(1U);
+  pbl_test_assert_eq(s_charger.meas_calls, unplugged_calls + 1);
+#endif
 }

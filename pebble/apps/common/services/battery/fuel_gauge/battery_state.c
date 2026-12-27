@@ -17,6 +17,7 @@
 
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
+#include <pebble/services/minute_wakeup.h>
 
 #ifdef CONFIG_BATTERY_SOC_NRF_FUEL_GAUGE
 #include <nrf_fuel_gauge.h>
@@ -45,8 +46,13 @@ static PreciseBatteryChargeState s_last_battery_charge_state;
 static void prv_update_callback(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_periodic_timer, prv_update_callback);
 #if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
 static struct pbl_wallclock_work s_sample_timer;
+#endif
 static uint32_t s_sample_period_mins;
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static uint32_t s_minutes_until_sample;
+#endif
 static void prv_update_sample_timer(void);
 #endif
 
@@ -600,9 +606,22 @@ static void prv_update_callback(struct pbl_work *work) {
   prv_enqueue_update(true);
 }
 
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static void prv_minute_wakeup_cb(void *data) {
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  if (s_minutes_until_sample > 1U) {
+    s_minutes_until_sample--;
+    return;
+  }
+  s_minutes_until_sample = s_sample_period_mins;
+#endif
+  prv_enqueue_update(false);
+}
+#else
 static void prv_sample_cb(struct pbl_work *work) {
   prv_enqueue_update(false);
 }
+#endif
 
 #if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
 //! Sample every five minutes unless charging or on low battery, when one minute is kept.
@@ -613,11 +632,18 @@ static void prv_update_sample_timer(void) {
                               ? VIBBLE_POWER_CHECK_FAST_PERIOD_MINS
                               : VIBBLE_POWER_CHECK_PERIOD_MINS;
 
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  if (period != s_sample_period_mins) {
+    s_sample_period_mins = period;
+    s_minutes_until_sample = period;
+  }
+#else
   if (period == s_sample_period_mins && pbl_wallclock_work_is_running(&s_sample_timer)) {
     return;
   }
   s_sample_period_mins = period;
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_sample_timer, 60, period);
+#endif
 }
 #endif
 
@@ -685,7 +711,14 @@ void battery_state_init(void) {
 
   battery_state_force_update();
 
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  minute_wakeup_subscribe(prv_minute_wakeup_cb, NULL);
 #if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  s_sample_period_mins = 0U;
+  s_minutes_until_sample = 0U;
+  prv_update_sample_timer();
+#endif
+#elif defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
   pbl_wallclock_work_init(&s_sample_timer, prv_sample_cb);
   s_sample_period_mins = 0U;
   prv_update_sample_timer();

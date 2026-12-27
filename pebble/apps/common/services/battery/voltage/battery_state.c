@@ -25,6 +25,7 @@
 
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_curve.h>
+#include <pebble/services/minute_wakeup.h>
 
 PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 
@@ -246,9 +247,17 @@ static void prv_update_callback(struct pbl_work *work) {
   // dispatch to a lower priority task
   pbl_sys_work_call(prv_update_state, (void *)s_force_update);
 
+#if !defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
   // Reschedule ourselves again so we create a loop
   prv_schedule_update(BATTERY_SAMPLE_RATE_MS, false);
+#endif
 }
+
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static void prv_minute_wakeup_cb(void *data) {
+  pbl_sys_work_call(prv_update_state, NULL);
+}
+#endif
 
 static void prv_schedule_update(uint32_t delay, bool force_update) {
   pbl_irq_lock();
@@ -273,6 +282,10 @@ void battery_state_init(void) {
 
   s_analytics_previous_mv = s_last_battery_state.voltage;
   s_analytics_last_cpct = (s_last_battery_state.percent * 10000U) / PBL_RATIO32_MAX;
+
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  minute_wakeup_subscribe(prv_minute_wakeup_cb, NULL);
+#endif
 }
 
 void battery_state_handle_connection_event(bool is_connected) {

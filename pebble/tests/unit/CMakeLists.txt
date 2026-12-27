@@ -419,6 +419,24 @@ pebble_unit_test(test_battery_monitor
   FUZZ
 )
 
+pebble_unit_test(test_battery_monitor_minute_wakeups
+  SOURCE test_battery_monitor.c
+  SOURCES
+    pebble/apps/common/services/battery/voltage/battery_state.c
+    pebble/apps/common/services/battery/voltage/battery_curve.c
+    pebble/apps/common/services/battery/battery_curve.c
+    pebble/apps/common/services/battery/battery_monitor.c
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
+    pebble/tests/unit/support/fakes/fake_battery.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES
+    CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5
+    CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
+    CONFIG_VIBBLE_MINUTE_WAKEUPS=1
+  FUZZ
+)
+
 pebble_unit_test(test_alerts
   MODULES settings
   SOURCES
