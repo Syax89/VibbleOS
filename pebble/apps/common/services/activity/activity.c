@@ -947,10 +947,11 @@ PBL_T_STATIC void prv_diary_minute(uint16_t day_index) {
     if (s_diary.started) {
       PBL_LOG_INFO("Diary: heart sensor on %" PRIu32 " s, battery used %" PRIu16
                    " points, over %" PRIu16 " min of tracking, screen on %" PRIu32
-                   " s, accelerometer on %" PRIu32 " s, %" PRIu64 " wake-ups",
+                   " s, accelerometer on %" PRIu32 " s, %" PRIu32 " wake-ups",
                    hrm_on_sec - s_diary.hrm_on_sec, s_diary.battery_used_pct, s_diary.tracked_min,
                    light_on_sec - s_diary.light_on_sec, accel_on_sec - s_diary.accel_on_sec,
-                   idle_entries - s_diary.idle_entries);
+                   // The log takes no 64 bit values; one day of wake-ups fits in 32
+                   (uint32_t)(idle_entries - s_diary.idle_entries));
     }
     s_diary.started = true;
     s_diary.day_index = day_index;
