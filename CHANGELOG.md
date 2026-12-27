@@ -244,6 +244,9 @@ section was checked on a watch.
 - With a watchface or app that reads motion often, sleep and steps were not
   counted: the shared sensor buffer was too small for the batch that activity
   tracking waits for. The limit is also in PebbleOS. Not tried on a watch.
+- That fix was not enough with a watchface that reads motion one sample at a
+  time: tiny differences in timing filled the same buffer with bookkeeping, so
+  sleep could still be missing. Covered by a unit test, not tried on a watch.
 
 ### Documentation
 
