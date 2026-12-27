@@ -1062,6 +1062,75 @@ PBL_TEST(shell_prefs, init_loads_stored_values) {
   pbl_test_assert(light_set_dark_threshold_fake.call_count > 0);
 }
 
+PBL_TEST(shell_prefs, same_value_skips_backing_write) {
+  pbl_fs_format("/");
+  const bool start = shell_prefs_get_clock_24h_style();
+  shell_prefs_set_clock_24h_style(!start);
+  bool stored = start;
+  prv_read("clock24h", &stored, sizeof(stored));
+  pbl_test_assert_eq(stored, !start);
+
+  const uint32_t writes = fake_flash_write_count();
+  const uint32_t reads = fake_flash_read_count();
+  shell_prefs_set_clock_24h_style(!start);
+  pbl_test_assert_eq(fake_flash_write_count(), writes);
+  pbl_test_assert_eq(fake_flash_read_count(), reads);
+
+  shell_prefs_set_clock_24h_style(start);
+  pbl_test_assert(fake_flash_write_count() > writes);
+  prv_read("clock24h", &stored, sizeof(stored));
+  pbl_test_assert_eq(stored, start);
+}
+
+PBL_TEST(shell_prefs, same_activity_pref_skips_backing_write) {
+  pbl_fs_format("/");
+  const uint16_t old_height = activity_prefs_get_height_mm();
+  const uint16_t new_height = old_height + 10;
+  activity_prefs_set_height_mm(new_height);
+  const uint32_t writes = fake_flash_write_count();
+
+  activity_prefs_set_height_mm(new_height);
+  pbl_test_assert_eq(fake_flash_write_count(), writes);
+  ActivitySettings stored;
+  prv_read("activityPreferences", &stored, sizeof(stored));
+  pbl_test_assert_eq(stored.height_mm, new_height);
+
+  activity_prefs_set_height_mm(old_height);
+  pbl_test_assert(fake_flash_write_count() > writes);
+  prv_read("activityPreferences", &stored, sizeof(stored));
+  pbl_test_assert_eq(stored.height_mm, old_height);
+
+  ActivationDelayInsightType insight = ActivationDelayInsightTypeCount;
+  for (int i = 0; i < ActivationDelayInsightTypeCount; i++) {
+    if (!activity_prefs_has_activation_delay_insight_fired((ActivationDelayInsightType)i)) {
+      insight = (ActivationDelayInsightType)i;
+      break;
+    }
+  }
+  pbl_test_assert(insight < ActivationDelayInsightTypeCount);
+  activity_prefs_set_activation_delay_insight_fired(insight);
+  const uint32_t insight_writes = fake_flash_write_count();
+  activity_prefs_set_activation_delay_insight_fired(insight);
+  pbl_test_assert_eq(fake_flash_write_count(), insight_writes);
+  uint32_t stored_insight = 0;
+  prv_read("activityActivationDelayInsights", &stored_insight, sizeof(stored_insight));
+  pbl_test_assert(stored_insight & (1U << insight));
+}
+
+PBL_TEST(shell_prefs, same_language_skips_both_writes) {
+  pbl_fs_format("/");
+  shell_prefs_set_language(ShellLanguagePack2);
+  const uint32_t writes = fake_flash_write_count();
+  shell_prefs_set_language(ShellLanguagePack2);
+  pbl_test_assert_eq(fake_flash_write_count(), writes);
+
+  shell_prefs_set_language(ShellLanguageEnglish);
+  pbl_test_assert(fake_flash_write_count() > writes);
+  bool english = false;
+  prv_read("langEnglish", &english, sizeof(english));
+  pbl_test_assert(english);
+}
+
 PBL_TEST(shell_prefs, migrate_backlight_behaviour) {
   static const struct {
     BacklightBehaviour behaviour;

@@ -762,10 +762,13 @@ static bool prv_set_s_language(uint8_t *language) {
 
   s_language = *language;
   // Skip the English pref's handler: it would remap the previous pack and invalidate the fonts
-  // a second time.
-  bool english = s_language == ShellLanguageEnglish;
-  s_language_english = english;
-  prv_pref_store(PREF_KEY_LANG_ENGLISH, &english, sizeof(english));
+  // a second time. Store it only when it changed, so setting the same language does not rewrite
+  // /shellpref.
+  const bool english = s_language == ShellLanguageEnglish;
+  if (s_language_english != english) {
+    s_language_english = english;
+    prv_pref_store(PREF_KEY_LANG_ENGLISH, &english, sizeof(english));
+  }
   language_pack_set_resource(shell_prefs_get_language_resource_id());
   system_resource_language_changed();
   return true;
@@ -1604,11 +1607,24 @@ static void prv_pref_set(const char *key, const void *value, size_t val_len) {
              "Attempt to set %s using invalid value_len of %" PRIu32 "", entry->key,
              (uint32_t)val_len);
 
+  // Remember the old state before the handler updates it. When the caller passes the live pref
+  // itself the old value is already gone, so keep the old unconditional-write behaviour there.
+  const bool have_old_value = (value != entry->value);
+  uint8_t old_value[val_len];
+  if (have_old_value) {
+    memcpy(old_value, entry->value, val_len);
+  }
+
   // Call the update handler
   if (!entry->handler(value, val_len)) {
     // Store the value the handler left instead
     PBL_LOG_WRN("Invalid value for pref %s", key);
     prv_set_pref_backing(entry, entry->value, entry->value_len);
+    return;
+  }
+
+  // Setting the value the pref already has must not reopen and append /shellpref.
+  if (have_old_value && (memcmp(old_value, entry->value, val_len) == 0)) {
     return;
   }
 
@@ -2390,9 +2406,8 @@ void shell_prefs_set_language(ShellLanguage language) {
   prv_pref_set(PREF_KEY_LANGUAGE, &language_value, sizeof(language_value));
 }
 
-static void prv_activity_pref_set(void) {
-  prv_pref_set(PREF_KEY_ACTIVITY_PREFERENCES, &s_activity_preferences,
-               sizeof(s_activity_preferences));
+static void prv_activity_pref_set(const ActivitySettings *settings) {
+  prv_pref_set(PREF_KEY_ACTIVITY_PREFERENCES, settings, sizeof(*settings));
 }
 
 time_t activity_prefs_get_activation_time(void) {
@@ -2415,9 +2430,8 @@ bool activity_prefs_has_activation_delay_insight_fired(ActivationDelayInsightTyp
 }
 
 void activity_prefs_set_activation_delay_insight_fired(ActivationDelayInsightType type) {
-  s_activity_activation_delay_insight |= (1 << type);
-  prv_pref_set(PREF_KEY_ACTIVITY_ACTIVATION_DELAY_INSIGHT, &s_activity_activation_delay_insight,
-               sizeof(s_activity_activation_delay_insight));
+  const uint32_t insight = s_activity_activation_delay_insight | (1 << type);
+  prv_pref_set(PREF_KEY_ACTIVITY_ACTIVATION_DELAY_INSIGHT, &insight, sizeof(insight));
 }
 
 uint8_t activity_prefs_get_health_app_opened_version(void) {
@@ -2449,8 +2463,9 @@ bool activity_prefs_activity_insights_are_enabled(void) {
 }
 
 void activity_prefs_activity_insights_set_enabled(bool enable) {
-  s_activity_preferences.activity_insights_enabled = enable;
-  prv_activity_pref_set();
+  ActivitySettings settings = s_activity_preferences;
+  settings.activity_insights_enabled = enable;
+  prv_activity_pref_set(&settings);
 }
 
 bool activity_prefs_sleep_insights_are_enabled(void) {
@@ -2458,8 +2473,9 @@ bool activity_prefs_sleep_insights_are_enabled(void) {
 }
 
 void activity_prefs_sleep_insights_set_enabled(bool enable) {
-  s_activity_preferences.sleep_insights_enabled = enable;
-  prv_activity_pref_set();
+  ActivitySettings settings = s_activity_preferences;
+  settings.sleep_insights_enabled = enable;
+  prv_activity_pref_set(&settings);
 }
 
 bool activity_prefs_tracking_is_enabled(void) {
@@ -2506,13 +2522,15 @@ void activity_prefs_set_activity_summary_minute(uint16_t minute) {
 }
 
 void activity_prefs_tracking_set_enabled(bool enable) {
-  s_activity_preferences.tracking_enabled = enable;
-  prv_activity_pref_set();
+  ActivitySettings settings = s_activity_preferences;
+  settings.tracking_enabled = enable;
+  prv_activity_pref_set(&settings);
 }
 
 void activity_prefs_set_height_mm(uint16_t height_mm) {
-  s_activity_preferences.height_mm = height_mm;
-  prv_activity_pref_set();
+  ActivitySettings settings = s_activity_preferences;
+  settings.height_mm = height_mm;
+  prv_activity_pref_set(&settings);
 }
 
 uint16_t activity_prefs_get_height_mm(void) {
@@ -2520,8 +2538,9 @@ uint16_t activity_prefs_get_height_mm(void) {
 }
 
 void activity_prefs_set_weight_dag(uint16_t weight_dag) {
-  s_activity_preferences.weight_dag = weight_dag;
-  prv_activity_pref_set();
+  ActivitySettings settings = s_activity_preferences;
+  settings.weight_dag = weight_dag;
+  prv_activity_pref_set(&settings);
 }
 
 uint16_t activity_prefs_get_weight_dag(void) {
@@ -2529,8 +2548,9 @@ uint16_t activity_prefs_get_weight_dag(void) {
 }
 
 void activity_prefs_set_gender(ActivityGender gender) {
-  s_activity_preferences.gender = gender;
-  prv_activity_pref_set();
+  ActivitySettings settings = s_activity_preferences;
+  settings.gender = gender;
+  prv_activity_pref_set(&settings);
 }
 
 ActivityGender activity_prefs_get_gender(void) {
@@ -2538,8 +2558,9 @@ ActivityGender activity_prefs_get_gender(void) {
 }
 
 void activity_prefs_set_age_years(uint8_t age_years) {
-  s_activity_preferences.age_years = age_years;
-  prv_activity_pref_set();
+  ActivitySettings settings = s_activity_preferences;
+  settings.age_years = age_years;
+  prv_activity_pref_set(&settings);
 }
 
 uint8_t activity_prefs_get_age_years(void) {
