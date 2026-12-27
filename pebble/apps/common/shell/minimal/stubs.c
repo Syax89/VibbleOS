@@ -5,7 +5,6 @@
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/normal/button_lock.h>
 #include <pebble/applib/platform.h>
-#include <pebble/popups/notifications/notification_strip.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 
@@ -199,10 +198,3 @@ bool display_orientation_is_left(void) {
 void display_orientation_set_left(bool left) {
 }
 #endif
-
-int16_t notification_strip_get_obstruction_origin_y(void) {
-  return PBL_DISPLAY_HEIGHT;
-}
-
-void notification_strip_handle_process_kill(void) {
-}

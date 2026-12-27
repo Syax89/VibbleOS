@@ -201,3 +201,7 @@ int16_t notification_strip_get_obstruction_origin_y(void) {
 
 void notification_strip_handle_process_kill(void) {
 }
+
+bool notification_strip_handle_touch(const TouchEvent *touch) {
+  return false;
+}
