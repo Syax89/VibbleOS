@@ -47,6 +47,21 @@ static inline void prv_putreg(const struct pbl_crc_sf32lb *unit, uint32_t offset
   pbl_writel(value, unit->base + offset);
 }
 
+// The unit is usually done within a few reads, while building a deadline costs a 64-bit division:
+// only build one when it is not.
+#define DONE_FAST_READS 8
+
+static inline int prv_wait_done(const struct pbl_crc_sf32lb *unit) {
+  for (int i = 0; i < DONE_FAST_READS; i++) {
+    if ((prv_getreg(unit, SF32LB52_CRC_SR_OFFSET) & CRC_SR_DONE) != 0U) {
+      return 0;
+    }
+  }
+
+  return PBL_POLL_BUSY_US((prv_getreg(unit, SF32LB52_CRC_SR_OFFSET) & CRC_SR_DONE) != 0U, 1U,
+                          DONE_TIMEOUT_US);
+}
+
 // Processes a whole burst or nothing: on timeout the unit may have consumed part of the burst,
 // so the caller keeps the previous value and the whole burst is left to software.
 static int prv_burst(const struct pbl_crc_sf32lb *unit, enum algo algo, uint32_t value,
@@ -65,8 +80,7 @@ static int prv_burst(const struct pbl_crc_sf32lb *unit, enum algo algo, uint32_t
     memcpy(&word, &data[i], sizeof(word));
     // The unit consumes words in memory order; the legacy checksum takes each one MSB first.
     prv_putreg(unit, SF32LB52_CRC_DR_OFFSET, (algo == ALGO_CRC32) ? word : PBL_BSWAP32(word));
-    int ret = PBL_POLL_BUSY_US(
-        (prv_getreg(unit, SF32LB52_CRC_SR_OFFSET) & CRC_SR_DONE) != 0U, 1U, DONE_TIMEOUT_US);
+    const int ret = prv_wait_done(unit);
     if (ret != 0) {
       return ret;
     }
