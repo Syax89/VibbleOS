@@ -223,6 +223,10 @@ away from a passing glance, not from someone who wants to read them.
   screen after the usual timeout and stays in the history. With *On · You close
   it* it stays on screen until you close it. *Off* hides notifications during
   Quiet Time.
+- *Silence now*, the first row of *Settings > Quiet Time*, reads *On* also when
+  a schedule or a calendar event started Quiet Time. Selecting it switches what
+  is in effect now; your schedules and *Calendar events* setting stay as they
+  are.
 
 ## Music clock size
 
@@ -450,6 +454,8 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   a short bar shows where you are in the list.
 - While *Swimming* is running the screen ignores touches: use the buttons.
   It counts arm strokes instead of steps.
+- On a touch screen, a finger held still pauses or resumes, with a vibration.
+  While paused, holding it on the icons at the side does not resume.
 - Without *Active heart rate* (see above) calories are an estimate from the
   type of exercise. The types that are not on foot show no distance or pace.
 - After a workout of at least one minute, open the activity card in *Health*

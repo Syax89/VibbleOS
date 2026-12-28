@@ -17,7 +17,7 @@ while.
 ## New since 1.0.0
 
 - **Hold on the watchface** to open the app menu, on by default. A small ring
-  fills while you hold.
+  fills while you hold. It works once the screen is awake.
 - **Notification strip:** on the watchface, a new phone message can show as a
   strip at the bottom instead of taking the whole screen
   (*Settings > Notifications > Watchface Strip*). Off by default, and not seen
@@ -60,6 +60,8 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   is blocked. With *Backlight* off, its row in *Display* adds *light off* while it is on.
 - ***Quiet Time > Notifications*** says who closes the notification:
   *On · Closes by itself* or *On · You close it*.
+- ***Quiet Time > Silence now*** reads *On* also when a schedule or a calendar
+  event started Quiet Time, and switches what is in effect.
 - **Turning oxygen on** shows a short notice: a reading can take up to two
   minutes.
 - **Information** (*Settings > System*) says whether the experimental options
@@ -117,6 +119,13 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   microphone or Bluetooth error, on the charger or with a heart sensor that could
   not turn on. No saving has been measured.
 
+- Health detail pages: dragging scrolls them, and a tap outside the button no
+  longer starts its action. Not tried on a watch.
+- In a paused workout, a finger resting on the side icons no longer resumes it.
+  Not tried on a watch.
+- The *Airplane mode* Quick Action sets the state it asks about, instead of
+  inverting the one in force. Not tried on a watch.
+
 ## Known limits
 
 - On the one Time 2 tried, *Measure oxygen* gave a reading only on the fourth
@@ -165,8 +174,9 @@ prova.
 - **Più chiaro:** *Luce al movimento* ha lo stesso nome nelle azioni rapide,
   chiede conferma e dice perché la luce è bloccata; in *Non disturbare >
   Notifiche* si legge chi chiude la notifica; accendendo l'ossigeno un avviso
-  dice che una lettura può richiedere fino a 2 minuti.
-- **Corretti:** pisolini tolti dal totale del sonno; scorrimento dei menu troppo veloce; sicurezza Bluetooth; sonno
+  dice che una lettura può richiedere fino a 2 minuti; *Silenzio ora* segna
+  *Sì* anche quando *Non disturbare* è partito da un orario o dal calendario.
+- **Corretti:** scorrimento e tocchi nei dettagli di Salute; allenamento in pausa che ripartiva con il dito fermo; pisolini tolti dal totale del sonno; scorrimento dei menu troppo veloce; sicurezza Bluetooth; sonno
   e passi non contati con certi quadranti; dettatura persa quando arriva una notifica; ora dopo il cambio di
   fuso.
 - **Ossigeno e telefono:** oggi l'app del telefono non lo scrive in Salute di
