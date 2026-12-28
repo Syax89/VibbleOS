@@ -175,6 +175,9 @@ section was checked on a watch.
 
 ### Fixed
 
+- Emulator: the Basalt build no longer restarts in a loop at startup for lack
+  of memory; the unused radio buffers of the Cortex-M4 emulator now go to the
+  system. Nothing changes on a watch.
 - Motion light: with *Backlight* off the row still shows the choice and adds
   the reason, *On · light off* (*Sì · luce spenta*) or *Off* (*No*), like the
   Quick Action; turning motion light off does not move the preset to
