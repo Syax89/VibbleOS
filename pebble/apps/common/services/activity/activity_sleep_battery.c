@@ -203,7 +203,7 @@ void activity_sleep_battery_end(time_t end_utc) {
 
   if ((record.current.flags & SLOT_ACTIVE) == 0) {
     // The start record was lost (e.g. before a reboot): keep the end alone, with no start.
-    if (prv_slot_has_data(&record.current)) {
+    if (prv_slot_has_data(&record.current) && (record.current.flags & SLOT_DAYTIME) == 0) {
       record.previous = record.current;
     }
     memset(&record.current, 0, sizeof(record.current));
