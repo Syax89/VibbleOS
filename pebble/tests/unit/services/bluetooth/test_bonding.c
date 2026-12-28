@@ -107,6 +107,11 @@ bool bt_ctl_is_bluetooth_running(void) {
   return false;
 }
 
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+void bt_handsfree_handle_bond_deleted(const uint8_t *addr) {
+}
+#endif
+
 void bt_link_handle_bond_deleted(void) {
 }
 

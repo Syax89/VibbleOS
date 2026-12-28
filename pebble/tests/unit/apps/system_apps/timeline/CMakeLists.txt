@@ -4,6 +4,7 @@
 pebble_unit_test(test_timeline_list_view
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
     pebble/subsys/graphics/draw/gtransform.c
     pebble/subsys/graphics/text/resources.c
     pebble/subsys/graphics/ui/layer.c
@@ -66,6 +67,7 @@ pebble_unit_test(test_timeline_list_view
 pebble_unit_test(test_timeline_no_events
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
     pebble/subsys/graphics/draw/gtransform.c
     pebble/subsys/graphics/text/resources.c
     pebble/subsys/graphics/ui/layer.c

@@ -408,6 +408,7 @@ pebble_unit_test(test_battery_charge_limit
 
 pebble_unit_test(test_battery_monitor
   SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
     pebble/apps/common/services/battery/voltage/battery_state.c
     pebble/apps/common/services/battery/voltage/battery_curve.c
     pebble/apps/common/services/battery/battery_curve.c

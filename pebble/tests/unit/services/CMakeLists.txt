@@ -85,6 +85,7 @@ pebble_unit_test(test_language_pack_storage
 
 pebble_unit_test(test_tick_timer
   SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
     pebble/apps/common/services/tick_timer/service.c
   FUZZ
 )
@@ -246,6 +247,7 @@ pebble_unit_test(test_timeline_item
 pebble_unit_test(test_clock
   MODULES resources time
   SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
     subsys/i18n/i18n.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c

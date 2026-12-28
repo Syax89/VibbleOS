@@ -44,6 +44,7 @@ pebble_unit_test(test_button_lock
 
 pebble_unit_test(test_dark_mode_updater
   SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
     pebble/apps/normal/shell/normal/dark_mode_updater.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c

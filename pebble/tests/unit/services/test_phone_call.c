@@ -7,6 +7,7 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/core/comm_session.h>
+#include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
@@ -40,6 +41,48 @@ void pp_get_phone_state(void) {
 
 void pp_get_phone_state_set_enabled(bool enabled) {
 }
+
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+// Built with the hands-free audio and no headset: calls must behave as without it.
+// test_phone_call_handsfree covers a connected one.
+bool bt_handsfree_is_enabled(void) {
+  return false;
+}
+
+bool bt_handsfree_is_connected(void) {
+  return false;
+}
+
+bool bt_handsfree_is_on_demand(void) {
+  return false;
+}
+
+bool bt_handsfree_call_request(HandsfreeRequest request) {
+  return false;
+}
+
+bool bt_handsfree_can_dial(void) {
+  return false;
+}
+
+int bt_handsfree_dial(const char *number) {
+  return -1;
+}
+
+int bt_handsfree_answer(void) {
+  return -1;
+}
+
+int bt_handsfree_hangup(void) {
+  return -1;
+}
+
+void pp_check_headset(uint32_t token) {
+}
+
+void phone_ui_handle_dialing(void) {
+}
+#endif
 
 // Phone UI fakes that allow us to track what phone_call.c is doing
 FAKE_VOID_FUNC(phone_ui_handle_incoming_call, PebblePhoneCaller *, bool, PhoneCallSource);

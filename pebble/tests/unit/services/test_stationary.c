@@ -8,6 +8,7 @@
 #include <pebble/core/input_buttons.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/services/stationary.h>
 #include <pebble/shell/prefs.h>
@@ -35,6 +36,14 @@ void shell_prefs_set_stationary_enabled(bool enabled) {
 bool battery_is_usb_connected(void) {
   return s_usb_connected;
 }
+
+#ifdef CONFIG_VIBBLE_POWER_EXPERIMENTS
+// Plugged in, so the checks stay a minute apart as these tests expect.
+// test_stationary_power_experiments covers the slower checks on battery.
+BatteryChargeState battery_get_charge_state(void) {
+  return (BatteryChargeState){.charge_percent = 100, .is_plugged = true};
+}
+#endif
 
 int sys_accel_manager_peek(AccelData *accel_data) {
   *accel_data = s_position;

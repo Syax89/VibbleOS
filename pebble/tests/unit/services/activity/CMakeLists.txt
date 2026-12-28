@@ -4,6 +4,7 @@
 pebble_unit_test(test_activity
   MODULES settings time
   SOURCES
+    pebble/apps/common/services/minute_wakeup/minute_wakeup.c
     pebble/apps/common/applib/health_service.c
     pebble/apps/common/services/activity/activity.c
     pebble/apps/common/services/activity/activity_metrics.c
