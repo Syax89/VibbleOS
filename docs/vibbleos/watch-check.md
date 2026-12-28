@@ -28,8 +28,18 @@ screen: try P1 before 22:00, or turn *Night off* off first.
 | # | Try | Yes / No |
 | --- | --- | --- |
 | P1 | In dim light, turn the wrist to look at the watch and hold it for half a second: the screen lights. *Package* in *Settings > System > Information* reads `prova28`. | |
-| P2 | *Settings > Display*: a *Wake on motion* row reads *On · except 22-7*. Inside, *Night off* is on and *Night hours* opens with *From* and *To*. After 22:00 the wrist does not light the screen, a button still does. | |
+| P2 | *Settings > Display*: a *Wake on motion* row reads *On · except 22-7* (*On · no 22-07* in a build newer than `prova28`). Inside, *Night off* is on and *Night hours* opens with *From* and *To*. After 22:00 the wrist does not light the screen, a button still does. | |
 | P3 | Walk for a minute: today's steps go up. With *Shake to Close* on, two shakes still close a notification. | |
+
+## Fixes after `prova28`
+
+Only for a build newer than `prova28`.
+
+| # | Try | Yes / No |
+| --- | --- | --- |
+| F1 | Put *Wake on motion* in [Quick Actions](guide.md#menus-in-101) and run it: it asks first. With *Backlight* off and the motion light on, the result and the *Display* row say *light off*. Turning it off does not change the light preset. | |
+| F2 | After a day with a nap: the sleep total in *Health* does not include it. | |
+| F3 | *Settings > System > Information* has an *Experimental* row. Turning *Oxygen* on shows a notice that can be read in full. | |
 
 ## Experimental options
 

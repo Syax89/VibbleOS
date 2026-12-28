@@ -55,6 +55,15 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   screen; buttons and touch still do. Turn off *Night off* in *Settings >
   Display > Wake on motion* to get it back.
 - **Max Brightness** now follows the room light too.
+- **Motion light** has one name, *Wake on motion* (*Luce al movimento*), also
+  in Quick Actions, where it now asks before switching and says when the light
+  is blocked. With *Backlight* off, its row in *Display* adds *light off* while it is on.
+- ***Do Not Disturb > Notifications*** says who closes the notification:
+  *Closes by itself* or *You close it*.
+- **Turning oxygen on** shows a short notice: a reading can take up to two
+  minutes.
+- **Information** (*Settings > System*) says whether the experimental options
+  are on.
 - **Health off:** the Health and Workout apps say where to turn it on, and the
   greyed rows explain what to do when tapped.
 - **Workout:** a right swipe goes back on the Timer and Choose Workout screens.
@@ -80,6 +89,13 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   emulator only.
 - The Weather warning without a location answers to touch. Seen in the emulator
   only.
+- The day's sleep and deep sleep totals no longer include daytime naps, so they
+  match the day bar and *Last night*.
+- While the light cannot come on (*Backlight* off, night hours, sleep or Quiet
+  Time), wrist movements no longer wake the watch for it. Not tried on a watch;
+  no saving has been measured.
+- On the watchface, the ring of a held finger sits above the notification strip
+  instead of covering it.
 - The wrist movement that lights the screen no longer counts towards closing a
   notification with *Shake to Close*. Not tried on a wrist.
 - Bluetooth security: nearby devices can no longer remove your pairing, block
@@ -146,7 +162,11 @@ prova.
   *Linea tempo*); in Allenamento lo scorrimento a destra torna indietro;
   di notte può accendersi la luce verde del sensore; nel registro
   dell'orologio ci sono anche i valori dell'ossigeno.
-- **Corretti:** scorrimento dei menu troppo veloce; sicurezza Bluetooth; sonno
+- **Più chiaro:** *Luce al movimento* ha lo stesso nome nelle azioni rapide,
+  chiede conferma e dice perché la luce è bloccata; in *Non disturbare >
+  Notifiche* si legge chi chiude la notifica; accendendo l'ossigeno un avviso
+  dice che una lettura può richiedere fino a 2 minuti.
+- **Corretti:** pisolini tolti dal totale del sonno; scorrimento dei menu troppo veloce; sicurezza Bluetooth; sonno
   e passi non contati con certi quadranti; dettatura persa quando arriva una notifica; ora dopo il cambio di
   fuso.
 - **Ossigeno e telefono:** oggi l'app del telefono non lo scrive in Salute di

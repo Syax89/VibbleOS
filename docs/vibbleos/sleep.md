@@ -29,6 +29,8 @@ tried on a wrist.
   *Awake*, *Light* and *Deep*, the deep sleep time and the 30 day average.
   *Light* means "asleep, not deep".
 - A morning sleep summary, and a timeline entry for naps.
+- The day's sleep total and deep sleep time leave naps out, as the day bar and
+  *Last night* do. Naps are still recorded.
 - The data also goes to the phone app.
 - **Settings > Health > Health tracking** turns it on. The method can be changed
   in *Settings > Health > Sleep detection*, where *Wrist still* is van Hees and
