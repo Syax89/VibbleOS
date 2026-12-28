@@ -130,18 +130,30 @@ static void prv_force_update(void) {
   fake_sys_work_callbacks_invoke_pending();
 }
 
-// A minute passes, then its sample runs
-static void prv_minute(void) {
+// A minute passes, then what it started runs
+static void prv_one_minute(void) {
   fake_rtc_increment_ticks(60U * PBL_TICK_HZ);
   fake_wallclock_work_advance(60U, 1U);
   fake_sys_work_callbacks_invoke_pending();
+}
+
+// Time passes up to the next sample: a minute, or a few with the power experiments
+static void prv_minute(void) {
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  const int calls = s_charger.meas_calls;
+  for (uint32_t i = 0U; i < VIBBLE_POWER_CHECK_PERIOD_MINS && s_charger.meas_calls == calls; i++) {
+    prv_one_minute();
+  }
+#else
+  prv_one_minute();
+#endif
 }
 
 // An hour at 19 mA, a tenth of the capacity, from 50% to 40% of the curve
 static void prv_discharge_hour(void) {
   for (int i = 0; i < 60; i++) {
     prv_set(3844 - (i * 40) / 60, 19000);
-    prv_minute();
+    prv_one_minute();
   }
 }
 
@@ -153,6 +165,13 @@ static void prv_init(void) {
 static PreciseBatteryChargeState prv_last_event_state(void) {
   pbl_test_assert(s_num_state_changes > 0U);
   return s_last_state;
+}
+
+// Lets exactly @p minutes pass, sampling whenever the timer is due
+static void prv_minutes(uint32_t minutes) {
+  for (uint32_t i = 0U; i < minutes; i++) {
+    prv_one_minute();
+  }
 }
 
 PBL_TEST_SETUP(battery_state_fuel_gauge) {
@@ -406,12 +425,10 @@ PBL_TEST(battery_state_fuel_gauge, state_is_saved_on_changes) {
   prv_init();
   pbl_test_assert_eq(s_store.saves, 1);
 
-  // Unchanged minutes do not save, until about five hours pass
-  for (int i = 0; i < 299; i++) {
-    prv_minute();
-  }
+  // Unchanged samples do not save, until five hours have passed
+  prv_minutes(299U);
   pbl_test_assert_eq(s_store.saves, 1);
-  prv_minute();
+  prv_minutes(1U);
   pbl_test_assert_eq(s_store.saves, 2);
 }
 

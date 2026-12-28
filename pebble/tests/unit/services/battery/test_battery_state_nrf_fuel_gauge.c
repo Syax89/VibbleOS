@@ -205,11 +205,31 @@ static void prv_force_update(void) {
   fake_sys_work_callbacks_invoke_pending();
 }
 
-static void prv_minute(void) {
+// A minute passes, then what it started runs
+static void prv_one_minute(void) {
   fake_rtc_increment_ticks(60U * PBL_TICK_HZ);
   fake_wallclock_work_advance(60U, 1U);
   fake_sys_work_callbacks_invoke_pending();
 }
+
+// Time passes up to the next sample: a minute, or a few with the power experiments
+static void prv_minute(void) {
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  const int calls = s_charger.meas_calls;
+  for (uint32_t i = 0U; i < VIBBLE_POWER_CHECK_PERIOD_MINS && s_charger.meas_calls == calls; i++) {
+    prv_one_minute();
+  }
+#else
+  prv_one_minute();
+#endif
+}
+
+// Seconds between two samples, unplugged on a good battery
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+#define SAMPLE_S (VIBBLE_POWER_CHECK_PERIOD_MINS * 60.0f)
+#else
+#define SAMPLE_S 60.0f
+#endif
 
 static void prv_init(void) {
   battery_state_init();
@@ -240,6 +260,13 @@ static enum nrf_fuel_gauge_charge_state prv_last_charge_state(void) {
 
   pbl_test_assert(i >= 0);
   return s_fg.ext[i].data.charge_state;
+}
+
+// Lets exactly @p minutes pass, sampling whenever the timer is due
+static void prv_minutes(uint32_t minutes) {
+  for (uint32_t i = 0U; i < minutes; i++) {
+    prv_one_minute();
+  }
 }
 
 PBL_TEST_SETUP(battery_state_nrf_fuel_gauge) {
@@ -323,13 +350,13 @@ PBL_TEST(battery_state_nrf_fuel_gauge, updates_feed_the_measurements) {
   pbl_test_assert(s_fg.last_v == 3.8f);
   pbl_test_assert(s_fg.last_i == 0.015f);
   pbl_test_assert(s_fg.last_t == 20.0f);
-  pbl_test_assert(s_fg.last_dt == 60.0f);
+  pbl_test_assert(s_fg.last_dt == SAMPLE_S);
   pbl_test_assert_eq(battery_state_get_temperature(), 20000);
 
   // Fractions of a second reach the gauge too
   fake_rtc_increment_ticks(PBL_TICK_HZ / 2U);
   prv_minute();
-  pbl_test_assert(s_fg.last_dt == 60.5f);
+  pbl_test_assert(s_fg.last_dt == SAMPLE_S + 0.5f);
 }
 
 PBL_TEST(battery_state_nrf_fuel_gauge, saved_state_is_restored) {
@@ -531,11 +558,10 @@ PBL_TEST(battery_state_nrf_fuel_gauge, state_is_saved_on_changes) {
   pbl_test_assert_eq(s_store.saves, 1);
   pbl_test_assert_eq(s_store.data[0], 0x33);
 
-  for (int i = 0; i < 299; i++) {
-    prv_minute();
-  }
+  // Five hours of unchanged samples save once, however often the battery is read
+  prv_minutes(299U);
   pbl_test_assert_eq(s_store.saves, 1);
-  prv_minute();
+  prv_minutes(1U);
   pbl_test_assert_eq(s_store.saves, 2);
 
   // A new percentage saves at once

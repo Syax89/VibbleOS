@@ -407,15 +407,16 @@ static void prv_gauge_tte_get(uint32_t *tte_s) {
 #endif
 
 #if FUEL_GAUGE_STATEFUL
-// Updates between saves of the state: about 5 hours at one update a minute.
+// Time between saves of the state: 5 hours, however often the battery is sampled.
 // Each change of the reported percentage also saves.
-#define FUEL_GAUGE_SAVE_INTERVAL_UPDATES 300
+#define FUEL_GAUGE_SAVE_INTERVAL_TICKS (5ULL * 60ULL * 60ULL * PBL_TICK_HZ)
 
-static uint32_t s_save_counter;
+static uint64_t s_last_save_ticks;
 
-static void prv_save_state(void) {
+static void prv_save_state(uint64_t now) {
   int ret;
 
+  s_last_save_ticks = now;
   ret = prv_gauge_state_save();
   if (ret < 0) {
     PBL_LOG_ERR("Could not save the fuel gauge state (%d)", ret);
@@ -463,8 +464,7 @@ static void prv_update_state(void *force_update) {
     pbl_wire_publish(&battery_state_chan, nullptr);
     s_last_log = pbl_uptime_ticks();
 #if FUEL_GAUGE_STATEFUL
-    s_save_counter = 0;
-    prv_save_state();
+    prv_save_state(pbl_uptime_ticks());
 #endif
 #if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
     prv_update_sample_timer();
@@ -549,9 +549,8 @@ static void prv_update_state(void *force_update) {
   }
 
 #if FUEL_GAUGE_STATEFUL
-  if (update || (++s_save_counter >= FUEL_GAUGE_SAVE_INTERVAL_UPDATES)) {
-    s_save_counter = 0;
-    prv_save_state();
+  if (update || (now - s_last_save_ticks >= FUEL_GAUGE_SAVE_INTERVAL_TICKS)) {
+    prv_save_state(now);
   }
 #endif
 
