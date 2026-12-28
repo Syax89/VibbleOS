@@ -5,6 +5,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <time.h>
 
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/hrm/hrm_manager.h>
@@ -40,9 +41,10 @@ static inline bool hr_measure_reading_is_good(int32_t bpm, int32_t confidence) {
          (confidence >= HRM_CONFIDENCE_HIGH);
 }
 
-//! A raw sample is only usable for a measurement if it was taken after that measurement started.
-static inline bool hr_measure_reading_is_fresh(time_t updated_utc, time_t started_utc) {
-  return (updated_utc != 0) && (started_utc != 0) && (updated_utc >= started_utc);
+//! A heart-rate sample counts for the current measurement only if it was taken after its start;
+//! an older cached value from a previous reading must not complete it at once.
+static inline bool hr_measure_sample_is_fresh(time_t sample_utc, time_t measure_started_utc) {
+  return (sample_utc != 0) && (sample_utc > measure_started_utc);
 }
 
 //! An accepted SpO2 reading below the confidence used for a good reading is shown as uncertain.

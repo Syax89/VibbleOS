@@ -384,7 +384,9 @@ static void prv_touch_hold_handle(const TouchEvent *touch) {
   switch (touch->type) {
     case TouchEvent_Touchdown:
       prv_touch_hold_cancel();
-      if (prv_touch_hold_allowed()) {
+      // Only a touch the wearer has already woken the watch for may start a hold. An unarmed
+      // contact on the dark, idle watchface stays inert instead of opening an app from a pocket.
+      if (prv_touch_hold_allowed() && touch_session_is_active()) {
         prv_touch_hold_start(touch);
       }
       break;

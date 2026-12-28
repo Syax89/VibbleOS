@@ -33,7 +33,10 @@ PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_L
 
 typedef struct DoNotDisturbData {
   bool is_in_schedule_period;
-  bool manually_override_dnd;
+  //! Manual DND was switched off during a scheduled period; ends at the next schedule change.
+  bool override_schedule_dnd;
+  //! Manual DND was switched off during a calendar event; ends when that event ends.
+  bool override_calendar_dnd;
   bool was_active;
 } DoNotDisturbData;
 
@@ -76,7 +79,8 @@ static void prv_do_update(void) {
 
 static void prv_toggle_smart_dnd(void *e_dialog) {
   alerts_preferences_dnd_set_smart_enabled(!alerts_preferences_dnd_is_smart_enabled());
-  s_data.manually_override_dnd = false;
+  s_data.override_calendar_dnd = false;
+  s_data.override_schedule_dnd = false;
   prv_do_update();
 }
 
@@ -85,7 +89,8 @@ static void prv_toggle_manual_dnd_from_action_menu(void *e_dialog) {
 }
 
 static void prv_toggle_manual_dnd_from_settings_menu(void *e_dialog) {
-  do_not_disturb_set_manually_enabled(!do_not_disturb_is_manually_enabled());
+  // Like the Quick Action, flip the state in effect so the menu row and the switch agree.
+  do_not_disturb_set_manually_enabled(!do_not_disturb_is_active());
 }
 
 static void prv_push_first_use_dialog(const char *msg, DialogCallback dialog_close_cb) {
@@ -121,7 +126,8 @@ static void prv_push_manual_dnd_first_use_dialog(ManualDNDFirstUseSource source)
 static void prv_try_update_schedule_mode(void *data) {
   const bool clear_override = (bool)(uintptr_t)data;
   if (clear_override) {
-    s_data.manually_override_dnd = false;
+    s_data.override_schedule_dnd = false;
+    s_data.override_calendar_dnd = false;
   }
   prv_update_schedule_mode();
   prv_do_update();
@@ -230,12 +236,12 @@ static void prv_update_schedule_mode(void) {
 }
 
 static bool prv_is_schedule_active(void) {
-  return (s_data.is_in_schedule_period && !s_data.manually_override_dnd);
+  return (s_data.is_in_schedule_period && !s_data.override_schedule_dnd);
 }
 
 static bool prv_is_smart_dnd_active(void) {
   return (calendar_event_is_ongoing() && do_not_disturb_is_smart_dnd_enabled() &&
-          !s_data.manually_override_dnd);
+          !s_data.override_calendar_dnd);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -259,13 +265,20 @@ bool do_not_disturb_is_manually_enabled(void) {
 }
 
 void do_not_disturb_set_manually_enabled(bool enable) {
-  const bool is_auto_dnd = s_data.is_in_schedule_period || do_not_disturb_is_smart_dnd_enabled();
   const bool was_active = do_not_disturb_is_active();
+  const bool schedule_was_active = prv_is_schedule_active();
+  const bool calendar_was_active = prv_is_smart_dnd_active();
 
   alerts_preferences_dnd_set_manually_enabled(enable);
-  // Turning the manual DND OFF in an active DND mode overrides the automatic mode
-  if (!enable && was_active && is_auto_dnd) {
-    s_data.manually_override_dnd = true;
+  // Turning manual DND off while an automatic mode is active overrides that mode only: the
+  // calendar override ends with the event in progress, the schedule override at its boundary.
+  if (!enable && was_active) {
+    if (schedule_was_active) {
+      s_data.override_schedule_dnd = true;
+    }
+    if (calendar_was_active) {
+      s_data.override_calendar_dnd = true;
+    }
   }
   prv_do_update();
 }
@@ -358,6 +371,9 @@ void do_not_disturb_handle_pref_synced(void) {
 }
 
 void do_not_disturb_handle_calendar_change(void) {
+  if (!calendar_event_is_ongoing()) {
+    s_data.override_calendar_dnd = false;
+  }
   prv_do_update();
 }
 

@@ -113,12 +113,13 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
   const GColor text_color = PBL_IF_COLOR_ELSE(
       gcolor_equal(legible, GColorBlack) ? GColorMidnightGreen : legible, legible);
 
+  const bool enabled = card_data->state != SpO2DetailState_Off;
   const bool has_today =
       (card_data->count > 0) && (card_data->last_percent > 0) && (card_data->last_utc_sec != 0);
   // Before today's first reading, show the one the summary card shows
   const bool has_earlier =
       !has_today && health_data_spo2_has_recent_reading(card_data->health_data);
-  const bool has_reading = has_today || has_earlier;
+  const bool has_reading = health_spo2_detail_shows_reading(enabled, has_today, has_earlier);
 
   // Top: last reading with its time, or a dash and why it is missing
   const int16_t top_y = SPO2_DETAIL_PAD;
@@ -183,7 +184,9 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
     graphics_draw_text(ctx, "--", value_font,
                        GRect(top_column.origin.x, top_y, top_column.size.w, value_h),
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
-    graphics_draw_text(ctx, pbl_i18n_get("No readings today", card_data), text_font,
+    const char *empty_label = enabled ? pbl_i18n_get("No readings today", card_data)
+                                      : pbl_i18n_get("Oxygen off", card_data);
+    graphics_draw_text(ctx, empty_label, text_font,
                        GRect(top_column.origin.x, top_y + value_h + 2, top_column.size.w, line_h),
                        GTextOverflowModeFill, GTextAlignmentCenter, nullptr);
   }
@@ -211,10 +214,9 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
 
   switch (card_data->state) {
     case SpO2DetailState_Off: {
-      char text[96];
-      snprintf(text, sizeof(text), "%s\n%s", pbl_i18n_get("Oxygen off", card_data),
-               pbl_i18n_get("Turn it on to measure.", card_data));
-      prv_draw_centered_text(ctx, page, body_y, body_h, text, text_font, text_color, line_h);
+      prv_draw_centered_text(ctx, page, body_y, body_h,
+                             pbl_i18n_get("Turn it on to measure.", card_data), text_font,
+                             text_color, line_h);
       break;
     }
     case SpO2DetailState_NoData: {

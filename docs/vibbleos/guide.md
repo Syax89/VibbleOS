@@ -103,9 +103,9 @@ been tried on a watch.
 - Change it: *Settings > Buttons & Gestures > Quick Actions > Long touch*, then
   *Actions* (which holds *App list*) or *Apps*. *No action*, at the top of the
   list, turns it off; the *Quick Actions* row then reads *No action*.
-- It does nothing while *Touchscreen* is off, while buttons are locked or *Hide
-  notifications* is at work, in low power mode, or over a pop-up that takes
-  input.
+- It does nothing while *Touchscreen* is off, on the dark idle watchface (wake
+  the screen first), while buttons are locked or *Hide notifications* is at
+  work, in low power mode, or over a pop-up that takes input.
 - Open points: not tried on a watch, so it is not known how easily it starts by
   accident, or how it behaves with a watchface that uses touch itself.
 
@@ -481,7 +481,8 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
 - **Detail screen:** tap the card or press Select; Back returns. It shows the
   last reading and its time, a chart of today's readings, the lowest and highest
   and how many there are. With one reading or none it says why there is no chart.
-- **Turn on oxygen:** while oxygen is off the detail says so and the button
+- **Turn on oxygen:** while oxygen is off the detail shows a dash instead of
+  the last reading, says so, and the button
   reads *Turn on oxygen* (*Attiva ossigeno*); pressing Select or tapping it turns
   oxygen monitoring on, then the button reads *Measure oxygen*. Turning it on in
   Settings or from that button shows a short notice: a reading can take up to 2

@@ -76,8 +76,8 @@ typedef struct HrMeasureState {
   bool measuring;
   bool stopping;
   CaptionedNotice *uncertain_notice;
-  uint32_t measure_started_ms;
   time_t measure_started_utc;
+  uint32_t measure_started_ms;
   const char *measuring_title;
   const char *measuring_hint;
   const char *measuring_cancel;
@@ -597,7 +597,6 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
                spo2 ? RESOURCE_ID_GENERIC_WARNING_TINY : RESOURCE_ID_HEART_TINY, false);
     return;
   }
-  s_state.measure_started_utc = pbl_realtime();
   const bool started = spo2 ? activity_spo2_measure_start()
                             : health_service_set_heart_rate_sample_period(1 /* interval_s */);
   if (!started) {
@@ -608,6 +607,7 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   s_state.measuring = true;
   s_state.stopping = false;
   s_state.heart_frame = 0;
+  s_state.measure_started_utc = pbl_realtime();
   s_state.measure_started_ms = pbl_uptime_ms();
   prv_show_measuring_window();
   s_state.timeout_timer = app_timer_register(spo2 ? SPO2_MEASURE_TIMEOUT_MS : HR_MEASURE_TIMEOUT_MS,
@@ -631,20 +631,15 @@ void hr_measure_on_health_event(void) {
     // The animation tick watches the charger and closes the measurement with its notice.
     return;
   }
-  int32_t raw_updated32 = 0;
-  if (!activity_get_metric(ActivityMetricHeartRateRawUpdatedTimeUTC, 1, &raw_updated32) ||
-      (raw_updated32 == 0)) {
-    return;
-  }
-  const time_t raw_updated = pbl_time_from_low32((uint32_t)raw_updated32, pbl_realtime());
-  if (!hr_measure_reading_is_fresh(raw_updated, s_state.measure_started_utc)) {
-    // A minute event can arrive while the cached sample is still from before this measurement.
-    return;
-  }
   const int32_t raw = health_service_peek_current_value(HealthMetricHeartRateRawBPM);
   int32_t confidence = 0;
   (void)activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &confidence);
-  if (!hr_measure_reading_is_good(raw, confidence)) {
+  int32_t raw_updated_32 = 0;
+  (void)activity_get_metric(ActivityMetricHeartRateRawUpdatedTimeUTC, 1, &raw_updated_32);
+  const time_t raw_updated =
+      raw_updated_32 ? pbl_time_from_low32((uint32_t)raw_updated_32, pbl_realtime()) : 0;
+  if (!hr_measure_reading_is_good(raw, confidence) ||
+      !hr_measure_sample_is_fresh(raw_updated, s_state.measure_started_utc)) {
     return;
   }
 

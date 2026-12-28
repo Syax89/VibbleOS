@@ -46,6 +46,7 @@ typedef struct WorkoutCountdownWindow {
   AppTimer *timer;
 #ifdef CONFIG_TOUCH
   GPoint touch_start;
+  GPoint touch_last;
   bool touch_active;
 #endif
   StartWorkoutCallback start_workout_cb;
@@ -209,11 +210,16 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   WorkoutCountdownWindow *window = context;
   if (event->type == TouchEvent_Touchdown) {
     window->touch_start = GPoint(event->x, event->y);
+    window->touch_last = window->touch_start;
     window->touch_active = !event->non_navigational;
+  } else if (event->type == TouchEvent_PositionUpdate) {
+    if (window->touch_active) {
+      window->touch_last = GPoint(event->x, event->y);
+    }
   } else if (event->type == TouchEvent_Liftoff && window->touch_active) {
     window->touch_active = false;
-    const int dx = event->x - window->touch_start.x;
-    const int dy = event->y - window->touch_start.y;
+    const int dx = window->touch_last.x - window->touch_start.x;
+    const int dy = window->touch_last.y - window->touch_start.y;
     if (dx > 30 && dx > PBL_ABS(dy)) {
       // Slide out as BACK does, without letting the countdown finish during the transition
       workout_cancel_animation(&window->animation);

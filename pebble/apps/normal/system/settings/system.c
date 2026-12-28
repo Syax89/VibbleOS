@@ -270,8 +270,6 @@ static void prv_information_draw_row_callback(GContext *ctx, const Layer *cell_l
     subtitle = pbl_i18n_get(settings_experimental_enabled() ? pbl_i18n_noop("On")
                                                             : pbl_i18n_noop("Off"),
                             data);
-  } else if (cell_index->row == SystemInformationItemLegal) {
-    subtitle = pbl_i18n_get(subtitle, data);
   }
   menu_cell_basic_draw(ctx, cell_layer, title, subtitle, nullptr);
 }
@@ -359,7 +357,7 @@ static void prv_information_window_push(SettingsSystemData *data) {
   info->subtitle_text[SystemInformationItemHardware] = info->hw_version_string;
   info->subtitle_text[SystemInformationItemSerial] = info->serial_string;
   info->subtitle_text[SystemInformationItemUptime] = info->uptime_string;
-  info->subtitle_text[SystemInformationItemLegal] = pbl_i18n_noop("Open on phone");
+  info->subtitle_text[SystemInformationItemLegal] = "repebble.com/terms";
 
   window_init(&data->window, WINDOW_NAME("System Information"));
   window_set_user_data(&data->window, data);

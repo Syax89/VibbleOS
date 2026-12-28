@@ -859,6 +859,15 @@ static void prv_health_detail_scroll_layer_update_proc(Layer *layer, GContext *c
 }
 
 //! A dot per page down the right edge, the current page's filled
+#ifdef CONFIG_TOUCH
+//! The dots are decoration over the scroll layer: they must never take its touches.
+static bool prv_page_dots_contains_point(const Layer *layer, const GPoint *point) {
+  (void)layer;
+  (void)point;
+  return false;
+}
+#endif
+
 static void prv_page_dots_update_proc(Layer *layer, GContext *ctx) {
   HealthDetailCard *detail_card =
       (HealthDetailCard *)((uint8_t *)layer - offsetof(HealthDetailCard, page_dots_layer));
@@ -1161,6 +1170,10 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
 
   layer_init(&detail_card->page_dots_layer, &window_frame);
   layer_set_update_proc(&detail_card->page_dots_layer, prv_page_dots_update_proc);
+#ifdef CONFIG_TOUCH
+  layer_set_contains_point_override(&detail_card->page_dots_layer,
+                                    prv_page_dots_contains_point);
+#endif
   layer_add_child(&detail_card->window.layer, &detail_card->page_dots_layer);
   detail_card->icon_crown = gdraw_command_image_create_with_resource(RESOURCE_ID_HEALTH_APP_CROWN);
   if ((detail_card->action.get_label != nullptr) && (detail_card->action.icon != 0)) {

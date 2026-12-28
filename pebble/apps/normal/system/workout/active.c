@@ -43,6 +43,7 @@ typedef struct WorkoutActiveWindow {
   Window window;
 #ifdef CONFIG_TOUCH
   GPoint touch_start;
+  GPoint touch_last;
   bool touch_active;
   AppTimer *long_press_timer;
 #endif
@@ -88,6 +89,9 @@ typedef struct WorkoutActiveWindow {
 
 static void prv_click_config_provider(void *context);
 PBL_T_STATIC void prv_finish_workout(WorkoutActiveWindow *active_window);
+#ifdef CONFIG_TOUCH
+static void prv_cancel_long_press(WorkoutActiveWindow *active_window);
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 //! Helpers
@@ -655,6 +659,15 @@ static void prv_draw_hr_band(GContext *ctx, WorkoutActiveWindow *window, GSize s
   }
 }
 
+// Fields in the pair row of workouts without pace. The heart band already shows AVG BPM once
+// finished, so the pair keeps only calories then.
+PBL_T_STATIC int prv_stepless_pair_count(const WorkoutActiveWindow *window, bool swimming) {
+  if (!window->has_hrm) {
+    return swimming ? 2 : 1;
+  }
+  return (!swimming && window->finished) ? 1 : 2;
+}
+
 static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size, int w, int top) {
   const bool large = size.h >= 200;
   const bool open = window->activity_type == ActivitySessionType_Open;
@@ -683,13 +696,14 @@ static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size
       swimming ? (DashboardField){WorkoutMetricType_Steps, pbl_i18n_noop("STROKES")}
                : (DashboardField){WorkoutMetricType_AvgHr, pbl_i18n_noop("AVG BPM")},
     };
+    const int pair_count = prv_stepless_pair_count(window, swimming);
     if (window->has_hrm) {
-      prv_draw_field_row(ctx, window, row, fields, 2, pair_font);
+      prv_draw_field_row(ctx, window, row, fields, pair_count, pair_font);
       const int band_y = pair_y + pair_h;
       prv_draw_hr_band(ctx, window, size, GRect(0, band_y + 1, w, size.h - band_y - 1));
     } else {
       row = prv_row_box(size, w, 0, pair_y, size.h - pair_y - PBL_IF_ROUND_ELSE(20, 4));
-      prv_draw_field_row(ctx, window, row, fields, swimming ? 2 : 1, pair_font);
+      prv_draw_field_row(ctx, window, row, fields, pair_count, pair_font);
     }
     return;
   }
@@ -1143,6 +1157,9 @@ static void prv_previous_page(WorkoutActiveWindow *window) {
 
 PBL_T_STATIC void prv_up_click_handler(ClickRecognizerRef recognizer, void *context) {
   WorkoutActiveWindow *window = context;
+#ifdef CONFIG_TOUCH
+  prv_cancel_long_press(window);
+#endif
   prv_reset_pause_presses(window);
   if (window->finished || !window->workout_controller->is_paused()) {
     if (prv_is_heart_page(window) && window->hr_plot_visible) {
@@ -1155,6 +1172,9 @@ PBL_T_STATIC void prv_up_click_handler(ClickRecognizerRef recognizer, void *cont
 
 PBL_T_STATIC void prv_select_click_handler(ClickRecognizerRef recognizer, void *context) {
   WorkoutActiveWindow *window = context;
+#ifdef CONFIG_TOUCH
+  prv_cancel_long_press(window);
+#endif
   if (window->finished) {
     workout_push_summary_window();
     app_window_stack_remove(&window->window, false);
@@ -1171,6 +1191,9 @@ PBL_T_STATIC void prv_select_click_handler(ClickRecognizerRef recognizer, void *
 
 static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context) {
   WorkoutActiveWindow *window = context;
+#ifdef CONFIG_TOUCH
+  prv_cancel_long_press(window);
+#endif
   prv_reset_pause_presses(window);
   if (window->confirming_finish) {
     window->confirming_finish = false;
@@ -1194,6 +1217,9 @@ PBL_T_STATIC void prv_cycle_scrollable_metrics(WorkoutActiveWindow *active_windo
 
 PBL_T_STATIC void prv_down_click_handler(ClickRecognizerRef recognizer, void *context) {
   WorkoutActiveWindow *active_window = context;
+#ifdef CONFIG_TOUCH
+  prv_cancel_long_press(active_window);
+#endif
   prv_reset_pause_presses(active_window);
   if (!active_window->finished && active_window->workout_controller->is_paused()) {
     active_window->confirming_finish = !active_window->confirming_finish;
@@ -1223,14 +1249,35 @@ static void prv_click_config_provider(void *context) {
 #define LONG_PRESS_MS 700
 
 static void prv_cancel_long_press(WorkoutActiveWindow *active_window) {
-  app_timer_cancel(active_window->long_press_timer);
-  active_window->long_press_timer = nullptr;
+  if (active_window->long_press_timer) {
+    app_timer_cancel(active_window->long_press_timer);
+    active_window->long_press_timer = nullptr;
+  }
+}
+
+static bool prv_touch_is_on_action_bar(const WorkoutActiveWindow *active_window, int16_t x) {
+  const int16_t w = active_window->window.layer.bounds.size.w;
+  return action_bar_layer_side_is_right(&active_window->action_bar) ? x >= w - ACTION_BAR_WIDTH
+                                                                   : x < ACTION_BAR_WIDTH;
+}
+
+//! Whether a touch starting at x should arm the pause/resume hold. While paused the sidebar
+//! belongs to its action icons: resting a finger on Stop/Finish must not resume the workout.
+PBL_T_STATIC bool prv_touch_arms_long_press(const WorkoutActiveWindow *active_window, int16_t x) {
+  if (active_window->finished || active_window->confirming_finish) {
+    return false;
+  }
+  const bool paused = active_window->workout_controller->is_paused();
+  return !(paused && prv_touch_is_on_action_bar(active_window, x));
 }
 
 // Holding a finger still pauses or resumes, confirmed with a vibe.
 static void prv_long_press_timer_callback(void *data) {
   WorkoutActiveWindow *active_window = data;
   active_window->long_press_timer = nullptr;
+  if (active_window->finished || active_window->confirming_finish) {
+    return;
+  }
   active_window->touch_active = false;
   vibes_short_pulse();
   prv_handle_pause_button(active_window);
@@ -1240,16 +1287,19 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   WorkoutActiveWindow *active_window = context;
   if (event->type == TouchEvent_Touchdown) {
     active_window->touch_start = GPoint(event->x, event->y);
+    active_window->touch_last = active_window->touch_start;
     active_window->touch_active = !event->non_navigational;
     prv_cancel_long_press(active_window);
-    if (active_window->touch_active && !active_window->finished &&
-        !active_window->confirming_finish) {
+    if (active_window->touch_active && prv_touch_arms_long_press(active_window, event->x)) {
       active_window->long_press_timer =
           app_timer_register(LONG_PRESS_MS, prv_long_press_timer_callback, active_window);
     }
     return;
   }
   if (event->type == TouchEvent_PositionUpdate) {
+    if (active_window->touch_active) {
+      active_window->touch_last = GPoint(event->x, event->y);
+    }
     if (PBL_ABS(event->x - active_window->touch_start.x) > 20 ||
         PBL_ABS(event->y - active_window->touch_start.y) > 20) {
       prv_cancel_long_press(active_window);
@@ -1261,8 +1311,8 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
     return;
   }
   active_window->touch_active = false;
-  const int dx = event->x - active_window->touch_start.x;
-  const int dy = event->y - active_window->touch_start.y;
+  const int dx = active_window->touch_last.x - active_window->touch_start.x;
+  const int dy = active_window->touch_last.y - active_window->touch_start.y;
   const bool paused = !active_window->finished && active_window->workout_controller->is_paused();
   if (dx >= 30 && dx > PBL_ABS(dy)) {
     // A right swipe repeats Back, as the touch bridge does on other screens.
@@ -1283,14 +1333,10 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   } else if (PBL_ABS(dx) <= 20 && PBL_ABS(dy) <= 20 && paused) {
     // Pausing is button only; taps just reach the sidebar actions.
     const int h = active_window->window.layer.bounds.size.h;
-    const int w = active_window->window.layer.bounds.size.w;
-    const bool on_bar = action_bar_layer_side_is_right(&active_window->action_bar)
-                            ? event->x >= w - ACTION_BAR_WIDTH
-                            : event->x < ACTION_BAR_WIDTH;
-    if (on_bar) {
-      if (event->y >= 2 * h / 3) {
+    if (prv_touch_is_on_action_bar(active_window, active_window->touch_last.x)) {
+      if (active_window->touch_last.y >= 2 * h / 3) {
         prv_down_click_handler(nullptr, active_window);
-      } else if (event->y >= h / 3) {
+      } else if (active_window->touch_last.y >= h / 3) {
         prv_select_click_handler(nullptr, active_window);
       }
     }
@@ -1321,7 +1367,7 @@ static void prv_window_unload_handler(Window *window) {
     workout_cancel_animation(&active_window->confetti_animation);
     app_timer_cancel(active_window->beat_timer);
 #ifdef CONFIG_TOUCH
-    app_timer_cancel(active_window->long_press_timer);
+    prv_cancel_long_press(active_window);
 #endif
     app_free(active_window->hr_history);
     app_timer_cancel(active_window->update_timer);

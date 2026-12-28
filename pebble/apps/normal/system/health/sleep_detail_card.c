@@ -38,6 +38,12 @@ typedef struct HealthSleepDetailCard {
   HealthDetailZone zones[MAX_NUM_ZONES];
 
   GBitmap *moon;
+
+  //! Last night's battery levels are read from flash once per night, not on every redraw
+  time_t cached_battery_start;
+  time_t cached_battery_end;
+  ActivitySleepBattery cached_battery;
+  bool has_cached_battery;
 } HealthSleepDetailCardData;
 
 #define BG_COLOR PBL_IF_COLOR_ELSE(GColorOxfordBlue, GColorWhite)
@@ -501,8 +507,18 @@ static void prv_draw_last_night(GContext *ctx, const GRect *page, void *context)
   ActivitySleepBattery battery = {};
   bool has_battery = false;
   if (has_night) {
-    has_battery =
-        activity_sleep_battery_get(time_util_get_day(night.end), night.start, night.end, &battery);
+    if ((card_data->cached_battery_start == night.start) &&
+        (card_data->cached_battery_end == night.end)) {
+      battery = card_data->cached_battery;
+      has_battery = card_data->has_cached_battery;
+    } else {
+      has_battery = activity_sleep_battery_get(time_util_get_day(night.end), night.start, night.end,
+                                               &battery);
+      card_data->cached_battery_start = night.start;
+      card_data->cached_battery_end = night.end;
+      card_data->cached_battery = battery;
+      card_data->has_cached_battery = has_battery;
+    }
   }
 
   const char *start_label = pbl_i18n_get(pbl_i18n_ctx_noop("SleepBattery", "Start"), card_data);

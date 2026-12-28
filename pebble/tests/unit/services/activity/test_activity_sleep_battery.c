@@ -174,6 +174,84 @@ PBL_TEST(activity_sleep_battery, resume_after_wake_same_night) {
   pbl_test_assert_eq(battery.end_percent, 75);
 }
 
+PBL_TEST(activity_sleep_battery, daytime_sleep_keeps_previous_night_and_new_night_slot) {
+  const time_t night1_start = s_now; // 23:00
+  activity_sleep_battery_start(night1_start);
+  const time_t night1_end = s_day_start + (30 * PBL_SEC_PER_HOUR); // 06:00 next day
+  prv_set_time(night1_end);
+  prv_battery(80, false);
+  activity_sleep_battery_end(night1_end);
+
+  // An afternoon nap starts at 14:00 and is later relabeled as a nap: its battery slot must not
+  // merge into the night, nor replace the night's stored slot.
+  const time_t nap_start = s_day_start + (38 * PBL_SEC_PER_HOUR); // 14:00
+  prv_set_time(nap_start);
+  prv_battery(70, false);
+  activity_sleep_battery_start(nap_start);
+  // Repeated start calls while the nap is ongoing must not create new slots.
+  prv_set_time(nap_start + (5 * PBL_SEC_PER_MIN));
+  activity_sleep_battery_start(nap_start);
+
+  ActivitySleepBattery night1;
+  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(night1_end), night1_start, night1_end,
+                                             &night1));
+  pbl_test_assert(night1.has_start);
+  pbl_test_assert_eq(night1.start_percent, 84);
+  pbl_test_assert(night1.has_end);
+  pbl_test_assert_eq(night1.end_percent, 80);
+
+  // The next real night starts at 23:00 and replaces the daytime slot, not the previous night.
+  const time_t night2_start = s_day_start + (47 * PBL_SEC_PER_HOUR); // 23:00
+  prv_set_time(night2_start);
+  prv_battery(65, false);
+  activity_sleep_battery_start(night2_start);
+  const time_t night2_end = s_day_start + (54 * PBL_SEC_PER_HOUR); // 06:00 next day
+  prv_set_time(night2_end);
+  prv_battery(60, false);
+  activity_sleep_battery_end(night2_end);
+
+  ActivitySleepBattery night2;
+  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(night2_end), night2_start, night2_end,
+                                             &night2));
+  pbl_test_assert(night2.has_start);
+  pbl_test_assert_eq(night2.start_percent, 65);
+  pbl_test_assert(night2.has_end);
+  pbl_test_assert_eq(night2.end_percent, 60);
+}
+
+PBL_TEST(activity_sleep_battery, daytime_slot_end_without_start_keeps_previous_night) {
+  const time_t night1_start = s_now; // 23:00
+  activity_sleep_battery_start(night1_start);
+  const time_t night1_end = s_day_start + (30 * PBL_SEC_PER_HOUR); // 06:00 next day
+  prv_set_time(night1_end);
+  prv_battery(80, false);
+  activity_sleep_battery_end(night1_end);
+
+  const time_t nap_start = s_day_start + (38 * PBL_SEC_PER_HOUR); // 14:00
+  prv_set_time(nap_start);
+  prv_battery(70, false);
+  activity_sleep_battery_start(nap_start);
+  const time_t nap_end = nap_start + PBL_SEC_PER_HOUR;
+  prv_set_time(nap_end);
+  prv_battery(69, false);
+  activity_sleep_battery_end(nap_end);
+
+  // An end without an active start (for example after a reboot) while the daytime slot is
+  // current must not move the nap into previous and overwrite the night.
+  const time_t lost_start_end = s_day_start + (44 * PBL_SEC_PER_HOUR); // 20:00
+  prv_set_time(lost_start_end);
+  prv_battery(68, false);
+  activity_sleep_battery_end(lost_start_end);
+
+  ActivitySleepBattery night1;
+  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(night1_end), night1_start, night1_end,
+                                             &night1));
+  pbl_test_assert(night1.has_start);
+  pbl_test_assert_eq(night1.start_percent, 84);
+  pbl_test_assert(night1.has_end);
+  pbl_test_assert_eq(night1.end_percent, 80);
+}
+
 PBL_TEST(activity_sleep_battery, previous_night_survives_new_night) {
   const time_t start1 = s_now;
   activity_sleep_battery_start(start1);

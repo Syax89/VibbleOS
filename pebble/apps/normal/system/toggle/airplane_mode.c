@@ -13,7 +13,7 @@ static bool prv_get_state(void *context) {
 }
 
 static void prv_set_state(bool enabled, void *context) {
-  bt_ctl_set_airplane_mode_async(!bt_ctl_is_airplane_mode_on());
+  bt_ctl_set_airplane_mode_async(enabled);
 }
 
 static const ActionToggleImpl s_airplane_mode_action_toggle_impl = {
