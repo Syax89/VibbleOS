@@ -623,7 +623,10 @@ PBL_T_STATIC void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *cont
       }
       // Keep today's readings on the watch for the SpO2 detail chart. Repeated samples from
       // the same measurement window update its one entry in the history.
-      activity_spo2_history_record(pct, s_activity_state.spo2.latest_time_utc);
+      const uint32_t window_age_sec =
+          time_get_uptime_seconds() - s_activity_state.spo2.toggled_sampling_at_ts;
+      activity_spo2_history_record(pct, s_activity_state.spo2.latest_time_utc,
+                                   s_activity_state.spo2.latest_time_utc - window_age_sec);
     }
     if (high_confidence) {
       s_activity_state.spo2.num_high_confidence_samples++;
@@ -1924,6 +1927,21 @@ void activity_spo2_measure_stop(void) {
     (void)pbl_sys_work_call(prv_spo2_manual_apply_cb, nullptr);
   }
 #endif // CONFIG_SERVICE_HRM
+}
+
+void activity_spo2_yield_to_live_hr(void) {
+#ifdef CONFIG_SERVICE_HRM
+  if (!s_activity_state.started) {
+    return;
+  }
+  pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
+  if (s_activity_state.spo2.currently_sampling && !s_activity_state.spo2.manual_running) {
+    const uint32_t now_ts = time_get_uptime_seconds();
+    prv_spo2_subscription_update(now_ts);
+    prv_schedule_hr_spo2_review_locked(now_ts);
+  }
+  pbl_mutex_unlock(&s_activity_state.mutex);
+#endif
 }
 
 bool activity_spo2_measure_poll(uint8_t *percent, uint8_t *confidence) {

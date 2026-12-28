@@ -192,6 +192,7 @@ int hrm_agc_init(struct hrm_agc_slot *agc, const struct hrm_ppg_slot_config *con
   agc->prev_led_ua = agc->led_ua;
   for (uint8_t rx = 0U; rx < HRM_AGC_MAX_RX; rx++) {
     agc->prev_gain_idx[rx] = agc->gain_idx[rx];
+    agc->gain_settle_ms[rx] = agc->settle_ms;
   }
 
   return ret;
@@ -296,6 +297,9 @@ static void prv_adjust(struct hrm_agc_slot *agc, int64_t mean, int64_t max, int6
 
   agc->adjusted = true;
   agc->settle_ms = (uint32_t)pbl_uptime_ms();
+  for (uint8_t rx = 0U; rx < HRM_AGC_MAX_RX; rx++) {
+    agc->gain_settle_ms[rx] = agc->settle_ms;
+  }
   agc->saturated = false;
   agc->sat_count = 0U;
   agc->sat_samples = 0U;
@@ -349,7 +353,10 @@ static void prv_sub_window(struct hrm_agc_slot *agc, uint8_t rx, int64_t max, in
     return;
   }
 
+  // Queued frames taken before this write still have the old gain.
+  agc->prev_gain_idx[rx] = agc->gain_idx[rx];
   agc->gain_idx[rx] = gain;
+  agc->gain_settle_ms[rx] = (uint32_t)pbl_uptime_ms();
 }
 
 static int32_t prv_median3(int32_t a, int32_t b, int32_t c) {
@@ -429,8 +436,9 @@ void hrm_agc_sample(struct hrm_agc_slot *agc, uint8_t rx, int32_t value, uint32_
 
 void hrm_agc_settings(const struct hrm_agc_slot *agc, uint8_t rx, uint32_t time_ms,
                       uint32_t *led_ua, uint32_t *gain_ohm) {
-  const bool before = (int32_t)(time_ms - agc->settle_ms) < 0;
+  const bool led_before = (int32_t)(time_ms - agc->settle_ms) < 0;
+  const bool gain_before = (int32_t)(time_ms - agc->gain_settle_ms[rx]) < 0;
 
-  *led_ua = before ? agc->prev_led_ua : agc->led_ua;
-  *gain_ohm = (uint32_t)agc->gains_ohm[before ? agc->prev_gain_idx[rx] : agc->gain_idx[rx]];
+  *led_ua = led_before ? agc->prev_led_ua : agc->led_ua;
+  *gain_ohm = (uint32_t)agc->gains_ohm[gain_before ? agc->prev_gain_idx[rx] : agc->gain_idx[rx]];
 }

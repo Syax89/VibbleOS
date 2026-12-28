@@ -12,6 +12,7 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
+#include <pbl/util/time.h>
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/applib_malloc.h>
@@ -76,6 +77,7 @@ typedef struct HrMeasureState {
   bool stopping;
   CaptionedNotice *uncertain_notice;
   uint32_t measure_started_ms;
+  time_t measure_started_utc;
   const char *measuring_title;
   const char *measuring_hint;
   const char *measuring_cancel;
@@ -595,6 +597,7 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
                spo2 ? RESOURCE_ID_GENERIC_WARNING_TINY : RESOURCE_ID_HEART_TINY, false);
     return;
   }
+  s_state.measure_started_utc = pbl_realtime();
   const bool started = spo2 ? activity_spo2_measure_start()
                             : health_service_set_heart_rate_sample_period(1 /* interval_s */);
   if (!started) {
@@ -626,6 +629,16 @@ void hr_measure_on_health_event(void) {
   }
   if (battery_get_precise_charge_state().is_plugged) {
     // The animation tick watches the charger and closes the measurement with its notice.
+    return;
+  }
+  int32_t raw_updated32 = 0;
+  if (!activity_get_metric(ActivityMetricHeartRateRawUpdatedTimeUTC, 1, &raw_updated32) ||
+      (raw_updated32 == 0)) {
+    return;
+  }
+  const time_t raw_updated = pbl_time_from_low32((uint32_t)raw_updated32, pbl_realtime());
+  if (!hr_measure_reading_is_fresh(raw_updated, s_state.measure_started_utc)) {
+    // A minute event can arrive while the cached sample is still from before this measurement.
     return;
   }
   const int32_t raw = health_service_peek_current_value(HealthMetricHeartRateRawBPM);

@@ -609,6 +609,11 @@ static void prv_irq_work(void *data) {
     if (clear_ret != 0) {
       PBL_LOG_ERR("Interrupt clear failed (%d)", clear_ret);
     }
+    // The wakeup may have succeeded before a later step failed: put the chip back to sleep.
+    const int finish_ret = prv_finish(gh, 0);
+    if (finish_ret != 0) {
+      PBL_LOG_ERR("Finishing after a wakeup failure failed (%d)", finish_ret);
+    }
     pbl_sensor_unlock(&gh->sensor);
     return;
   }
@@ -620,6 +625,11 @@ static void prv_irq_work(void *data) {
 
   if (ret != 0) {
     PBL_LOG_ERR("Interrupt status access failed (%d)", ret);
+    // Clear every pending source so the edge-falling line is not left low for good.
+    const int clear_ret = prv_write(gh, GH3X2X_INT_STATUS, GH3X2X_INT_ALL);
+    if (clear_ret != 0) {
+      PBL_LOG_ERR("Interrupt clear failed (%d)", clear_ret);
+    }
     (void)prv_finish(gh, 0);
   } else if ((status & GH3X2X_INT_CHIP_RESET) != 0) {
     PBL_LOG_WRN("Unexpected chip reset");

@@ -86,6 +86,9 @@ bool PBL_WEAK activity_prefs_spo2_is_enabled(void) {
   return false;
 }
 
+void PBL_WEAK activity_spo2_yield_to_live_hr(void) {
+}
+
 void PBL_WEAK activity_prefs_set_spo2_enabled(bool enabled) {
   (void)enabled;
 }

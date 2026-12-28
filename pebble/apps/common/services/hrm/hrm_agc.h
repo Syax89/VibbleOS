@@ -60,6 +60,8 @@ struct hrm_agc_slot {
   /* Settings before the last adjustment, for the frames sampled before settle_ms. */
   uint32_t prev_led_ua;
   uint8_t prev_gain_idx[HRM_AGC_MAX_RX];
+  /* Time each photodiode's gain changed, so queued frames get the gain they were sampled with. */
+  uint32_t gain_settle_ms[HRM_AGC_MAX_RX];
   uint8_t max_gain_idx;
   struct hrm_agc_window window[HRM_AGC_MAX_RX];
   bool adjusted;

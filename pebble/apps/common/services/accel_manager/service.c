@@ -155,22 +155,28 @@ static int64_t prv_realtime_offset_ms(void) {
   return (int64_t)pbl_realtime_ms() - (int64_t)pbl_uptime_ms();
 }
 
+//! Whether the wrist tilt event, which only the LSM6DSO driver has, drives the motion light
+static bool prv_motion_backlight_uses_wrist_tilt(void) {
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  return pbl_sensor_has_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT);
+#else
+  return false;
+#endif
+}
+
 static void prv_update_events(void) {
   uint8_t events = 0U;
+  const bool motion_from_wrist_tilt =
+      s_motion_backlight_subscribed && prv_motion_backlight_uses_wrist_tilt();
 
-#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
-  // Motion backlight comes from the wrist tilt gesture, not from every shake
-  if (s_shake_tasks != 0) {
+  // With the wrist tilt event the motion light does not use shakes. Other accelerometers do
+  // not detect wrist tilt, so they keep shake for it.
+  if ((s_shake_tasks != 0) || (s_motion_backlight_subscribed && !motion_from_wrist_tilt)) {
     events |= PBL_BIT(PBL_SENSOR_EVENT_SHAKE);
   }
-  if (s_motion_backlight_subscribed) {
+  if (motion_from_wrist_tilt) {
     events |= PBL_BIT(PBL_SENSOR_EVENT_WRIST_TILT);
   }
-#else
-  if ((s_shake_tasks != 0) || s_motion_backlight_subscribed) {
-    events |= PBL_BIT(PBL_SENSOR_EVENT_SHAKE);
-  }
-#endif
   if (s_double_tap_tasks != 0) {
     events |= PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP);
   }
@@ -648,14 +654,13 @@ static void prv_shake_detected(IMUCoordinateAxis axis, int32_t direction) {
 #endif
 
   pbl_wire_publish(&accel_shake_chan, accel_tap_pack(axis, direction));
-#if !defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
   pbl_sensing_lock(ACCEL);
-  const bool motion_backlight = s_motion_backlight_subscribed;
+  const bool motion_backlight = s_motion_backlight_subscribed &&
+                                !prv_motion_backlight_uses_wrist_tilt();
   pbl_sensing_unlock(ACCEL);
   if (motion_backlight) {
     pbl_wire_publish(&accel_motion_backlight_chan, accel_tap_pack(axis, direction));
   }
-#endif
 
   PBL_ANALYTICS_ADD(accel_shake_count, 1);
 }

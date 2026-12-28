@@ -1123,6 +1123,13 @@ void activity_spo2_measure_stop(void);
  */
 bool activity_spo2_measure_poll(uint8_t *percent, uint8_t *confidence);
 
+/** @brief Let a live heart-rate consumer have the optical path now.
+ *
+ * Stops an automatic background oxygen window when a foreground app, workout or BLE relay asks for
+ * live heart rate. A measurement the wearer asked for is left alone.
+ */
+void activity_spo2_yield_to_live_hr(void);
+
 /** @brief Number of step averages per day, one per 15 minute interval. */
 #define ACTIVITY_NUM_METRIC_AVERAGES (4 * 24)
 /** @brief Step average value meaning unknown. */

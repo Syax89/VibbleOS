@@ -3463,6 +3463,17 @@ PBL_TEST(activity, spo2_window_gives_way) {
   activity_prefs_set_spo2_enabled(false);
 }
 
+// A live heart rate consumer starting mid-window ends it at once, without waiting for a minute.
+PBL_TEST(activity, spo2_yields_immediately_to_live_hr) {
+  ActivityState *state = prv_open_spo2_window();
+  s_hrm_continuous_green = true;
+  activity_spo2_yield_to_live_hr();
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(state->spo2.failed_windows, 0);
+  s_hrm_continuous_green = false;
+  activity_prefs_set_spo2_enabled(false);
+}
+
 // ---------------------------------------------------------------------------------------
 static ActivityState *prv_start_spo2_measure_test(void) {
   activity_prefs_set_spo2_enabled(true);

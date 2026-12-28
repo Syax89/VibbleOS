@@ -175,6 +175,19 @@ section was checked on a watch.
 
 ### Fixed
 
+- Blood oxygen and heart rate: a second oxygen measurement started right after
+  another is now kept as its own reading instead of overwriting it; a live heart
+  rate request ends an automatic oxygen window at once instead of waiting for
+  the next minute; the Health app refreshes the oxygen card after its detail
+  screen and no longer reloads all health data for every oxygen sample; Measure
+  HR ignores a cached reading taken before the measurement started; the heart
+  rate light-control calibration labels queued frames with the gain they were
+  sampled with after a second-photodiode change; and a failed PPG interrupt
+  acknowledgement or wakeup no longer leaves the PPG interrupt line low or the
+  chip awake. Covered by unit tests, not tried on a watch.
+- With the experimental power options, Still mode counts the check interval
+  that actually elapsed when the battery state changes it, and Wake on motion
+  still uses shakes on watches whose accelerometer has no wrist tilt event.
 - Emulator: the Basalt build no longer restarts in a loop at startup for lack
   of memory; the unused radio buffers of the Cortex-M4 emulator now go to the
   system. Nothing changes on a watch.

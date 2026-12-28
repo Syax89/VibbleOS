@@ -455,7 +455,8 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
 
 static void prv_window_appear_handler(Window *window) {
   HealthCardView *health_card_view = window_get_user_data(window);
-  (void)health_card_view;
+  // Coming back from a detail card, oxygen may have been turned on or measured
+  layer_mark_dirty(health_card_view->card_layers[health_card_view->current_card_index]);
 #ifdef CONFIG_TOUCH
   health_card_view->touch_active = false;
   health_card_view->touch_moved = false;

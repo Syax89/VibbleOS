@@ -65,6 +65,9 @@ static void prv_health_service_event_handler(HealthEventType event, void *contex
   } else if (event == HealthEventHeartRateUpdate) {
     health_data_update_current_bpm(health_app_data->health_data);
     hr_measure_on_health_event();
+  } else if (event == HealthEventSpO2Update) {
+    // Oxygen samples arrive every second during a measurement: only the oxygen value changed.
+    health_data_update_spo2(health_app_data->health_data);
   } else {
     health_data_update(health_app_data->health_data);
   }

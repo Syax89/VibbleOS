@@ -211,12 +211,13 @@ PBL_TEST(stationary_power_experiments, dropping_to_low_battery_switches_to_one_m
 
   prv_minutes(5U);
   s_battery.charge_percent = VIBBLE_POWER_CHECK_LOW_BATTERY_PERCENT - 1U;
-  // The running five-minute period comes around first, then it switches to one minute.
+  // The running five-minute period comes around first: its five minutes count, then the
+  // checks switch to one minute with 20 minutes still to go.
   prv_minutes(5U);
   pbl_test_assert_eq(prv_check_timer()->every, 1U);
 
-  // 24 one-minute checks take the countdown from 24 to zero, then the next one sleeps.
-  prv_minutes(24U);
+  // 20 one-minute checks take the countdown from 20 to zero, then the next one sleeps.
+  prv_minutes(20U);
   pbl_test_assert(!s_session_open);
   prv_minutes(1U);
   pbl_test_assert(prv_is_stationary());

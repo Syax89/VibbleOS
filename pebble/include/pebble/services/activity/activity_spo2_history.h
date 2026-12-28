@@ -9,12 +9,13 @@
 #include <pebble/services/activity/activity.h>
 
 //! Record a valid SpO2 reading in today's watch-only history.
-//! Readings from the same measurement window (less than two minutes apart) update
-//! the window's single entry instead of filling the archive with duplicates.
+//! Readings from the same measurement window update the window's single entry instead of filling
+//! the archive with duplicates; a new window always adds an entry, even if it follows closely.
 //! @param percent Saturation, in percent (1-100)
 //! @param utc_sec Time of the reading, UTC
+//! @param window_start_utc Time the measurement window opened, UTC
 //! @return true if stored
-bool activity_spo2_history_record(uint8_t percent, time_t utc_sec);
+bool activity_spo2_history_record(uint8_t percent, time_t utc_sec, time_t window_start_utc);
 
 //! Read today's SpO2 readings. A stored day other than the local day of @p now_utc
 //! is ignored, leaving an empty history.

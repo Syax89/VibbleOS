@@ -22,6 +22,13 @@ PBL_TEST(hr_measure_logic, good_reading_bounds) {
   pbl_test_assert(!hr_measure_reading_is_good(0, 0));
 }
 
+PBL_TEST(hr_measure_logic, good_reading_must_be_fresh) {
+  pbl_test_assert(!hr_measure_reading_is_fresh(0, 1000));
+  pbl_test_assert(!hr_measure_reading_is_fresh(999, 1000));
+  pbl_test_assert(hr_measure_reading_is_fresh(1000, 1000));
+  pbl_test_assert(hr_measure_reading_is_fresh(1001, 1000));
+}
+
 PBL_TEST(hr_measure_logic, spo2_uncertain_reading_threshold) {
   pbl_test_assert(!hr_measure_spo2_reading_is_uncertain(0, 0));
   pbl_test_assert(!hr_measure_spo2_reading_is_uncertain(0, 60));

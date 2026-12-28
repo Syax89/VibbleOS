@@ -116,7 +116,8 @@ PBL_TEST(health_spo2_summary_card, render_old_reading) {
 //! After a reboot nothing is left in memory: the card reads the stored history
 PBL_TEST(health_spo2_summary_card, reading_after_reboot) {
   pbl_realtime_set(s_late_evening);
-  pbl_test_assert(activity_spo2_history_record(97, s_late_evening - 600));
+  pbl_test_assert(
+      activity_spo2_history_record(97, s_late_evening - 600, s_late_evening - 630));
 
   HealthData health_data = {};
   health_data_update_spo2(&health_data);
@@ -128,7 +129,7 @@ PBL_TEST(health_spo2_summary_card, reading_after_reboot) {
 
 PBL_TEST(health_spo2_summary_card, reading_after_midnight) {
   pbl_realtime_set(s_late_evening);
-  pbl_test_assert(activity_spo2_history_record(97, s_late_evening));
+  pbl_test_assert(activity_spo2_history_record(97, s_late_evening, s_late_evening - 30));
   pbl_realtime_set(s_past_midnight);
 
   HealthData health_data = {};
@@ -144,7 +145,7 @@ PBL_TEST(health_spo2_summary_card, reading_after_midnight) {
 
 PBL_TEST(health_spo2_summary_card, render_yesterday_reading) {
   pbl_realtime_set(s_late_evening);
-  pbl_test_assert(activity_spo2_history_record(100, s_late_evening));
+  pbl_test_assert(activity_spo2_history_record(100, s_late_evening, s_late_evening - 30));
   pbl_realtime_set(s_past_midnight);
 
   HealthData health_data = {};
@@ -155,7 +156,7 @@ PBL_TEST(health_spo2_summary_card, render_yesterday_reading) {
 
 PBL_TEST(health_spo2_summary_card, render_yesterday_detail) {
   pbl_realtime_set(s_late_evening);
-  pbl_test_assert(activity_spo2_history_record(100, s_late_evening));
+  pbl_test_assert(activity_spo2_history_record(100, s_late_evening, s_late_evening - 30));
   pbl_realtime_set(s_past_midnight);
 
   HealthData health_data = {};

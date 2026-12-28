@@ -24,9 +24,6 @@ PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 
 #define ACTIVITY_SPO2_HISTORY_VERSION 1
 
-//! Readings closer than this belong to the same measurement window
-#define ACTIVITY_SPO2_HISTORY_MIN_GAP_SEC (2 * PBL_SEC_PER_MIN)
-
 static PBL_MUTEX_DEFINE(s_spo2_history_mutex);
 
 static const uint32_t s_history_key = 0x53504f32;
@@ -75,9 +72,12 @@ static void prv_recompute_range(ActivitySpO2HistoryRecord *record) {
   }
 }
 
-bool activity_spo2_history_record(uint8_t percent, time_t utc_sec) {
+bool activity_spo2_history_record(uint8_t percent, time_t utc_sec, time_t window_start_utc) {
   if (percent == 0 || percent > 100) {
     return false;
+  }
+  if (window_start_utc <= 0) {
+    window_start_utc = utc_sec;
   }
 
   pbl_mutex_lock(&s_spo2_history_mutex, PBL_FOREVER);
@@ -99,14 +99,14 @@ bool activity_spo2_history_record(uint8_t percent, time_t utc_sec) {
   }
 
   const uint32_t stored_utc = (uint32_t)utc_sec;
-  uint32_t elapsed = 0;
-  if (record.last_utc_sec != 0) {
-    elapsed = (stored_utc >= record.last_utc_sec) ? (stored_utc - record.last_utc_sec)
-                                                  : (record.last_utc_sec - stored_utc);
-  }
+  const uint32_t window_start = (uint32_t)window_start_utc;
+  // The previous reading belongs to this window if it was taken after the window opened.
+  // Comparing times alone would merge a new measurement started right after the old one.
+  const bool same_window = (record.count > 0) && (record.last_utc_sec != 0) &&
+                           (record.last_utc_sec >= window_start);
 
   bool changed = false;
-  if ((record.count > 0) && (elapsed < ACTIVITY_SPO2_HISTORY_MIN_GAP_SEC)) {
+  if (same_window) {
     // Same measurement window: keep one entry, preferring the later high-confidence value
     // when it was stored. Once the archive is full, keep the first value of the window.
     const bool last_is_stored =

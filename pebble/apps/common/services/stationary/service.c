@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdint.h>
 #include <stdlib.h>
 
 #include <pbl/analytics/analytics.h>
@@ -137,16 +138,19 @@ static struct pbl_wire_subscriber s_button_subscriber = {
 };
 
 //! If the watch is determined to be motionless for 30 minutes, it will go to sleep
-static void prv_watch_is_motionless(void) {
+//! @param elapsed_mins Minutes since the previous check, whose period may differ from the new one
+static void prv_watch_is_motionless(uint8_t elapsed_mins) {
   // Check if we should enable stationary mode and disabled unneeded features
   if (s_stationary_count_down > 0) {
     PBL_LOG_DBG("Countdown to stationary: %d", s_stationary_count_down);
 #if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
-    // The countdown is in minutes, so a slower check takes off its whole period.
-    s_stationary_count_down = (s_stationary_count_down > s_check_period_mins)
-                                  ? (uint8_t)(s_stationary_count_down - s_check_period_mins)
+    // The countdown is in minutes, so a slower check takes off the whole elapsed period. Use the
+    // interval that just elapsed, not a period the battery state may have changed to right now.
+    s_stationary_count_down = (s_stationary_count_down > elapsed_mins)
+                                  ? (uint8_t)(s_stationary_count_down - elapsed_mins)
                                   : 0U;
 #else
+    (void)elapsed_mins;
     s_stationary_count_down--;
 #endif
   } else {
@@ -161,9 +165,9 @@ static void prv_watch_is_in_motion(void) {
   prv_handle_action(StationaryActionWakeUp);
 }
 
-static void prv_stationary_check_launcher_task_cb(void *unused_data) {
+static void prv_stationary_check_launcher_task_cb(void *elapsed_period) {
   if (prv_update_and_check_accel_is_stationary()) {
-    prv_watch_is_motionless();
+    prv_watch_is_motionless((uint8_t)(uintptr_t)elapsed_period);
   } else {
     prv_watch_is_in_motion();
   }
@@ -172,7 +176,10 @@ static void prv_stationary_check_launcher_task_cb(void *unused_data) {
 //! Called every minute to determine whether any motion has occurred since the last time
 //! the call was made. The current position is updated at this time
 static void prv_stationary_check_timer_cb(struct pbl_work *work) {
-#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS) && !DEBUG_STATIONARY
+#if defined(CONFIG_VIBBLE_POWER_EXPERIMENTS)
+  // The interval that just passed is the old period, even if the battery state now changes it.
+  const uint8_t elapsed = s_check_period_mins;
+#if !DEBUG_STATIONARY
   // Follow the battery state: drop to one-minute checks when it is low.
   const uint8_t period = prv_check_period_mins();
   if (period != s_check_period_mins) {
@@ -180,8 +187,11 @@ static void prv_stationary_check_timer_cb(struct pbl_work *work) {
     pbl_wallclock_work_start(&pbl_sys_workq_high, &s_accel_stationary_timer_info, 60, period);
   }
 #endif
+#else
+  const uint8_t elapsed = 1U;
+#endif
   //! All stationary events need to be handled by Main
-  main_work_call(prv_stationary_check_launcher_task_cb, nullptr);
+  main_work_call(prv_stationary_check_launcher_task_cb, (void *)(uintptr_t)elapsed);
 }
 
 bool stationary_get_enabled(void) {

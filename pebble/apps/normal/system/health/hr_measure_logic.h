@@ -40,6 +40,11 @@ static inline bool hr_measure_reading_is_good(int32_t bpm, int32_t confidence) {
          (confidence >= HRM_CONFIDENCE_HIGH);
 }
 
+//! A raw sample is only usable for a measurement if it was taken after that measurement started.
+static inline bool hr_measure_reading_is_fresh(time_t updated_utc, time_t started_utc) {
+  return (updated_utc != 0) && (started_utc != 0) && (updated_utc >= started_utc);
+}
+
 //! An accepted SpO2 reading below the confidence used for a good reading is shown as uncertain.
 static inline bool hr_measure_spo2_reading_is_uncertain(uint8_t percent, uint8_t confidence) {
   return (percent > 0) && (confidence < HRM_CONFIDENCE_HIGH);

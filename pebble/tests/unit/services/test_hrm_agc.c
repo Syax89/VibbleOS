@@ -498,3 +498,33 @@ PBL_TEST(hrm_agc, level_near_full_scale_is_corrected) {
 
   pbl_test_assert_near(s_fe.led_ua, 11281, 5);
 }
+
+PBL_TEST(hrm_agc, settings_follow_each_photodiode_gain_change) {
+  // The second photodiode changes gain on its own, later than the main one
+  s_config.rx_mask = 0x3U;
+  s_fe.ctr[1] = 25.0;
+  pbl_test_assert_eq(hrm_agc_init(&s_agc, &s_config, RATE_HZ), 0);
+
+  const uint32_t initial_gain = (uint32_t)s_fe.gain[1];
+  uint32_t change_ms = 0U;
+  for (uint32_t f = 0U; f < 3U * RATE_HZ; f++) {
+    s_fe.now_ms += FRAME_MS;
+    prv_sample(0U, prv_code(0U));
+    prv_sample(1U, prv_code(1U));
+    if ((uint32_t)s_fe.gain[1] != initial_gain) {
+      change_ms = s_fe.now_ms;
+      break;
+    }
+  }
+  pbl_test_assert(change_ms != 0U);
+  pbl_test_assert((uint32_t)s_fe.gain[1] > initial_gain);
+
+  uint32_t led_ua = 0U;
+  uint32_t gain_ohm = 0U;
+  // A frame stamped before the change keeps the old gain
+  hrm_agc_settings(&s_agc, 1U, change_ms - FRAME_MS, &led_ua, &gain_ohm);
+  pbl_test_assert_eq(gain_ohm, initial_gain);
+  // One stamped after it gets the new one
+  hrm_agc_settings(&s_agc, 1U, change_ms + FRAME_MS, &led_ua, &gain_ohm);
+  pbl_test_assert_eq(gain_ohm, (uint32_t)s_fe.gain[1]);
+}
