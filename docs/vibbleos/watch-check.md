@@ -1,7 +1,7 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for test package
-`prova28`, built with the experimental options on: the
+`prova29`, built with the experimental options on: the
 [power options](battery.md#experimental-power-options), the
 [shared minute wake-up](battery.md#shared-minute-wake-up),
 [short naps](sleep.md#short-naps-with-heart-rate) and hands-free calls with the
@@ -27,9 +27,9 @@ screen: try P1 before 22:00, or turn *Night off* off first.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| P1 | In dim light, turn the wrist to look at the watch and hold it for half a second: the screen lights. *Package* in *Settings > System > Information* reads `prova28`. | |
-| P2 | *Settings > Display*: a *Wake on motion* row reads *On · no 22-07* (in `prova28` the older wording, "except 22-7"). Inside, *Night off* is on and *Night hours* opens with *From* and *To*. After 22:00 the wrist does not light the screen, a button still does. | |
-| P3 | Walk for a minute: today's steps go up. With *Shake to Close* on, two shakes still close a notification. | |
+| P1 | In dim light, turn the wrist and hold it for half a second: the screen lights. After 22:00 it does not, a button still does, and after 07:00 the next morning the wrist lights it again. | |
+| P2 | *Settings > Display > Wake on motion*: turn it off and on again. The light preset does not change, and the row reads *On · no 22-07*. | |
+| P3 | Walk for a minute: today's steps go up. With *Shake to Close* on, two shakes still close a notification. *Package* in *Settings > System > Information* reads `prova29`. | |
 
 ## Fixes after `prova28`
 

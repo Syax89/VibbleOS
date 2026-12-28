@@ -552,7 +552,7 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   not been measured, and it has not been tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
 - **Short naps (experimental build only):** `CONFIG_VIBBLE_NAP_HEART_RATE`,
-  **off by default** and in no release; on in the `prova27` and `prova28` trial
+  **off by default** and in no release; on in the `prova27` to `prova29` trial
   packages (needs `CONFIG_EXPERIMENTAL_FEATURES`), records a daytime nap of about 20 minutes or
   more when the heart rate shows the watch is worn and at least 5 beats below
   the resting value. It adds no sensor time: it uses the readings above, and
@@ -1049,7 +1049,7 @@ The pack starts from the community translation in
 - Where: the *Firmware* line in *Settings > System > Information* reads the
   version in full, `1.0.0` on a release build tagged for that number, or the
   full `1.0.0-186-g19794f0` on a build after it. The *Package* line below shows
-  the package label, `prova28` for this trial package, read from
+  the package label, `prova29` for this trial package, read from
   `VIBBLE_PACKAGE` at build time. The *Experimental* line says whether the
   experimental options are on in this build.
 - [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0) was released on

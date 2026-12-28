@@ -158,7 +158,7 @@ From reading the code; never tried on a wrist.
 
 **Experimental, off by default and in no release:**
 `CONFIG_VIBBLE_NAP_HEART_RATE`, which needs `CONFIG_EXPERIMENTAL_FEATURES`. The
-`prova27` and `prova28` trial packages have it on.
+`prova27` to `prova29` trial packages have it on.
 With the option off the watch behaves as before.
 
 A sleep period can be kept at **30 minutes of sleep cycle** (about 20 minutes of

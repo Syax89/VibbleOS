@@ -99,8 +99,8 @@ seconds.
 
 ## Experimental power options
 
-For developers, not in any release or normal package (the `prova27` and
-`prova28` trial packages have it on). `CONFIG_VIBBLE_POWER_EXPERIMENTS`
+For developers, not in any release or normal package (the `prova27` to
+`prova29` trial packages have it on). `CONFIG_VIBBLE_POWER_EXPERIMENTS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes these things
 on Time 2. With the option off the watch behaves as before.
 
@@ -135,8 +135,8 @@ STMicroelectronics, under the BSD-3-Clause license: see
 
 ## Shared minute wake-up
 
-For developers, not in any release or normal package (the `prova27` and
-`prova28` trial packages have it on). `CONFIG_VIBBLE_MINUTE_WAKEUPS`
+For developers, not in any release or normal package (the `prova27` to
+`prova29` trial packages have it on). `CONFIG_VIBBLE_MINUTE_WAKEUPS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) uses one wall-clock
 timer at each minute boundary instead of separate timers for the clock's DST and
 hourly chime check, activity minute work, battery sampling, the scheduled dark
