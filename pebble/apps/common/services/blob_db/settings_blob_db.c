@@ -67,6 +67,8 @@ static const char *s_syncable_settings[] = {
   "lightTimeoutMs",
   "lightIntensity",
   "lightMotion",
+  "lightMotionNightOff",
+  "lightMotionSchedule",
   "lightTouch",
   "touchEnabled",
   "touchNavMenuEnabled",

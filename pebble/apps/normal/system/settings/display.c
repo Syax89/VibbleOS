@@ -750,6 +750,25 @@ static void prv_motion_schedule_format(const BacklightMotionSchedule *schedule, 
                     schedule->to_minute, true);
 }
 
+static void prv_motion_schedule_short_format(const BacklightMotionSchedule *schedule, char *buf,
+                                             size_t buf_size) {
+  if (!buf || buf_size == 0U) {
+    return;
+  }
+  buf[0] = '\0';
+  if (!schedule) {
+    return;
+  }
+  if (schedule->from_minute == 0U && schedule->to_minute == 0U) {
+    snprintf(buf, buf_size, "%u-%u", (unsigned)schedule->from_hour,
+             (unsigned)schedule->to_hour);
+  } else {
+    snprintf(buf, buf_size, "%02u:%02u-%02u:%02u", (unsigned)schedule->from_hour,
+             (unsigned)schedule->from_minute, (unsigned)schedule->to_hour,
+             (unsigned)schedule->to_minute);
+  }
+}
+
 static const char *prv_motion_light_summary(SettingsDisplayData *data) {
   if (!backlight_is_motion_enabled()) {
     return pbl_i18n_ctx_noop("DeviceState", "Off");
@@ -759,10 +778,10 @@ static const char *prv_motion_light_summary(SettingsDisplayData *data) {
   }
   BacklightMotionSchedule schedule;
   backlight_get_motion_schedule(&schedule);
-  prv_motion_schedule_format(&schedule, data->motion_schedule_buffer,
-                             sizeof(data->motion_schedule_buffer));
+  prv_motion_schedule_short_format(&schedule, data->motion_schedule_buffer,
+                                   sizeof(data->motion_schedule_buffer));
   snprintf(data->motion_light_buffer, sizeof(data->motion_light_buffer),
-           pbl_i18n_get("On · %s", data), data->motion_schedule_buffer);
+           pbl_i18n_get("On · except %s", data), data->motion_schedule_buffer);
   return data->motion_light_buffer;
 }
 
@@ -789,8 +808,9 @@ static void prv_motion_schedule_push(SettingsDisplayData *data) {
   BacklightMotionSchedule schedule;
   backlight_get_motion_schedule(&schedule);
   TimeRangeSelectionWindowData *schedule_window = &data->motion_schedule_window;
-  time_range_selection_window_init(schedule_window, shell_prefs_get_theme_highlight_color(),
-                                   prv_motion_schedule_complete, data);
+  time_range_selection_window_init_with_labels(
+      schedule_window, shell_prefs_get_theme_highlight_color(), prv_motion_schedule_complete,
+      data, pbl_i18n_noop("Night off"), pbl_i18n_noop("From"), pbl_i18n_noop("To"));
   schedule_window->from.hour = schedule.from_hour;
   schedule_window->from.minute = schedule.from_minute;
   schedule_window->to.hour = schedule.to_hour;
@@ -860,7 +880,7 @@ static void prv_motion_light_draw_row_cb(SettingsCallbacks *context, GContext *c
       backlight_get_motion_schedule(&schedule);
       prv_motion_schedule_format(&schedule, data->motion_schedule_buffer,
                                  sizeof(data->motion_schedule_buffer));
-      title = pbl_i18n_noop("Set times");
+      title = pbl_i18n_noop("Night hours");
       subtitle = data->motion_schedule_buffer;
       break;
     }

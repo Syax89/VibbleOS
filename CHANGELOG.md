@@ -112,7 +112,7 @@ section was checked on a watch.
 - Motion light (*Wake on motion* / *Luce al movimento*) is now its own row in
   *Display*, visible with every preset and on by default in all of them. It
   does not light the screen while asleep, and a night window from 22:00 to
-  07:00 is on by default, with *Night off* and *Set times* to change or disable
+  07:00 is on by default, with *Night off* and *Night hours* to change or disable
   it. All three presets, including *Max Brightness*, now adjust brightness to
   room light. Not tried on a watch yet.
 - Experimental wrist-tilt light: the accelerometer and gyroscope are powered

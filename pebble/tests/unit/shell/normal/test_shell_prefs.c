@@ -1263,6 +1263,41 @@ PBL_TEST(shell_prefs, migrate_dynamic_intensity) {
   pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Standard);
 }
 
+PBL_TEST(shell_prefs, migrate_max_brightness_dynamic_mode) {
+  const uint8_t preset = BacklightPreset_MaxBrightness;
+  const uint8_t mode = BacklightDynamicMode_Off;
+  const uint8_t intensity = 100;
+  const uint32_t timeout = 5000;
+  prv_store("lightPreset", &preset, sizeof(preset));
+  prv_store("lightDynamicMode", &mode, sizeof(mode));
+  prv_store("lightIntensity", &intensity, sizeof(intensity));
+  prv_store("lightTimeoutMs", &timeout, sizeof(timeout));
+
+  shell_prefs_init();
+  pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Bright);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_MaxBrightness);
+  pbl_test_assert_eq(prv_read_u8("lightDynamicMode"), BacklightDynamicMode_Bright);
+  pbl_test_assert(prv_read_u8("lightMaxBrightnessDynamicMigratedV1") != 0);
+
+  // The migration runs once: a later deliberate Off survives a reboot.
+  const uint8_t off = BacklightDynamicMode_Off;
+  prv_store("lightDynamicMode", &off, sizeof(off));
+  shell_prefs_init();
+  pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Off);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Advanced);
+}
+
+PBL_TEST(shell_prefs, migrate_max_brightness_leaves_other_modes) {
+  const uint8_t preset = BacklightPreset_Advanced;
+  const uint8_t mode = BacklightDynamicMode_Off;
+  prv_store("lightPreset", &preset, sizeof(preset));
+  prv_store("lightDynamicMode", &mode, sizeof(mode));
+
+  shell_prefs_init();
+  pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Off);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Advanced);
+}
+
 PBL_TEST(shell_prefs, migrate_short_hrm_record) {
   // the first record only had the enabled flag
   const bool disabled = false;

@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <stdbool.h>
+
+#include <pebble/graphics/ui/status_bar_layer.h>
 #include <pebble/graphics/ui/text_layer.h>
 #include <pebble/graphics/ui/window.h>
 #include <pebble/ui/date_time_selection_window_private.h>
@@ -19,6 +22,8 @@ typedef struct TimeRangeSelectionWindowData {
   SelectionLayer to_selection_layer;
   TextLayer from_text_layer;
   TextLayer to_text_layer;
+  StatusBarLayer status_layer;
+  bool has_title;
 
   TimeRangeSelectionCompleteCallback complete_callback;
   void *callback_context;
@@ -32,5 +37,13 @@ void time_range_selection_window_init(TimeRangeSelectionWindowData *time_range_s
                                       GColor color,
                                       TimeRangeSelectionCompleteCallback complete_callback,
                                       void *callback_context);
+
+//! Same as time_range_selection_window_init(), with an optional title (shown in
+//! a status bar and shifting the rows down) and custom start/end label keys.
+//! Pass NULL for the defaults: no title, "Start" and "End".
+void time_range_selection_window_init_with_labels(
+    TimeRangeSelectionWindowData *time_range_selection_window, GColor color,
+    TimeRangeSelectionCompleteCallback complete_callback, void *callback_context,
+    const char *title, const char *from_label, const char *to_label);
 
 void time_range_selection_window_deinit(TimeRangeSelectionWindowData *time_range_selection_window);

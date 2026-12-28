@@ -1,12 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stddef.h>
+
 #include <pbl/i18n/i18n.h>
 
+#include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/date_time_selection_window_private.h>
+#include <pebble/ui/option_menu_window.h>
 #include <pebble/ui/time_range_selection_window.h>
 
 typedef struct TimeSelectionSizeConfig {
@@ -110,14 +114,14 @@ static void prv_text_layer_init(Window *window, TextLayer *text_layer, GRect *re
 }
 
 // Window Setup
-void time_range_selection_window_init(TimeRangeSelectionWindowData *time_range_selection_window,
-                                      GColor color,
-                                      TimeRangeSelectionCompleteCallback complete_callback,
-                                      void *callback_context) {
+static void prv_init(TimeRangeSelectionWindowData *time_range_selection_window, GColor color,
+                     TimeRangeSelectionCompleteCallback complete_callback, void *callback_context,
+                     const char *title, const char *from_label, const char *to_label) {
   // General window setup
   *time_range_selection_window = (TimeRangeSelectionWindowData){
     .complete_callback = complete_callback,
     .callback_context = callback_context,
+    .has_title = title != NULL,
   };
 
   Window *window = &time_range_selection_window->window;
@@ -132,8 +136,10 @@ void time_range_selection_window_init(TimeRangeSelectionWindowData *time_range_s
   const int left_offset = clock_is_24h_style() ? 29 : 8;
   const int width = window->layer.bounds.size.w - 2 * left_offset;
   const int padding = config->cell_padding;
+  const int title_offset = title != NULL ? STATUS_BAR_LAYER_HEIGHT : 0;
   const int top_origin =
-      config->top_origin + (window->layer.bounds.size.h - config->reference_height) / 2;
+      config->top_origin + (window->layer.bounds.size.h - config->reference_height) / 2 +
+      title_offset;
   const int from_top_offset = top_origin + config->selection_y_offset;
   const int to_top_offset = from_top_offset + config->start_end_y_offset;
 
@@ -182,15 +188,45 @@ void time_range_selection_window_init(TimeRangeSelectionWindowData *time_range_s
   // Label setup
   TextLayer *from_text_layer = &time_range_selection_window->from_text_layer;
   GRect text_rect = GRect(0, top_origin, window->layer.bounds.size.w, 30);
-  prv_text_layer_init(window, from_text_layer, &text_rect, pbl_i18n_noop("Start"));
+  prv_text_layer_init(window, from_text_layer, &text_rect,
+                      from_label != NULL ? from_label : pbl_i18n_noop("Start"));
 
   TextLayer *to_text_layer = &time_range_selection_window->to_text_layer;
   text_rect.origin.y += config->start_end_y_offset;
-  prv_text_layer_init(window, to_text_layer, &text_rect, pbl_i18n_noop("End"));
+  prv_text_layer_init(window, to_text_layer, &text_rect,
+                      to_label != NULL ? to_label : pbl_i18n_noop("End"));
+
+  if (title != NULL) {
+    StatusBarLayer *status_layer = &time_range_selection_window->status_layer;
+    status_bar_layer_init(status_layer);
+    status_bar_layer_set_separator_mode(status_layer, OPTION_MENU_STATUS_SEPARATOR_MODE);
+    status_bar_layer_set_colors_follow_theme(status_layer, false /* transparent_background */);
+    status_bar_layer_set_title(status_layer, pbl_i18n_get(title, window), false, false);
+    layer_add_child(&window->layer, &status_layer->layer);
+  }
+}
+
+void time_range_selection_window_init(TimeRangeSelectionWindowData *time_range_selection_window,
+                                      GColor color,
+                                      TimeRangeSelectionCompleteCallback complete_callback,
+                                      void *callback_context) {
+  prv_init(time_range_selection_window, color, complete_callback, callback_context, NULL, NULL,
+           NULL);
+}
+
+void time_range_selection_window_init_with_labels(
+    TimeRangeSelectionWindowData *time_range_selection_window, GColor color,
+    TimeRangeSelectionCompleteCallback complete_callback, void *callback_context,
+    const char *title, const char *from_label, const char *to_label) {
+  prv_init(time_range_selection_window, color, complete_callback, callback_context, title,
+           from_label, to_label);
 }
 
 void time_range_selection_window_deinit(TimeRangeSelectionWindowData *time_range_selection_window) {
   if (time_range_selection_window) {
+    if (time_range_selection_window->has_title) {
+      status_bar_layer_deinit(&time_range_selection_window->status_layer);
+    }
     selection_layer_deinit(&time_range_selection_window->from_selection_layer);
     selection_layer_deinit(&time_range_selection_window->to_selection_layer);
   }

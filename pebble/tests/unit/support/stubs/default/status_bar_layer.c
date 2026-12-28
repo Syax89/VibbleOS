@@ -31,3 +31,7 @@ PBL_WEAK void status_bar_layer_set_separator_mode(StatusBarLayer *status_bar_lay
 PBL_WEAK int16_t status_bar_layer_get_height_for_mode(StatusBarLayerMode mode) {
   return STATUS_BAR_LAYER_HEIGHT;
 }
+
+PBL_WEAK void status_bar_layer_set_title(StatusBarLayer *status_bar_layer, const char *text,
+                                         bool revert, bool animate) {
+}

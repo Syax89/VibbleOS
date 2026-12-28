@@ -3942,11 +3942,20 @@ msgstr "Dissocia telefono"
 msgid "On · %d lux"
 msgstr "Sì · %d lux"
 
-msgid "On · %s"
-msgstr "Sì · %s"
+msgid "On · except %s"
+msgstr "Sì · tranne %s"
 
 msgid "Night off"
 msgstr "Non di notte"
+
+msgid "Night hours"
+msgstr "Orari di notte"
+
+msgid "From"
+msgstr "Da"
+
+msgid "To"
+msgstr "A"
 
 msgid "Light preset"
 msgstr "Profilo luce"

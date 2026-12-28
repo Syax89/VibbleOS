@@ -19,6 +19,7 @@
 #include <pbl_test.h>
 #include <pebble/services/blob_db/settings_blob_db.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/shell/prefs_private.h>
 
 #define NOTIF_PREFS_FILE_NAME "/notifpref"
@@ -190,6 +191,35 @@ PBL_TEST(settings_blob_db, insert_and_read_both_key_forms) {
   pbl_test_assert_eq(settings_blob_db_read(KEY_NUL("lightTimeoutMs"), (uint8_t *)&out, sizeof(out)),
                      0);
   pbl_test_assert_eq(out, val);
+}
+
+PBL_TEST(settings_blob_db, motion_light_prefs_sync) {
+  const bool night_off = false;
+  const BacklightMotionSchedule schedule = {
+    .from_hour = 22,
+    .from_minute = 30,
+    .to_hour = 6,
+    .to_minute = 15,
+  };
+
+  // Watch-side writes are whitelisted and schedule one coalesced sync.
+  pbl_test_assert_eq(prv_raw_set(SHELL_PREFS_FILE_NAME, SHELL_PREFS_FILE_LEN,
+                                 KEY_NUL("lightMotionNightOff"), &night_off, sizeof(night_off)),
+                     0);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert_eq(prv_raw_set(SHELL_PREFS_FILE_NAME, SHELL_PREFS_FILE_LEN,
+                                 KEY_NUL("lightMotionSchedule"), &schedule, sizeof(schedule)),
+                     0);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
+
+  // Phone-side writes are accepted and forwarded to the prefs owner.
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("lightMotionNightOff"),
+                                             (const uint8_t *)&night_off, sizeof(night_off)),
+                     0);
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("lightMotionSchedule"),
+                                             (const uint8_t *)&schedule, sizeof(schedule)),
+                     0);
+  pbl_test_assert_eq(prefs_private_handle_blob_db_event_fake.call_count, 2);
 }
 
 PBL_TEST(settings_blob_db, insert_notif_pref_strips_null) {

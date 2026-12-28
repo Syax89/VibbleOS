@@ -40,10 +40,12 @@ the display.
 
 - *Wake on motion*: a wrist movement lights the screen. Off means fewer
   unwanted light-ups.
-- *Night off*: on by default, keeps motion from lighting the screen between
-  22:00 and 07:00, local time. Turn it off to allow motion all night.
-- *Set times*: changes those two hours with the same selector as the other
-  schedules. Changing them does not leave the current light preset.
+- *Night off* (*Non di notte*): on by default, keeps motion from lighting the
+  screen between 22:00 and 07:00, local time. Turn it off to allow motion all
+  night. The Display row then reads *On · except 22-07* (*Sì · tranne 22-07*).
+- *Night hours* (*Orari di notte*): changes those two hours in a screen titled
+  *Night off*, with *From* (*Da*) and *To* (*A*). Changing them does not leave
+  the current light preset.
 
 Motion never lights the screen while the activity service reports sleep. Buttons
 and touch still work then. Motion is also blocked in Quiet Time unless

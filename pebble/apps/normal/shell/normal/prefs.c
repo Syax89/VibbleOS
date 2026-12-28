@@ -395,6 +395,7 @@ static uint8_t s_timeline_peek_unsupported_face_mode = TimelinePeekUnsupportedFa
 #define PREF_KEY_ALS_THRESHOLD_MIGRATED_V1   "alsThresholdMigratedV1"
 #define PREF_KEY_ALS_THRESHOLD_MIGRATED_V2   "alsThresholdMigratedV2"
 #define PREF_KEY_SAVER_INTENSITY_MIGRATED_V1 "lightSaverIntensityMigratedV1"
+#define PREF_KEY_MAX_BRIGHTNESS_DYNAMIC_MIGRATED_V1 "lightMaxBrightnessDynamicMigratedV1"
 static bool s_coredump_on_request_enabled = false;
 static bool s_accel_shake_log_info_enabled = false;
 static bool s_vibe_log_info_enabled = false;
@@ -402,6 +403,7 @@ static bool s_settings_dbs_compacted_v1 = false;
 static bool s_als_threshold_migrated_v1 = false;
 static bool s_als_threshold_migrated_v2 = false;
 static bool s_saver_intensity_migrated_v1 = false;
+static bool s_max_brightness_dynamic_migrated_v1 = false;
 #ifdef CONFIG_APP_SCALING
 static uint8_t s_legacy_app_render_mode = 1; // Default to scaled mode
 #endif
@@ -623,6 +625,11 @@ static bool prv_set_s_backlight_motion_schedule(BacklightMotionSchedule *schedul
     return false;
   }
   s_backlight_motion_schedule = *schedule;
+  return true;
+}
+
+static bool prv_set_s_max_brightness_dynamic_migrated_v1(bool *migrated) {
+  s_max_brightness_dynamic_migrated_v1 = *migrated;
   return true;
 }
 
@@ -1445,6 +1452,7 @@ static void prv_pref_set(const char *key, const void *value, size_t val_len);
 void shell_prefs_init(void) {
   // Loaded from /shellpref below; reset so a re-init reflects flash, not RAM.
   s_saver_intensity_migrated_v1 = false;
+  s_max_brightness_dynamic_migrated_v1 = false;
 #ifdef CONFIG_SOC_QEMU_PEBBLE
   s_backlight_intensity = BACKLIGHT_INTENSITY_MAX; // Blinding
 #else
@@ -1515,6 +1523,22 @@ void shell_prefs_init(void) {
     s_backlight_preset = BacklightPreset_Advanced;
   }
   (void)prv_set_s_backlight_motion_schedule(&s_backlight_motion_schedule);
+
+#ifdef CONFIG_DYNAMIC_BACKLIGHT
+  // One-time: Max Brightness used to save dynamic mode Off. It now follows the
+  // room light, so move those watches to the Bright ramp instead of leaving
+  // them on Advanced without lux adaptation.
+  if (!s_max_brightness_dynamic_migrated_v1) {
+    if (s_backlight_preset == BacklightPreset_MaxBrightness &&
+        s_backlight_dynamic_mode == BacklightDynamicMode_Off) {
+      s_backlight_dynamic_mode = BacklightDynamicMode_Bright;
+      prv_pref_store(PREF_KEY_BACKLIGHT_DYNAMIC_MODE, &s_backlight_dynamic_mode,
+                     sizeof(s_backlight_dynamic_mode));
+    }
+    const bool migrated = true;
+    prv_pref_set(PREF_KEY_MAX_BRIGHTNESS_DYNAMIC_MIGRATED_V1, &migrated, sizeof(migrated));
+  }
+#endif
 
 #if CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY != BACKLIGHT_INTENSITY_MEDIUM
   // One-time: Battery Saver used to store BACKLIGHT_INTENSITY_MEDIUM on every

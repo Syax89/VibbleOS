@@ -328,9 +328,11 @@ From the design note for PebbleOS issue 3505.
   options it uses the wrist-tilt detector, at 26 Hz; in normal builds it uses
   the shake detector and *Shake sensitivity*.
 - Night hours: *Night off* (*Non di notte*) is on by default, from 22:00 to
-  07:00 local time. *Set times* (*Orari scelti*) changes the two hours with the
-  same start/end screen as other schedules. Turn *Night off* off to allow
-  motion at night. Changing these hours does not change the light preset.
+  07:00 local time; the Display row reads *On · except 22-07* (*Sì · tranne
+  22-07*). *Night hours* (*Orari di notte*) opens a screen titled *Night off*
+  with *From* (*Da*) and *To* (*A*) to change the two hours. Turn *Night off*
+  off to allow motion at night. Changing these hours does not change the light
+  preset.
 - While asleep: motion does not light the screen when the activity service
   reports light or restful sleep. Buttons, touch and other light sources still
   work. The sleep state updates every few minutes; if activity tracking is off,
