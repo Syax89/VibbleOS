@@ -179,8 +179,7 @@ section was checked on a watch.
   another is now kept as its own reading instead of overwriting it; a live heart
   rate request ends an automatic oxygen window at once instead of waiting for
   the next minute; the Health app refreshes the oxygen card after its detail
-  screen and no longer reloads all health data for every oxygen sample; Measure
-  HR ignores a cached reading taken before the measurement started; the heart
+  screen; the heart
   rate light-control calibration labels queued frames with the gain they were
   sampled with after a second-photodiode change; and a failed PPG interrupt
   acknowledgement or wakeup no longer leaves the PPG interrupt line low or the
@@ -188,8 +187,8 @@ section was checked on a watch.
 - With the experimental power options, Still mode counts the check interval
   that actually elapsed when the battery state changes it, and Wake on motion
   still uses shakes on watches whose accelerometer has no wrist tilt event.
-- *System > Information > Legal* shows `repebble.com/terms` again instead of
-  *Open on phone*, which did nothing when selected.
+- *System > Information > Legal* shows `repebble.com/terms` again instead of a
+  hint to open the phone, which did nothing when selected.
 - *Settings > Bluetooth*: the *Airplane mode* row says only *On* / *Off*
   (*Sì* / *No*) instead of the watch's own Bluetooth name.
 - *Settings > Quiet Time > Silence now* shows the state of *Non disturbare* in
@@ -211,7 +210,7 @@ section was checked on a watch.
   the screen is awake (button, wrist movement or touch wake). Not tried on a
   watch.
 - Workout: while paused, resting a finger on an action-bar icon (for example
-  *Stop*) no longer arms the hold that resumes the workout.
+  the stop icon) no longer arms the hold that resumes the workout.
 - Health: the *Last night* page reads the night's battery levels once per night
   instead of on every redraw, and oxygen updates no longer reload a week of
   health data on every sample. No change on screen.
