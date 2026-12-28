@@ -105,6 +105,7 @@ static void prv_push_result_dialog(ActionToggleContext *ctx) {
   };
   prv_setup_state_config(ctx, &config, ActionToggleDialogType_Result);
   SimpleDialog *simple_dialog = simple_dialog_create(config.window_name);
+  simple_dialog_set_fit_text(simple_dialog);
   prv_setup_dialog(simple_dialog_get_dialog(simple_dialog), &config, (void *)ctx);
   simple_dialog_set_icon_animated(simple_dialog, !ctx->config.impl->result_icon_static);
   simple_dialog_push(simple_dialog, prv_get_window_stack());

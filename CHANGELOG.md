@@ -173,14 +173,17 @@ section was checked on a watch.
 
 ### Fixed
 
-- Motion light: with *Backlight* off the row says *Off · light off* (*No ·
-  luce spenta*), not *On*; turning motion light off does not move the preset to
+- Motion light: with *Backlight* off the row still shows the choice and adds
+  the reason, *On · light off* (*Sì · luce spenta*) or *Off* (*No*), like the
+  Quick Action; turning motion light off does not move the preset to
   *Advanced*, and choosing a preset no longer turns motion light back on; the
   time summary reads *22-07* and fits with minutes (*On · no 22:30-07:00*). The
   Quick Action now has the same name (*Wake on motion* / *Luce al movimento*),
-  asks before switching and says why the light is blocked. With the
-  experimental options *Shake sensitivity* says *Not for the light* (*Non per
-  la luce*).
+  asks before switching, says why the light is blocked, and adapts long
+  messages to fit the result dialog. With the experimental options *Shake
+  sensitivity* keeps its value and adds the note *not for the light* (*non per
+  la luce*), for example *Medium-High · not for the light* (*Medio-alto · non
+  per la luce*).
 - Motion light: while the light cannot turn on (*Backlight* off, night hours,
   sleep, Quiet Time unless allowed), the watch unsubscribes the motion sensor
   and checks again on setting changes and every minute for the night hours and

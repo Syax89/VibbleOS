@@ -325,12 +325,15 @@ From the design note for PebbleOS issue 3505.
   with every light preset. **On by default**, also in *Standard*, *Battery
   Saver* and *Max Brightness*. Turning it off does not change the light preset,
   and choosing a preset does not turn it back on. With *Backlight* off the row
-  reads *Off · light off* (*No · luce spenta*), not *On*.
+  still shows the choice and adds the reason: *On · light off* (*Sì · luce
+  spenta*) while on, *Off* (*No*) while off; tapping it changes the choice as
+  usual.
 - What it does: a wrist movement lights the screen. In the experimental
   options it uses the wrist-tilt detector, at 26 Hz; in normal builds it uses
   the shake detector and *Shake sensitivity*. With the experimental options
-  *Shake sensitivity* only changes shakes (*Not for the light* / *Non per la
-  luce*).
+  *Shake sensitivity* keeps its chosen value and adds the note *not for the
+  light* (*non per la luce*), for example *Medium-High · not for the light*
+  (*Medio-alto · non per la luce*).
 - Night hours: *Night off* (*Non di notte*) is on by default, from 22:00 to
   07:00 local time; the Display row reads *On · no 22-07* (*Sì · no 22-07*),
   and with minutes, for example, *On · no 22:30-07:00*. *Night hours* (*Orari

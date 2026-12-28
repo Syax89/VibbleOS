@@ -774,7 +774,7 @@ static const char *prv_motion_light_summary(SettingsDisplayData *data) {
     return pbl_i18n_ctx_noop("DeviceState", "Off");
   }
   if (!backlight_is_enabled()) {
-    return pbl_i18n_noop("Off · light off");
+    return pbl_i18n_noop("On · light off");
   }
   if (!backlight_motion_schedule_is_enabled()) {
     return pbl_i18n_ctx_noop("DeviceState", "On");
@@ -871,10 +871,12 @@ static void prv_motion_light_draw_row_cb(SettingsCallbacks *context, GContext *c
   switch (prv_motion_light_item_from_row(row)) {
     case SettingsMotionLightEnabled:
       title = pbl_i18n_noop("Wake on motion");
-      if (!backlight_is_enabled()) {
-        subtitle = pbl_i18n_noop("Off · light off");
+      if (!backlight_is_motion_enabled()) {
+        subtitle = pbl_i18n_noop("Off");
+      } else if (!backlight_is_enabled()) {
+        subtitle = pbl_i18n_noop("On · light off");
       } else {
-        subtitle = backlight_is_motion_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+        subtitle = pbl_i18n_noop("On");
       }
       break;
     case SettingsMotionLightNightOff:

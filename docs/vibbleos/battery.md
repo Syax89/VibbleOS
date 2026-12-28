@@ -40,8 +40,9 @@ the display.
 and choosing a preset does not turn it back on. Its submenu has:
 
 - *Wake on motion*: a wrist movement lights the screen. Off means fewer
-  unwanted light-ups. With *Backlight* off the row reads *Off · light off*
-  (*No · luce spenta*), not *On*.
+  unwanted light-ups. With *Backlight* off the row still shows the choice and
+  adds the reason: *On · light off* (*Sì · luce spenta*) while on, *Off* (*No*)
+  while off; tapping it changes the choice as usual.
 - *Night off* (*Non di notte*): on by default, keeps motion from lighting the
   screen between 22:00 and 07:00, local time. Turn it off to allow motion all
   night. The Display row then reads *On · no 22-07* (*Sì · no 22-07*); with

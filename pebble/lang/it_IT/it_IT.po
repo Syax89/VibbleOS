@@ -3909,8 +3909,8 @@ msgstr "Altoparlante muto"
 msgid "Shake sensitivity"
 msgstr "Sensibilità scossa"
 
-msgid "Not for the light"
-msgstr "Non per la luce"
+msgid "%s · not for the light"
+msgstr "%s · non per la luce"
 
 msgid "Touchscreen"
 msgstr "Schermo tattile"
@@ -3960,8 +3960,8 @@ msgstr "Sì · %d lux"
 msgid "On · no %s"
 msgstr "Sì · no %s"
 
-msgid "Off · light off"
-msgstr "No · luce spenta"
+msgid "On · light off"
+msgstr "Sì · luce spenta"
 
 msgid "Night off"
 msgstr "Non di notte"
