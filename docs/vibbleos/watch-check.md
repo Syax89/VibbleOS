@@ -28,7 +28,7 @@ screen: try P1 before 22:00, or turn *Night off* off first.
 | # | Try | Yes / No |
 | --- | --- | --- |
 | P1 | In dim light, turn the wrist to look at the watch and hold it for half a second: the screen lights. *Package* in *Settings > System > Information* reads `prova28`. | |
-| P2 | *Settings > Display*: a *Wake on motion* row reads *On · except 22-7* (*On · no 22-07* in a build newer than `prova28`). Inside, *Night off* is on and *Night hours* opens with *From* and *To*. After 22:00 the wrist does not light the screen, a button still does. | |
+| P2 | *Settings > Display*: a *Wake on motion* row reads *On · no 22-07* (in `prova28` the older wording, "except 22-7"). Inside, *Night off* is on and *Night hours* opens with *From* and *To*. After 22:00 the wrist does not light the screen, a button still does. | |
 | P3 | Walk for a minute: today's steps go up. With *Shake to Close* on, two shakes still close a notification. | |
 
 ## Fixes after `prova28`
