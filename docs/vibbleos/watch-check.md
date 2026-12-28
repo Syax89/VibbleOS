@@ -49,7 +49,7 @@ Only for a build newer than `prova29`. Short of time? Try G1, G2 and G3.
 | --- | --- | --- |
 | G1 | On a watchface left alone for a few minutes, light off, hold a finger still for a second: no ring, nothing opens. Press a button and hold again: the menu opens. | |
 | G2 | Open the sleep, heart rate and blood oxygen details: dragging scrolls them, and a tap outside the button starts nothing. | |
-| G3 | Pause a workout, then rest a finger on the *Stop* icon for two seconds: it stays paused. | |
+| G3 | Pause a workout, then rest a finger on the stop icon at the side for two seconds: it stays paused. | |
 | G4 | On a day with an afternoon nap, open *Last night* in the evening: *Start* and *End* still show the night's battery levels. | |
 | G5 | *Measure oxygen* twice in a row, both with a result: the detail counts two readings more. | |
 | G6 | With *Oxygen* off, the oxygen detail shows a dash instead of the last reading. | |
