@@ -1,7 +1,7 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for test package
-`prova25`. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
+`prova26`. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
 firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
 restarts by itself, note what you were doing and stop.
@@ -18,9 +18,9 @@ Short of time after installing? Do only these.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| P1 | *Workout > Swimming* (*Allenamento > Nuoto*): touches do nothing while it runs, the buttons work. After two minutes end it; touch works again. | |
-| P2 | Activity card in *Health*, press Select and scroll down: *TODAY'S WORKOUTS* lists the workout you just ended. | |
-| P3 | From the watchface open the app menu 4 or 5 times holding a finger, then send the report: the log has the `MENUOPEN` timing lines. | |
+| P1 | From the watchface go to the timeline with Up and Down and come back, several times: the screens slide without jumps. | |
+| P2 | Open menus, *Health* and a few apps and scroll: the picture is clean, with no stripes, stuck lines or wrong colours. | |
+| P3 | Restart the watch from *Settings > System*: it starts as usual, and the *Package* line reads `prova26`. | |
 
 ## Start here
 
