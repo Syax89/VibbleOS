@@ -99,8 +99,8 @@ seconds.
 
 ## Experimental power options
 
-For developers, not in any release or normal package (the `prova27` to
-`prova29` trial packages have it on). `CONFIG_VIBBLE_POWER_EXPERIMENTS`
+For developers, not in any release or normal package (the trial packages from
+`prova27` on have it on). `CONFIG_VIBBLE_POWER_EXPERIMENTS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes these things
 on Time 2. With the option off the watch behaves as before.
 
@@ -135,13 +135,14 @@ STMicroelectronics, under the BSD-3-Clause license: see
 
 ## Shared minute wake-up
 
-For developers, not in any release or normal package (the `prova27` to
-`prova29` trial packages have it on). `CONFIG_VIBBLE_MINUTE_WAKEUPS`
+For developers, not in any release or normal package (the trial packages from
+`prova27` on have it on). `CONFIG_VIBBLE_MINUTE_WAKEUPS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) uses one wall-clock
 timer at each minute boundary instead of separate timers for the clock's DST and
 hourly chime check, activity minute work, battery sampling, the scheduled dark
-mode and minute ticks for a watchface. With the option off every service keeps
-its own timer and behavior is unchanged.
+mode, minute ticks for a watchface and the motion light's night and sleep
+check. With the option off every service keeps its own timer and behavior is
+unchanged.
 
 When it is on, all the minute work runs from the one timer in the high-priority
 work queue. The battery keeps its one-minute period, or its five-minute period
@@ -152,7 +153,7 @@ battery updates on charger events keep their own timers.
 Unit tests cover the shared timer and both option states; the code has not been
 tried on a watch and no power was measured. Expected saving: three or four
 wake-ups fewer per minute, about 4,320 to 5,760 a day, plus less work queued at
-the boundary. The risk is a missed or late minute update for one of the five
+the boundary. The risk is a missed or late minute update for one of the six
 users, for example an hourly chime, a dark mode change or a battery sample.
 
 ## To make the battery last longer
