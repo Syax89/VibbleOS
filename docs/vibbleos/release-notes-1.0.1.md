@@ -58,7 +58,7 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 - **Motion light** has one name, *Wake on motion* (*Luce al movimento*), also
   in Quick Actions, where it now asks before switching and says when the light
   is blocked. With *Backlight* off, its row in *Display* adds *light off* while it is on.
-- ***Do Not Disturb > Notifications*** says who closes the notification:
+- ***Quiet Time > Notifications*** says who closes the notification:
   *On · Closes by itself* or *On · You close it*.
 - **Turning oxygen on** shows a short notice: a reading can take up to two
   minutes.
