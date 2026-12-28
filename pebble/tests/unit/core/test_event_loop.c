@@ -38,6 +38,13 @@
 DEFINE_FFF_GLOBALS;
 
 // Buttons and force quit
+// Notification strip position used by the long-press ring test; display height when hidden.
+static int16_t s_strip_origin_y = PBL_DISPLAY_HEIGHT;
+int16_t notification_strip_get_obstruction_origin_y(void) {
+  return s_strip_origin_y;
+}
+extern GRect prv_touch_hold_hint_rect(void);
+
 FAKE_VALUE_FUNC(bool, pbl_delayed_work_reschedule, struct pbl_workq *, struct pbl_delayed_work *,
                 pbl_timeout_t);
 FAKE_VALUE_FUNC(bool, pbl_delayed_work_cancel, struct pbl_delayed_work *);
@@ -1029,6 +1036,17 @@ PBL_TEST(event_loop, touch_hold_shows_progress_hint_then_removes_it) {
   pbl_test_assert_eq(window_stack_remove_fake.call_count, 1);
   pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
+}
+
+PBL_TEST(event_loop, touch_hold_hint_moves_above_notification_strip) {
+  s_strip_origin_y = PBL_DISPLAY_HEIGHT;
+  const GRect hidden = prv_touch_hold_hint_rect();
+  s_strip_origin_y = PBL_DISPLAY_HEIGHT - 56;
+  const GRect shown = prv_touch_hold_hint_rect();
+  pbl_test_assert_eq(shown.origin.y, hidden.origin.y - 56);
+  pbl_test_assert_eq(shown.size.w, hidden.size.w);
+  pbl_test_assert_eq(shown.size.h, hidden.size.h);
+  s_strip_origin_y = PBL_DISPLAY_HEIGHT;
 }
 
 PBL_TEST(event_loop, touch_hold_hint_cancels_with_the_hold) {

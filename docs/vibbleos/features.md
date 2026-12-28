@@ -25,7 +25,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Auto-dismiss in Quiet Time](guide.md#auto-dismiss-in-quiet-time): notifications can leave the screen by themselves | *Settings > Quiet Time > Alerts* | Off | Tests | Longest menu label not checked for width |
+| [Auto-dismiss in Quiet Time](guide.md#auto-dismiss-in-quiet-time): notifications can leave the screen by themselves | *Settings > Quiet Time > Notifications* | Off | Tests | Longest menu label not checked for width |
 | [Next notification peek](guide.md#next-notification-peek): a down arrow and a banner show the next one | Notification pop-ups and cards, rectangular screens | On | Emulator | Round screens unchanged |
 | [Larger emoji](guide.md#larger-emoji): emoji as big as the text | *Settings > Display > Text Size > Larger* | Only with that text size | Emulator | Some flags and combined emoji draw wrongly |
 | [Flags at a line end](guide.md#flags-at-a-line-end): no more repeated word piece or extra flag | Message text | On | Tests, emulator | Other flag limits remain |

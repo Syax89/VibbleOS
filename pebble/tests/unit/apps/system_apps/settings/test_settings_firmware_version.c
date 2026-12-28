@@ -26,3 +26,11 @@ PBL_TEST(settings_firmware_version, other_builds_show_their_tag) {
 PBL_TEST(settings_firmware_version, empty_tag_falls_back_to_the_short_version) {
   pbl_test_assert_str_eq(prv_shown(""), "v0");
 }
+
+PBL_TEST(settings_firmware_version, experimental_flag_follows_build) {
+#ifdef CONFIG_EXPERIMENTAL_FEATURES
+  pbl_test_assert(settings_experimental_enabled());
+#else
+  pbl_test_assert(!settings_experimental_enabled());
+#endif
+}

@@ -9,6 +9,7 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/app_malloc.h>
+#include <pebble/apps/system/health/spo2_enable_notice.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -320,9 +321,14 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       activity_prefs_set_hrm_activity_tracking_enabled(
           !activity_prefs_hrm_activity_tracking_is_enabled());
       break;
-    case SettingsHealthSpO2Enabled:
-      activity_prefs_set_spo2_enabled(!activity_prefs_spo2_is_enabled());
+    case SettingsHealthSpO2Enabled: {
+      const bool enabled = !activity_prefs_spo2_is_enabled();
+      activity_prefs_set_spo2_enabled(enabled);
+      if (enabled) {
+        health_spo2_enable_notice_show();
+      }
       break;
+    }
     case SettingsHealthSpO2MonitoringInterval:
       prv_spo2_interval_menu_push((SettingsHealthData *)context);
       break;

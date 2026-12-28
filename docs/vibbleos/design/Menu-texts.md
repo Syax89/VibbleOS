@@ -35,7 +35,7 @@ one name, *Non disturbare*.
 | Sounds & Vibration | Notifications, On Disconnect, System, Disabled, Standard - Basso | Look like other menus; long values (inferred) | Notification pulse; Phone disconnect; Vibration strength; None / Low / Medium / High | Vibra notifiche; Se si scollega; Forza vibrazioni; Nessuna / Basso / Medio / Alto | yes |
 | Quiet Time | Manual → Manuale | Reads as a mode, not as silence now (inferred) | Silence now | Silenzio ora | yes |
 | Quiet Time | Calendar Aware → Con calendario; Interruptions → Interruzioni | Opposite-sounding commands (inferred) | Calendar events; Exceptions: Silence all / Calls only | Da calendario; Eccezioni: Silenzia tutto / Solo chiamate | yes |
-| Quiet Time | Notifications; Off / On - Si chiude / On - Resta | Same name as the Notifications menu (inferred) | Alerts; Off / On · Auto-hide / On · Stays | Avvisi; No / Sì · Si chiude / Sì · Resta | yes |
+| Quiet Time | Notifications; Off / On - Si chiude / On - Resta | Same name as the Notifications menu (inferred) | Notifications; Off / On · Closes by itself / On · You close it | Notifiche; No / Sì · Si chiude da sola / Sì · Chiudi tu | yes |
 | Quiet Time > light | Motion, Notifications, Disable | Do not say that they turn the light on (inferred) | On movement; On notification; Disable | Al movimento; Alla notifica; Disattiva | yes |
 
 ## Settings: buttons, gestures, lock, display

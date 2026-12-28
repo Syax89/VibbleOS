@@ -30,3 +30,11 @@ const char *settings_package_label(void) {
   return "dev";
 #endif
 }
+
+bool settings_experimental_enabled(void) {
+#ifdef CONFIG_EXPERIMENTAL_FEATURES
+  return true;
+#else
+  return false;
+#endif
+}

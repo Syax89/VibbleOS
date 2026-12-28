@@ -215,13 +215,14 @@ away from a passing glance, not from someone who wants to read them.
 
 ## Auto-dismiss in Quiet Time
 
-- Where: *Settings > Quiet Time > Alerts*. Default on this fork:
-  *On · Stays* (no auto-dismiss).
-- Steps: press Select to cycle *On · Stays*, *On · Auto-hide*, *Off*.
-- What the wearer sees: with *On · Auto-hide*, a notification leaves the screen
-  after the usual timeout and stays in the history. *Off* hides notifications
-  during Quiet Time.
-- Open points: check the width and translation of the longest label.
+- Where: *Settings > Quiet Time > Notifications*. Default on this fork:
+  *On · You close it* (no auto-dismiss).
+- Steps: press Select to cycle *On · You close it*, *On · Closes by itself*,
+  *Off*.
+- What the wearer sees: with *On · Closes by itself*, a notification leaves the
+  screen after the usual timeout and stays in the history. With *On · You close
+  it* it stays on screen until you close it. *Off* hides notifications during
+  Quiet Time.
 
 ## Music clock size
 
@@ -481,7 +482,9 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   and how many there are. With one reading or none it says why there is no chart.
 - **Turn on oxygen:** while oxygen is off the detail says so and the button
   reads *Turn on oxygen* (*Attiva ossigeno*); pressing Select or tapping it turns
-  oxygen monitoring on, then the button reads *Measure oxygen*.
+  oxygen monitoring on, then the button reads *Measure oxygen*. Turning it on in
+  Settings or from that button shows a short notice: a reading can take up to 2
+  minutes, and after an empty check the next one waits longer.
 - **Measure oxygen:** on the detail screen press Select or tap *Measure oxygen*,
   with the watch worn snugly and the charger unplugged, and keep your arm still.
   "Measuring…" shows with the lungs icon for at most two minutes (a trial
@@ -553,7 +556,9 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   more when the heart rate shows the watch is worn and at least 5 beats below
   the resting value. It adds no sensor time: it uses the readings above, and
   with *Heart rate checks* set to *Never* no short nap is recorded. It changes
-  what Health and the timeline show; not tried on a watch.
+  what Health and the timeline show; not tried on a watch. Naps are kept out of
+  the day's sleep total and deep-sleep figure, which only cover regular sleep
+  like the day bar and *Last night*.
 
 ## Measure heart rate now
 
@@ -1044,7 +1049,8 @@ The pack starts from the community translation in
   version in full, `1.0.0` on a release build tagged for that number, or the
   full `1.0.0-186-g19794f0` on a build after it. The *Package* line below shows
   the package label, `prova28` for this trial package, read from
-  `VIBBLE_PACKAGE` at build time.
+  `VIBBLE_PACKAGE` at build time. The *Experimental* line says whether the
+  experimental options are on in this build.
 - [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0) was released on
   24 December 2026, as an experimental pre-release.
 - **Updates are manual.** The watch does not update itself from VibbleOS: you

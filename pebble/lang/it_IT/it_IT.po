@@ -3882,11 +3882,11 @@ msgstr "Raggruppa mittenti"
 msgid "Silence all"
 msgstr "Silenzia tutto"
 
-msgid "On · Auto-hide"
-msgstr "Sì · Si chiude"
+msgid "On · Closes by itself"
+msgstr "Sì · Si chiude da sola"
 
-msgid "On · Stays"
-msgstr "Sì · Resta"
+msgid "On · You close it"
+msgstr "Sì · Chiudi tu"
 
 msgid "On movement"
 msgstr "Al movimento"
@@ -4333,3 +4333,11 @@ msgstr "Bracciate"
 
 msgid "TODAY'S WORKOUTS"
 msgstr "ALLENAMENTI DI OGGI"
+
+#. VibbleOS
+msgid "A reading can take up to 2 minutes. After an empty check, the next one waits longer."
+msgstr "Una lettura può richiedere fino a 2 minuti. Dopo un tentativo a vuoto, il successivo arriva più tardi."
+
+#. VibbleOS
+msgid "Experimental"
+msgstr "Sperimentali"

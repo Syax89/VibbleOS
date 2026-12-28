@@ -63,6 +63,7 @@ enum {
   SystemInformationItemBtAddress = 0,
   SystemInformationItemFirmware,
   SystemInformationItemPackage,
+  SystemInformationItemExperimental,
   SystemInformationItemLanguage,
   SystemInformationItemRecovery,
   SystemInformationItemBootloader,
@@ -234,6 +235,7 @@ static const char *s_information_titles[SystemInformationItem_Count] = {
   [SystemInformationItemBtAddress] = pbl_i18n_noop("Bluetooth ID"),
   [SystemInformationItemFirmware] = pbl_i18n_noop("Firmware"),
   [SystemInformationItemPackage] = pbl_i18n_noop("Package"),
+  [SystemInformationItemExperimental] = pbl_i18n_noop("Experimental"),
   [SystemInformationItemLanguage] = pbl_i18n_noop("Language"),
   [SystemInformationItemRecovery] = pbl_i18n_noop("Recovery version"),
   [SystemInformationItemBootloader] = pbl_i18n_noop("Startup version"),
@@ -264,7 +266,11 @@ static void prv_information_draw_row_callback(GContext *ctx, const Layer *cell_l
 
   const char *title = pbl_i18n_get(s_information_titles[cell_index->row], data);
   const char *subtitle = info->subtitle_text[cell_index->row];
-  if (cell_index->row == SystemInformationItemLegal) {
+  if (cell_index->row == SystemInformationItemExperimental) {
+    subtitle = pbl_i18n_get(settings_experimental_enabled() ? pbl_i18n_noop("On")
+                                                            : pbl_i18n_noop("Off"),
+                            data);
+  } else if (cell_index->row == SystemInformationItemLegal) {
     subtitle = pbl_i18n_get(subtitle, data);
   }
   menu_cell_basic_draw(ctx, cell_layer, title, subtitle, nullptr);

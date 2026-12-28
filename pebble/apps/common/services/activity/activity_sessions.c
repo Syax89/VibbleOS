@@ -347,8 +347,9 @@ static bool prv_compute_sleep_stats(time_t now_utc, time_t min_end_utc, time_t m
     if ((session->type == ActivitySessionType_Sleep) ||
         (session->type == ActivitySessionType_Nap)) {
       rv = true;
-      // Accumulate sleep container stats
-      if (session_exit_utc <= max_end_utc) {
+      // A nap stays a session but is not part of the sleep total: the day bar and Last night
+      // only show regular sleep, so the numbers must match them.
+      if ((session->type == ActivitySessionType_Sleep) && (session_exit_utc <= max_end_utc)) {
         stats->total_minutes += session->length_min;
       }
       // Only regular sleep (not naps) should affect the enter and exit times
@@ -366,8 +367,9 @@ static bool prv_compute_sleep_stats(time_t now_utc, time_t min_end_utc, time_t m
       stats->last_exit_utc = PBL_MAX(session_exit_utc, stats->last_exit_utc);
     } else if ((session->type == ActivitySessionType_RestfulSleep) ||
                (session->type == ActivitySessionType_RestfulNap)) {
-      if (session_exit_utc <= max_end_utc) {
-        // Accumulate restful sleep stats
+      if ((session->type == ActivitySessionType_RestfulSleep) &&
+          (session_exit_utc <= max_end_utc)) {
+        // Accumulate restful sleep stats; a restful nap is not part of the night either
         stats->restful_minutes += session->length_min;
       }
       stats->last_deep_exit_utc = PBL_MAX(stats->last_deep_exit_utc, session_exit_utc);

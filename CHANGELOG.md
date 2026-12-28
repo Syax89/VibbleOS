@@ -189,6 +189,19 @@ section was checked on a watch.
   and checks again on setting changes and every minute for the night hours and
   sleep state. Shake gestures and step counting are unchanged. Covered by unit
   tests, not tried on a watch.
+- Sleep totals no longer include daytime naps: the day's sleep number and deep sleep now match
+  the day bar and *Last night*, which already left naps out. Nap sessions are still kept.
+- Hold on the watchface: the progress ring sits above the notification strip when one is
+  showing, instead of covering its text.
+- *Quiet Time > Notifications* (*Non disturbare > Notifiche*) labels say who closes the
+  notification: *Off* (*No*), *On · Closes by itself* (*Sì · Si chiude da sola*) and
+  *On · You close it* (*Sì · Chiudi tu*). The row is now named like the Notifications menu.
+- Turning oxygen on shows a short notice: a reading can take up to 2 minutes, and after an
+  empty check the next one waits longer.
+- *Settings > System > Information* has an *Experimental* (*Sperimentali*) row saying whether
+  the experimental options are on in this build.
+- A cancelled display transfer clears any pending end-of-frame signal, so the next screen
+  update cannot mistake it for its own.
 - Fewer exchanges with the touch panel and the backlight chip for each touch and
   each light change, and lighter arithmetic for each motion sample. No change in
   what you see; not tried on a watch, and the time saved is not measured.

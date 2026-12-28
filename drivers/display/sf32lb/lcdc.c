@@ -329,6 +329,8 @@ static void prv_stop_frame(const struct pbl_display_sf32lb_lcdc *lcdc) {
   prv_modify(lcdc, SF32LB52_LCDC_SETTING_OFFSET,
              LCDC_SETTING_JDI_PARL_INTR_MASK | LCDC_SETTING_EOF_MASK, 0U);
   prv_write(lcdc, SF32LB52_LCDC_JDI_PAR_CTRL_OFFSET, 0U);
+  // Drop any end-of-frame status left by the stopped scan, or the next update could see it as done.
+  prv_write(lcdc, SF32LB52_LCDC_IRQ_OFFSET, prv_read(lcdc, SF32LB52_LCDC_IRQ_OFFSET));
   prv_rows_to_222(lcdc);
   pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
 }

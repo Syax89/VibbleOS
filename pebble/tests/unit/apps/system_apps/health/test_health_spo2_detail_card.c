@@ -7,6 +7,7 @@
 #include <pbl/util/math.h>
 
 #include <apps/normal/system/health/data.h>
+#include <apps/normal/system/health/detail_card.h>
 #include <apps/normal/system/health/hr_measure.h>
 #include <apps/normal/system/health/spo2_chart.h>
 #include <apps/normal/system/health/spo2_detail_card.h>
@@ -14,6 +15,7 @@
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/services/time.h>
+#include <pebble/ui/dialogs/simple_dialog.h>
 
 // Setup and Teardown
 ////////////////////////////////////
@@ -45,6 +47,13 @@ void health_spo2_measure_start(HrMeasureUiCallback callback, void *context) {
 void hr_measure_detach(void) {
 }
 
+static int s_enable_notices;
+SimpleDialog *simple_dialog_create(const char *dialog_name) {
+  (void)dialog_name;
+  s_enable_notices++;
+  return nullptr;
+}
+
 PBL_TEST_SETUP(health_spo2_detail_card) {
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -65,6 +74,7 @@ PBL_TEST_SETUP(health_spo2_detail_card) {
   time_util_update_timezone(&tz_info, 0, 0);
   fake_rtc_init(0, 100000);
   s_spo2_enabled = true;
+  s_enable_notices = 0;
 }
 
 PBL_TEST_TEARDOWN(health_spo2_detail_card) {
@@ -166,4 +176,18 @@ PBL_TEST(health_spo2_detail_card, chart_empty) {
   health_spo2_chart_init(&chart, &(HealthSpo2ChartData){});
   pbl_test_assert_eq(chart.latest_hour, -1);
   pbl_test_assert_eq(chart.min_percent, 0);
+}
+
+
+PBL_TEST(health_spo2_detail_card, turning_on_shows_the_timing_notice) {
+  s_spo2_enabled = false;
+  const ActivitySpO2History history = {};
+  HealthDetailCard *card =
+      (HealthDetailCard *)health_spo2_detail_card_create(&(HealthData){}, &history);
+  card->action.activate(card->action.context);
+#ifdef CONFIG_SERVICE_HRM
+  pbl_test_assert(s_spo2_enabled);
+#endif
+  pbl_test_assert_eq(s_enable_notices, 1);
+  health_spo2_detail_card_destroy((Window *)card);
 }

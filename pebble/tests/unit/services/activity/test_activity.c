@@ -1661,6 +1661,42 @@ PBL_TEST(activity, sleep_totals_cleared_on_session_delete) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Naps stay sessions but do not enter the sleep total, which the bar and Last night exclude
+PBL_TEST(activity, naps_not_counted_in_sleep_totals) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  ActivityState *state = activity_private_state();
+  state->activity_sessions_count = 0;
+  const time_t now = pbl_realtime();
+  const ActivitySession sessions[] = {
+    {.type = ActivitySessionType_Sleep,
+     .start_utc = now - (2 * PBL_SEC_PER_HOUR),
+     .length_min = 60},
+    {.type = ActivitySessionType_RestfulSleep,
+     .start_utc = now - PBL_SEC_PER_HOUR,
+     .length_min = 20},
+    {.type = ActivitySessionType_Nap,
+     .start_utc = now - (40 * PBL_SEC_PER_MIN),
+     .length_min = 30},
+    {.type = ActivitySessionType_RestfulNap,
+     .start_utc = now - (30 * PBL_SEC_PER_MIN),
+     .length_min = 10},
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(sessions); i++) {
+    state->activity_sessions[i] = sessions[i];
+  }
+  state->activity_sessions_count = PBL_ARRAY_SIZE(sessions);
+  state->sleep_sessions_modified = false;
+
+  activity_sessions_prv_minute_handler(now);
+
+  pbl_test_assert_eq(state->sleep_data.total_minutes, 60);
+  pbl_test_assert_eq(state->sleep_data.restful_minutes, 20);
+  pbl_test_assert_eq(state->sleep_data.enter_at_minute, 15 * 60); // 15:00 in minutes
+}
+
+// ---------------------------------------------------------------------------------------
 // Test that sleep sessions get registered in the correct day
 PBL_TEST(activity, sleep_history) {
   // Start activity tracking. This method assumes it can be called from any task, so we must

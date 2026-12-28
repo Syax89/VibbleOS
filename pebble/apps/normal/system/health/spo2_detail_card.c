@@ -3,6 +3,8 @@
 
 #include "spo2_detail_card.h"
 
+#include <pebble/apps/system/health/spo2_enable_notice.h>
+
 #include "detail_card.h"
 #include "hr_measure.h"
 #include "spo2_chart.h"
@@ -333,6 +335,7 @@ static void prv_action_activate(void *context) {
 #ifdef CONFIG_SERVICE_HRM
     activity_prefs_set_spo2_enabled(true);
 #endif
+    health_spo2_enable_notice_show();
     card_data->enabled = true;
     ActivitySpO2History *today = app_malloc_check(sizeof(*today));
     health_data_spo2_get_today(today);

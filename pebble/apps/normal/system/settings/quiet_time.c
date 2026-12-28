@@ -493,9 +493,9 @@ static const char *prv_get_dnd_notifications_subtitle(void *i18n_key) {
     return pbl_i18n_get("Off", i18n_key);
   }
   if (alerts_preferences_dnd_get_auto_dismiss()) {
-    return pbl_i18n_get("On · Auto-hide", i18n_key);
+    return pbl_i18n_get("On · Closes by itself", i18n_key);
   }
-  return pbl_i18n_get("On · Stays", i18n_key);
+  return pbl_i18n_get("On · You close it", i18n_key);
 }
 
 static void prv_cycle_dnd_notifications(void) {
@@ -624,7 +624,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = prv_get_dnd_mask_subtitle(data);
       break;
     case QuietTimeItemNotifications:
-      title = pbl_i18n_get("Alerts", data);
+      title = pbl_i18n_get("Notifications", data);
       subtitle = prv_get_dnd_notifications_subtitle(data);
       break;
     case QuietTimeItemBacklight:

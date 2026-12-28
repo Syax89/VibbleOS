@@ -68,6 +68,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/struct.h>
+#include <pbl/util/testing.h>
 #include <pbl/wire/wire.h>
 
 #include <pebble/services/alarms/alarm.h>
@@ -213,11 +214,17 @@ static bool prv_touch_hold_allowed(void) {
   return (app_id != INSTALL_ID_INVALID) && (app_id != APP_ID_QUICK_LAUNCH_NOTHING);
 }
 
+//! Bottom-centered on the watchface, or above a notification strip when one is showing.
+PBL_T_STATIC GRect prv_touch_hold_hint_rect(void) {
+  const int16_t size = TOUCH_HOLD_HINT_SIZE;
+  const int16_t bottom =
+      PBL_MIN(PBL_DISPLAY_HEIGHT, notification_strip_get_obstruction_origin_y());
+  return GRect((PBL_DISPLAY_WIDTH - size) / 2, bottom - TOUCH_HOLD_HINT_MARGIN - size, size, size);
+}
+
 static void prv_touch_hold_hint_update_proc(Layer *layer, GContext *ctx) {
   (void)layer;
-  const int16_t size = TOUCH_HOLD_HINT_SIZE;
-  const GRect ring = GRect((PBL_DISPLAY_WIDTH - size) / 2,
-                           PBL_DISPLAY_HEIGHT - TOUCH_HOLD_HINT_MARGIN - size, size, size);
+  const GRect ring = prv_touch_hold_hint_rect();
   graphics_context_set_antialiased(ctx, true);
   // A dark track under a white arc stays visible on both light and dark watchfaces.
   graphics_context_set_stroke_width(ctx, TOUCH_HOLD_HINT_TRACK_STROKE);
