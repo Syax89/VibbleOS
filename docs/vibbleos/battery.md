@@ -99,8 +99,8 @@ seconds.
 
 ## Experimental power options
 
-For developers, not in any published or normal package (the `prova28` trial
-package has it on). `CONFIG_VIBBLE_POWER_EXPERIMENTS`
+For developers, not in any release or normal package (the `prova27` and
+`prova28` trial packages have it on). `CONFIG_VIBBLE_POWER_EXPERIMENTS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes these things
 on Time 2. With the option off the watch behaves as before.
 
@@ -111,7 +111,7 @@ on Time 2. With the option off the watch behaves as before.
 | Internal clock calibrated every 5 minutes instead of 1 | It follows temperature changes more slowly |
 | Anti-freeze check every 14 seconds instead of 10 | A freeze is caught a little later |
 | Stuck motion interrupt recovered every 15 seconds instead of 5, when only shakes are watched | Slower recovery |
-| *Wake on motion* uses a wrist tilt detector inside the sensor, at 26 Hz | The light may come on at the wrong time or not at all, and **power use may go up** |
+| *Wake on motion* uses a wrist tilt detector inside the sensor, at 26 Hz: turning the wrist lights the screen, shaking does not | The light may come on at the wrong time or not at all, and **power use may go up** |
 | The audio chip's clock and its feed from the main crystal are switched off while nothing plays or records | Sounds or **dictation may stop working**: try both. The chip maker's software never switches them off |
 
 **Removed: switching off the second power output (BUCK2).** On a Time 2 that
@@ -135,7 +135,8 @@ STMicroelectronics, under the BSD-3-Clause license: see
 
 ## Shared minute wake-up
 
-For developers, not in any published or normal package. `CONFIG_VIBBLE_MINUTE_WAKEUPS`
+For developers, not in any release or normal package (the `prova27` and
+`prova28` trial packages have it on). `CONFIG_VIBBLE_MINUTE_WAKEUPS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) uses one wall-clock
 timer at each minute boundary instead of separate timers for the clock's DST and
 hourly chime check, activity minute work, battery sampling, the scheduled dark

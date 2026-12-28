@@ -330,11 +330,12 @@ From the design note for PebbleOS issue 3505.
   spenta*) while on, *Off* (*No*) while off; tapping it changes the choice as
   usual.
 - What it does: a wrist movement lights the screen. In the experimental
-  options it uses the wrist-tilt detector, at 26 Hz; in normal builds it uses
-  the shake detector and *Shake sensitivity*. With the experimental options
-  *Shake sensitivity* keeps its chosen value and adds the note *not for the
-  light* (*non per la luce*), for example *Medium-High · not for the light*
-  (*Medio-alto · non per la luce*).
+  options it uses the wrist-tilt detector, at 26 Hz (turn the wrist: a shake
+  does not light the screen); in normal builds it uses the shake detector and
+  *Shake sensitivity*. With the experimental options *Shake sensitivity* keeps
+  its chosen value and adds the note *not for the light* (*non per la luce*),
+  for example *Medium-High · not for the light* (*Medio-alto · non per la
+  luce*).
 - Night hours: *Night off* (*Non di notte*) is on by default, from 22:00 to
   07:00 local time; the Display row reads *On · no 22-07* (*Sì · no 22-07*),
   and with minutes, for example, *On · no 22:30-07:00*. *Night hours* (*Orari
@@ -551,8 +552,8 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   not been measured, and it has not been tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
 - **Short naps (experimental build only):** `CONFIG_VIBBLE_NAP_HEART_RATE`,
-  **off by default** and in no published package (needs
-  `CONFIG_EXPERIMENTAL_FEATURES`), records a daytime nap of about 20 minutes or
+  **off by default** and in no release; on in the `prova27` and `prova28` trial
+  packages (needs `CONFIG_EXPERIMENTAL_FEATURES`), records a daytime nap of about 20 minutes or
   more when the heart rate shows the watch is worn and at least 5 beats below
   the resting value. It adds no sensor time: it uses the readings above, and
   with *Heart rate checks* set to *Never* no short nap is recorded. It changes

@@ -56,7 +56,10 @@ Most of this has not been tried on a watch.
 - **Sleep:** a *Last night* page, and a fix for sleep left uncounted with a
   watchface that reads motion often.
 - **Notification strip** at the bottom of the watchface, off by default.
-- **Light:** backlight colour and night colour chosen on the watch.
+- **Light:** backlight colour and night colour chosen on the watch. Wrist
+  movement lights the screen by default, but not at night or while you sleep.
+- **Eight more workout types** (swimming, cycling, rowing and others). The
+  official phone app does not record them.
 - **Dictation lock** to keep recording through a pause.
 - **Fixes** for Bluetooth security, fast scrolling and more.
 

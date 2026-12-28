@@ -5,7 +5,7 @@ orphan: true
 # VibbleOS 1.0.1: draft notes
 
 **Not released yet.** There is no 1.0.1 tag and no file to download. This draft
-describes the code on `main` on 27 December 2026 and changes until the release.
+describes the code on `main` on 28 December 2026 and changes until the release.
 The latest release is [1.0.0](release-notes.md).
 
 **Experimental firmware, for the Pebble Time 2 only.** A bad firmware can leave a
@@ -33,6 +33,12 @@ while.
   can fade in; calls can light the screen separately from notifications.
 - **Dictation lock:** press Up while it says *Listening* to keep recording
   through a pause, up to 15 seconds.
+- **Motion light:** *Wake on motion* is now its own row in *Display*, on by
+  default in every light preset. It stays off while you sleep and at night, and
+  you can set the night hours.
+- **Eight more workout types:** *Cycling*, *Strength*, *Swimming*, *Skiing*,
+  *Pickleball*, *Tennis*, *Boxing* and *Rowing*, started by hand. The official
+  Pebble phone app does not know them and does not record those workouts.
 
 How to use each one is in the [guide](guide.md). The full list of changes is in
 the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
@@ -45,6 +51,10 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   *Battito* instead of FC, *Sì/No* in switches, *Quadranti*, *Linea tempo*,
   *Elenco app*, one name *Non disturbare*; notification actions say when they
   act on the phone.
+- **At night**, from 22:00 to 07:00, moving the wrist no longer lights the
+  screen; buttons and touch still do. Turn off *Night off* in *Settings >
+  Display > Wake on motion* to get it back.
+- **Max Brightness** now follows the room light too.
 - **Health off:** the Health and Workout apps say where to turn it on, and the
   greyed rows explain what to do when tapped.
 - **Workout:** a right swipe goes back on the Timer and Choose Workout screens.
@@ -75,6 +85,8 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 - Bluetooth security: nearby devices can no longer remove your pairing, block
   Bluetooth or pair without a prompt. The Bluetooth fixes of PebbleOS 4.48.4 are
   included.
+- Timed blood oxygen readings now wait up to two minutes instead of giving up
+  after 45 seconds.
 - Sleep and steps were not counted with a watchface or app that reads motion
   often.
 - Words are no longer lost when a notification covers a dictation.
@@ -99,6 +111,8 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   try it with.
 - Blood oxygen does not reach Apple Health or Health Connect: the Pebble phone
   app, in its public code of 22 December 2026, does not copy it there.
+- The official Pebble phone app does not record workouts of the eight new types;
+  they stay visible on the watch.
 - Battery life: no saving has been measured.
 - Start and response times are in [firmware timing](performance.md).
 
@@ -121,8 +135,12 @@ prova.
   avviso *Lettura incerta* alla fine); *Misura
   battito*; pagina *Stanotte*; colore della luce scelto dall'orologio; luce
   delle chiamate separata; lucchetto della dettatura (**Su** mentre è
-  *In ascolto*, al massimo 15 secondi).
-- **Cambia per te:** impostazioni riordinate; la dettatura aspetta 2,5 secondi di
+  *In ascolto*, al massimo 15 secondi); *Luce al movimento* con una riga sua in
+  *Display*, accesa di serie; otto nuovi allenamenti (*Ciclismo*, *Forza*,
+  *Nuoto*, *Sci*, *Pickleball*, *Tennis*, *Boxe*, *Canottaggio*).
+- **Cambia per te:** dalle 22 alle 7, e mentre dormi, muovere il polso non
+  accende lo schermo (l'orario di notte si spegne da *Non di notte*);
+  impostazioni riordinate; la dettatura aspetta 2,5 secondi di
   silenzio; le chiamate accendono lo schermo anche se avevi spento la luce delle
   notifiche; nomi più chiari (*Ossigeno*, *Battito*, *Sì/No*, *Quadranti*,
   *Linea tempo*); in Allenamento lo scorrimento a destra torna indietro;
@@ -133,5 +151,7 @@ prova.
   fuso.
 - **Ossigeno e telefono:** oggi l'app del telefono non lo scrive in Salute di
   iPhone né in Health Connect.
+- **Allenamenti e telefono:** l'app ufficiale non conosce gli otto nuovi tipi
+  e non li registra; restano sull'orologio.
 - **Limiti:** sull'unico Time 2 provato l'ossigeno è riuscito solo al quarto
   tentativo; quasi tutte le novità non sono ancora provate sull'orologio.

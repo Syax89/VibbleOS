@@ -61,15 +61,17 @@ section was checked on a watch.
   an emulator test that finds texts that do not fit.
 - More [experimental power options](docs/vibbleos/battery.md#experimental-power-options):
   fewer periodic checks and larger motion batches, among others. **Off by
-  default**, in no published package, no saving measured.
+  default**, in no release, on in the `prova27` and `prova28` trial packages;
+  no saving measured.
 - A [shared minute wake-up](docs/vibbleos/battery.md#shared-minute-wake-up) for
   developers: one timer instead of separate ones for the clock check, activity,
   battery, dark mode and watchface minute ticks. **Off by default**, in no
-  published package, no saving measured.
+  release, on in the `prova27` and `prova28` trial packages; no saving measured.
 - Sleep: with heart rate monitoring on, a good timed reading also proves that the
   watch is worn, so a very still night is less likely to be discarded. Tried only in a
   computer simulation ([sleep tracking](docs/vibbleos/sleep.md#heart-sensor-at-night)).
-- Experimental, **off by default** and in no published package: short daytime
+- Experimental, **off by default**, in no release, on in the `prova27` and
+  `prova28` trial packages: short daytime
   naps (`CONFIG_VIBBLE_NAP_HEART_RATE`, needs `CONFIG_EXPERIMENTAL_FEATURES`).
   A daytime sleep of about 20 minutes or more can be kept when every sleep
   minute is between 12:00 and 21:00 and at least one has a heart-rate reading

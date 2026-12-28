@@ -1,11 +1,15 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for test package
-`prova28`, built with the [experimental options](battery.md#experimental-power-options)
-on. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
-firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
-line if your build does not have that screen or setting. If the watch freezes or
-restarts by itself, note what you were doing and stop.
+`prova28`, built with the experimental options on: the
+[power options](battery.md#experimental-power-options), the
+[shared minute wake-up](battery.md#shared-minute-wake-up),
+[short naps](sleep.md#short-naps-with-heart-rate) and hands-free calls with the
+*Call* app. Install it as in [Install on a Pebble Time 2](install.md), keeping
+the official firmware file at hand. Answer each line **yes** or **no**; for a
+no, add what you saw. Skip a line if your build does not have that screen or
+setting. If the watch freezes or restarts by itself, note what you were doing
+and stop.
 
 *Firmware* and *Package* lines in *Settings > System > Information*: ______________________
 
@@ -29,14 +33,14 @@ screen: try P1 before 22:00, or turn *Night off* off first.
 
 ## Experimental options
 
-Only in this package. None of them has been confirmed on a watch. If something
+Only in trial packages. None of them has been confirmed on a watch. If something
 goes wrong, install the previous package again.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| E1 | After turning the wrist several times a day: the screen does not light by itself. | |
+| E1 | With *Settings > Display > Wake on motion* on, outside *Night hours*: turning the wrist lights the screen (shaking does not), and over a day it does not light by itself. | |
 | E2 | After a day of use, the battery lasted as long as before or longer. | |
-| E3 | After a short daytime nap (about half an hour), *Health* shows it. | |
+| E3 | *Health tracking* on and *Heart rate checks* not *Never*, watch on the wrist: nap for about half an hour between 12:00 and 21:00. *Health* shows it. It counts only if the heart rate drops at least 5 beats below your resting value (70 unless changed), so for a no, note your heart rate and the check interval. | |
 | E4 | With *Hands-free Calls* on (*Settings > System > Developer > Calls*): a call can be answered and heard on the watch. | |
 
 ## Start here
