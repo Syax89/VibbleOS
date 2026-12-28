@@ -162,6 +162,9 @@ section was checked on a watch.
 
 ### Fixed
 
+- Screen transitions of the watchface, Health and actions no longer skip the
+  frames that come while the display is still busy. Covered by a unit test, not
+  tried on a watch.
 - Menu scrolling: a quick flick no longer shoots far past the finger. The
   finger's speed is now measured over several touch samples (up to 100 ms)
   instead of the last two, a burst of events delivered late no longer counts

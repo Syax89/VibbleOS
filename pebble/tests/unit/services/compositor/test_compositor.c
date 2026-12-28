@@ -7,6 +7,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/graphics/animation/private.h>
 #include <pebble/graphics/draw/gcontext.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
@@ -183,8 +184,16 @@ GDrawState graphics_context_get_drawing_state(GContext *ctx) {
 void graphics_context_set_drawing_state(GContext *ctx, GDrawState draw_state) {
 }
 
+static bool s_animation_found;
 AnimationPrivate *animation_private_animation_find(Animation *handle) {
-  return nullptr;
+  static AnimationPrivate s_animation_private;
+  return s_animation_found ? &s_animation_private : nullptr;
+}
+
+AnimationState *system_applib_get_animation_state(void) {
+  static AnimationAuxState s_aux;
+  static AnimationState s_state = {.aux = &s_aux};
+  return &s_state;
 }
 
 void compositor_display_init(void) {
@@ -270,6 +279,13 @@ static void prv_frozen_cb(void *data) {
   s_frozen_data = data;
 }
 
+static int s_count_child_frames;
+static AnimationProgress s_last_child_progress;
+static void prv_child_update(GContext *ctx, Animation *animation, uint32_t distance_normalized) {
+  ++s_count_child_frames;
+  s_last_child_progress = distance_normalized;
+}
+
 // Tests
 ///////////////////////////////////////////////////////////
 
@@ -301,6 +317,10 @@ PBL_TEST_SETUP(compositor) {
   RESET_FAKE(modal_manager_render);
 
   s_display_update_in_progress = false;
+
+  s_animation_found = true;
+  s_count_child_frames = 0;
+  s_last_child_progress = 0;
 
   s_render_pending = false;
 
@@ -903,4 +923,54 @@ PBL_TEST(compositor, scaled_app_frame_keeps_the_aspect_ratio) {
 
   // Nothing to scale
   prv_assert_scaled_app_frame(GSizeZero, GRect(0, 0, w, h));
+}
+
+// A transition made of child animations draws each frame with a function of its own
+static void prv_start_transition(void) {
+  compositor_transition(&s_transition_a);
+  compositor_app_render_ready();
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
+}
+
+PBL_TEST(compositor, deferred_frame_is_drawn_with_its_own_function) {
+  prv_start_transition();
+  Animation *child = (Animation *)(uintptr_t)100;
+
+  s_display_update_in_progress = true;
+  compositor_transition_render(prv_child_update, child, 123);
+  pbl_test_assert_eq(s_count_child_frames, 0);
+
+  s_display_update_in_progress = false;
+  prv_handle_display_update_complete(true /* success */);
+  pbl_test_assert_eq(s_count_child_frames, 1);
+  pbl_test_assert_eq(s_last_child_progress, 123);
+}
+
+PBL_TEST(compositor, deferred_frame_of_a_gone_animation_is_dropped) {
+  prv_start_transition();
+
+  s_display_update_in_progress = true;
+  compositor_transition_render(prv_child_update, (Animation *)(uintptr_t)100, 123);
+
+  s_animation_found = false;
+  s_display_update_in_progress = false;
+  prv_handle_display_update_complete(true /* success */);
+  pbl_test_assert_eq(s_count_child_frames, 0);
+}
+
+PBL_TEST(compositor, newer_frame_supersedes_the_deferred_one) {
+  prv_start_transition();
+  Animation *child = (Animation *)(uintptr_t)100;
+
+  s_display_update_in_progress = true;
+  compositor_transition_render(prv_child_update, child, 123);
+
+  // The display is free again before the completion is handled
+  s_display_update_in_progress = false;
+  compositor_transition_render(prv_child_update, child, 456);
+  pbl_test_assert_eq(s_count_child_frames, 1);
+
+  prv_handle_display_update_complete(true /* success */);
+  pbl_test_assert_eq(s_count_child_frames, 1);
+  pbl_test_assert_eq(s_last_child_progress, 456);
 }

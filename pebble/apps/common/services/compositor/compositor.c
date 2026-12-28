@@ -87,6 +87,8 @@ typedef enum {
 typedef struct {
   struct {
     bool pending;
+    CompositorTransitionUpdateFunc func;
+    Animation *animation;
     AnimationProgress progress;
   } animation;
   struct {
@@ -120,6 +122,7 @@ static void *s_frozen_callback_data;
 //! Animation .update function for the AnimationImplementation we use to drive our transitions.
 //! Wraps the .update function of the current CompositorTransition.
 static void prv_animation_update(Animation *animation, const AnimationProgress distance_normalized);
+static void prv_replay_transition_frame(void);
 
 //! Call this function whenever a transition completes to change the state to one of the stable
 //! states (CompositorState_App or CompositorState_Modal).
@@ -384,7 +387,7 @@ PBL_T_STATIC void prv_handle_display_update_complete(bool success) {
   }
   if (s_deferred_render.animation.pending) {
     s_deferred_render.animation.pending = false;
-    prv_animation_update(s_animation_state.animation, s_deferred_render.animation.progress);
+    prv_replay_transition_frame();
   }
   // Process transition_start before app so that the compositor state is set to
   // AppTransitionPending before compositor_app_render_ready() is called. Otherwise, the app
@@ -504,10 +507,15 @@ void compositor_transition_render(CompositorTransitionUpdateFunc func, Animation
   if (!prv_should_render()) {
     if (!s_deferred_render.transition_complete.pending) {
       s_deferred_render.animation.pending = true;
+      // A transition made of child animations draws with its own function, not the one in impl
+      s_deferred_render.animation.func = func;
+      s_deferred_render.animation.animation = animation;
       s_deferred_render.animation.progress = distance_normalized;
     }
     return;
   }
+  // This frame supersedes a deferred one
+  s_deferred_render.animation.pending = false;
   GContext *ctx = system_ui_get_graphics_context();
 
   // Save the draw state in a static to save stack space
@@ -525,8 +533,8 @@ void compositor_transition_render(CompositorTransitionUpdateFunc func, Animation
   prv_compositor_flush();
 }
 
-static void prv_animation_update(Animation *animation,
-                                 const AnimationProgress distance_normalized) {
+static void prv_render_transition_frame(CompositorTransitionUpdateFunc func, Animation *animation,
+                                        const AnimationProgress distance_normalized) {
   PBL_ASSERT_TASK(PebbleTask_Main);
   // Since we might be running this animation update as part of a deferred render, we must
   // update the kernel animation state's .current_animation to point to this animation;
@@ -538,8 +546,23 @@ static void prv_animation_update(Animation *animation,
   AnimationPrivate *saved_current_animation = kernel_animation_state->aux->current_animation;
 
   kernel_animation_state->aux->current_animation = animation_private;
-  compositor_transition_render(s_animation_state.impl->update, animation, distance_normalized);
+  compositor_transition_render(func, animation, distance_normalized);
   kernel_animation_state->aux->current_animation = saved_current_animation;
+}
+
+static void prv_animation_update(Animation *animation,
+                                 const AnimationProgress distance_normalized) {
+  prv_render_transition_frame(s_animation_state.impl->update, animation, distance_normalized);
+}
+
+static void prv_replay_transition_frame(void) {
+  // The child animation of a transition may be gone by the time the display is free
+  if (!animation_private_animation_find(s_deferred_render.animation.animation)) {
+    return;
+  }
+  prv_render_transition_frame(s_deferred_render.animation.func,
+                              s_deferred_render.animation.animation,
+                              s_deferred_render.animation.progress);
 }
 
 static void prv_finish_transition(void) {
