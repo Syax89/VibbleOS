@@ -369,7 +369,9 @@ static void prv_arm_update_timer(int64_t ticks) {
 static void prv_update_hrm_enable_system_cb(void *unused) {
   const time_t utc_now = pbl_realtime();
   PBL_ASSERT_TASK(PebbleTask_SysWorkq);
+#ifdef CONFIG_SERVICE_ACTIVITY
   bool yield_spo2 = false;
+#endif
   pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
   {
     const uint64_t cur_ticks = pbl_uptime_ticks();
@@ -390,8 +392,10 @@ static void prv_update_hrm_enable_system_cb(void *unused) {
     // Union of the features of every live subscriber, due or not. A running feature is kept until
     // its last subscriber goes away, so a served subscriber doesn't force a sensor restart.
     HRMFeature live_features = 0;
+#ifdef CONFIG_SERVICE_ACTIVITY
     // A live heart-rate consumer (short interval) must not wait behind an automatic SpO2 window.
     bool continuous_green_live = false;
+#endif
     // True if any due subscriber asked for the low-latency cadence, i.e. a consumer showing or
     // streaming live data (foreground app, BLE HR relay). Background system readers (daily HR/SpO2
     // logging) leave this false, letting the driver drain the FIFO less often to save wakeups.
@@ -426,10 +430,12 @@ static void prv_update_hrm_enable_system_cb(void *unused) {
           continue;
         }
         live_features |= sub_features;
+#ifdef CONFIG_SERVICE_ACTIVITY
         if ((sub_features & ~HRMFeature_SpO2) &&
             (state->update_interval_s <= HRM_SENSOR_SPIN_UP_SEC)) {
           continuous_green_live = true;
         }
+#endif
         const int64_t interval_ticks =
             (int64_t)pbl_ms_to_ticks(state->update_interval_s * PBL_MSEC_PER_SEC);
         int64_t subscriber_age_ticks;
@@ -487,11 +493,13 @@ static void prv_update_hrm_enable_system_cb(void *unused) {
     bool hrm_permanently_failed = (s_manager_state.enable_failure_count >= HRM_MAX_ENABLE_FAILURES);
 
     const HRMFeature active_features = prv_select_active_path(wanted_features);
+#ifdef CONFIG_SERVICE_ACTIVITY
     if ((active_features & HRMFeature_SpO2) && continuous_green_live) {
       // Let the activity service close its automatic oxygen window now, not at the next minute or
       // at the end of the two-minute window. Done after releasing the lock below.
       yield_spo2 = true;
     }
+#endif
 
     if (turn_sensor_on && active_features != 0 && !hrm_permanently_failed) {
       if (!hrm_ppg_is_running()) {
@@ -527,9 +535,11 @@ static void prv_update_hrm_enable_system_cb(void *unused) {
     prv_arm_update_timer(next_check_ticks);
   }
   pbl_mutex_unlock(&s_manager_state.lock);
+#ifdef CONFIG_SERVICE_ACTIVITY
   if (yield_spo2) {
     activity_spo2_yield_to_live_hr();
   }
+#endif
 }
 
 // Re-evaluate current state so a callback queued before a gate or path change is harmless.
