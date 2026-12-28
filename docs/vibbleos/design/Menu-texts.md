@@ -22,7 +22,7 @@ one name, *Non disturbare*.
 | Screen | Now (EN → IT) | Problem | Proposed EN | Proposed IT | Done |
 | --- | --- | --- | --- | --- | --- |
 | All settings | On / Off → On / Off | Switch values stay in English (seen) | On / Off | Sì / No | yes |
-| Bluetooth | Connection → Connessione; Airplane Mode → Modalità aereo | The first row toggles airplane mode; the title does not say so (inferred) | Airplane mode / Off · phone name / On | Modalità aereo / No · nome telefono / Sì | yes |
+| Bluetooth | Connection → Connessione; Airplane Mode → Modalità aereo | The first row toggles airplane mode; the title does not say so (inferred) | Airplane mode / Off / On | Modalità aereo / No / Sì | yes |
 | Bluetooth | Forget → Dimentica; You're all set → Terminato | Unpairs at once without asking (seen); vague words (inferred) | Unpair phone / Done | Dissocia telefono / Fatto | partly |
 | Bluetooth > phone | Connected → Connesso, only while connected | Empty when disconnected on round screens (seen) | Connected / Not connected | Collegato / Non collegato | yes |
 | Notifications | Filter → Filtro | Does not say what is filtered (inferred) | Alerts: All / Calls only / None | Avvisi: Tutte / Solo chiamate / Nessuna | yes |
@@ -77,7 +77,7 @@ one name, *Non disturbare*.
 | Battery | Charge Limit; Off | Off reads as charging disabled (inferred) | Charge limit; No limit | Limite di carica; Nessun limite | yes |
 | Battery | Stand-By Mode → Risparmio in sosta; On · ferma FC/SpO2 | sosta is ambiguous; English and jargon (seen, inferred) | Still mode; On · pauses sensors | Risparmio da fermo; Sì · sensori in pausa | yes |
 | System > Information | Recovery → Ripristina | Mistranslation: it is the recovery version (seen) | Recovery version | Versione recupero | yes |
-| System > Information | BT Address, Bootloader, Serial, Uptime, Language it_IT, Legal | Technical words, English units, Legal looks like a link (seen) | Bluetooth ID; Startup version; Serial; On for; Legal: Open on phone | ID Bluetooth; Versione avvio; Numero seriale; Attivo da; Note legali: Apri sul telefono | partly |
+| System > Information | BT Address, Bootloader, Serial, Uptime, Language it_IT, Legal | Technical words, English units, Legal looks like a link (seen) | Bluetooth ID; Startup version; Serial; On for; Legal: repebble.com/terms | ID Bluetooth; Versione avvio; Numero seriale; Attivo da; Note legali: repebble.com/terms | partly |
 | System > Certifications | DC Input, Milliampere-hour, Watt-hour, fixed English values | English values, electrical jargon (seen, inferred) | Power input; Battery capacity; Battery energy | Alimentazione; Capacità batteria; Energia batteria | yes |
 | System > Debug | CoreDump now, ALS Threshold, Compact Settings DBs, … | Developer jargon reachable by anyone (seen) | Developer; Report and reboot; Light threshold; Compact storage | Sviluppatore; Report e riavvio; Soglia luce; Compatta archivio | yes |
 | System > Reset | Factory Reset; Eseguire il ripristino? | Ripristino sounds like a repair, not like erasing (inferred) | Factory reset; Erase all data?; Erasing... | Reset di fabbrica; Cancellare tutti i dati?; Cancellazione... | yes |

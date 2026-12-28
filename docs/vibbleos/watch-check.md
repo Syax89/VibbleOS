@@ -41,6 +41,22 @@ Only for a build newer than `prova28`.
 | F2 | After a day with a nap: the sleep total in *Health* does not include it. | |
 | F3 | *Settings > System > Information* has an *Experimental* row. Turning *Oxygen* on shows a notice that can be read in full. | |
 
+## Fixes after `prova29`
+
+Only for a build newer than `prova29`. Short of time? Try G1, G2 and G3.
+
+| # | Try | Yes / No |
+| --- | --- | --- |
+| G1 | On a watchface left alone for a few minutes, light off, hold a finger still for a second: no ring, nothing opens. Press a button and hold again: the menu opens. | |
+| G2 | Open the sleep, heart rate and blood oxygen details: dragging scrolls them, and a tap outside the button starts nothing. | |
+| G3 | Pause a workout, then rest a finger on the *Stop* icon for two seconds: it stays paused. | |
+| G4 | On a day with an afternoon nap, open *Last night* in the evening: *Start* and *End* still show the night's battery levels. | |
+| G5 | *Measure oxygen* twice in a row, both with a result: the detail counts two readings more. | |
+| G6 | With *Oxygen* off, the oxygen detail shows a dash instead of the last reading. | |
+| G7 | With a Quiet Time schedule that covers this moment, *Settings > Quiet Time > Silence now* reads *On*; select it and a new notification vibrates again. | |
+| G8 | *Settings > Bluetooth*: the *Airplane mode* row shows only *On* or *Off*. *Settings > System > Information > Legal* shows `repebble.com/terms`. | |
+| G9 | Finish a *Cycling* workout with heart rate on: the average heart rate appears once. | |
+
 ## Experimental options
 
 Only in trial packages. None of them has been confirmed on a watch. If something
@@ -58,7 +74,7 @@ goes wrong, install the previous package again.
 | # | Try | Yes / No |
 | --- | --- | --- |
 | A1 | Time, buttons, touch and notifications work as before. | |
-| A2 | Hold a finger on the watchface: a ring fills and the app menu opens; lift early and nothing opens. It never opened by accident. | |
+| A2 | With the screen lit, hold a finger on the watchface: a ring fills and the app menu opens; lift early and nothing opens. It never opened by accident. | |
 | A3 | *Settings* shows eleven entries and you find what you look for ([what moved](guide.md#menus-in-101)). | |
 | A4 | With *Shake to Close* on: lighting the screen with the wrist leaves the notification there, and two shakes close it. | |
 | A5 | With the Italian file loaded again: walk through *Settings* and *Quick Actions*; no name is cut off or unclear. | |
