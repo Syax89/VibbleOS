@@ -31,7 +31,7 @@ PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 #define SLOT_ENDED           (1U << 4)
 //! Sleep started in the daytime hours (12:00-21:00): a nap may be relabeled later, and it is
 //! never a continuation of the night. Its slot is kept until the next night replaces it.
-#define SLOT_DAYTIME         (1U << 5)
+#define SLOT_DAYTIME (1U << 5)
 
 static PBL_MUTEX_DEFINE(s_sleep_battery_mutex);
 static const uint32_t s_key = 0x534c4231;
@@ -174,8 +174,7 @@ void activity_sleep_battery_start(time_t start_utc) {
     }
     memset(&record.current, 0, sizeof(record.current));
     record.current.start_utc = (uint32_t)start_utc;
-    record.current.flags =
-        SLOT_ACTIVE | (prv_is_daytime_start(start_utc) ? SLOT_DAYTIME : 0);
+    record.current.flags = SLOT_ACTIVE | (prv_is_daytime_start(start_utc) ? SLOT_DAYTIME : 0);
     const PreciseBatteryChargeState state = battery_get_precise_charge_state();
     if (state.is_plugged) {
       record.current.flags |= SLOT_CHARGING_SEEN;

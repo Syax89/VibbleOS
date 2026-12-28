@@ -5,6 +5,7 @@
 #include "test_health_app_includes.h"
 
 #include <string.h>
+
 #include <pbl/util/math.h>
 
 #include <apps/normal/system/health/data.h>
@@ -13,9 +14,9 @@
 #include <apps/normal/system/health/spo2_chart.h>
 #include <apps/normal/system/health/spo2_detail_card.h>
 #include <fake_rtc.h>
-#include <pebble/graphics/ui/layer.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/graphics/ui/layer.h>
 #include <pebble/services/time.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
 
@@ -202,7 +203,6 @@ PBL_TEST(health_spo2_detail_card, chart_empty) {
   pbl_test_assert_eq(chart.latest_hour, -1);
   pbl_test_assert_eq(chart.min_percent, 0);
 }
-
 
 #ifdef CONFIG_TOUCH
 PBL_TEST(health_spo2_detail_card, touch_reaches_scroll_layer_not_page_dots) {

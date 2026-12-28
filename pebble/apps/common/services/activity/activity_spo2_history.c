@@ -102,8 +102,8 @@ bool activity_spo2_history_record(uint8_t percent, time_t utc_sec, time_t window
   const uint32_t window_start = (uint32_t)window_start_utc;
   // The previous reading belongs to this window if it was taken after the window opened.
   // Comparing times alone would merge a new measurement started right after the old one.
-  const bool same_window = (record.count > 0) && (record.last_utc_sec != 0) &&
-                           (record.last_utc_sec >= window_start);
+  const bool same_window =
+      (record.count > 0) && (record.last_utc_sec != 0) && (record.last_utc_sec >= window_start);
 
   bool changed = false;
   if (same_window) {

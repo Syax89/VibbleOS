@@ -13,7 +13,8 @@
 //! @return A pointer to a newly allocated blood oxygen detail window
 Window *health_spo2_detail_card_create(HealthData *health_data, const ActivitySpO2History *today);
 
-//! Whether the top of the detail shows a reading. With oxygen off it shows a dash, as the card does.
+//! Whether the top of the detail shows a reading. With oxygen off it shows a dash, as the card
+//! does.
 static inline bool health_spo2_detail_shows_reading(bool enabled, bool has_today,
                                                     bool has_earlier) {
   return enabled && (has_today || has_earlier);

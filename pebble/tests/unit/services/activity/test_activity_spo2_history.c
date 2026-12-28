@@ -118,10 +118,10 @@ PBL_TEST(activity_spo2_history, new_window_right_after_old_one_is_kept) {
 PBL_TEST(activity_spo2_history, separate_windows_keep_range) {
   const time_t t = s_day_start + 10 * PBL_SEC_PER_HOUR;
   pbl_test_assert(activity_spo2_history_record(95, t, t));
-  pbl_test_assert(activity_spo2_history_record(99, t + 10 * PBL_SEC_PER_MIN,
-                                               t + 10 * PBL_SEC_PER_MIN - 30));
-  pbl_test_assert(activity_spo2_history_record(97, t + 20 * PBL_SEC_PER_MIN,
-                                               t + 20 * PBL_SEC_PER_MIN - 30));
+  pbl_test_assert(
+      activity_spo2_history_record(99, t + 10 * PBL_SEC_PER_MIN, t + 10 * PBL_SEC_PER_MIN - 30));
+  pbl_test_assert(
+      activity_spo2_history_record(97, t + 20 * PBL_SEC_PER_MIN, t + 20 * PBL_SEC_PER_MIN - 30));
 
   ActivitySpO2History history;
   prv_expect_today(&history);
@@ -146,8 +146,8 @@ PBL_TEST(activity_spo2_history, new_day_ignores_old_readings) {
   pbl_test_assert_eq(history.count, 0);
   pbl_test_assert_eq(history.num_readings, 0);
 
-  pbl_test_assert(activity_spo2_history_record(98, next_day + PBL_SEC_PER_HOUR,
-                                               next_day + PBL_SEC_PER_HOUR));
+  pbl_test_assert(
+      activity_spo2_history_record(98, next_day + PBL_SEC_PER_HOUR, next_day + PBL_SEC_PER_HOUR));
   prv_expect_today(&history);
   pbl_test_assert_eq(history.count, 1);
   pbl_test_assert_eq(history.min_percent, 98);
@@ -161,8 +161,7 @@ PBL_TEST(activity_spo2_history, full_archive_keeps_count_and_range) {
   const time_t start = s_day_start + PBL_SEC_PER_HOUR;
   for (uint32_t i = 0; i < total; i++) {
     const uint8_t percent = 90 + (i % 9);
-    pbl_test_assert(
-        activity_spo2_history_record(percent, start + i * step, start + i * step - 10));
+    pbl_test_assert(activity_spo2_history_record(percent, start + i * step, start + i * step - 10));
   }
 
   ActivitySpO2History history;

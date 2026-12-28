@@ -193,8 +193,8 @@ PBL_TEST(activity_sleep_battery, daytime_sleep_keeps_previous_night_and_new_nigh
   activity_sleep_battery_start(nap_start);
 
   ActivitySleepBattery night1;
-  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(night1_end), night1_start, night1_end,
-                                             &night1));
+  pbl_test_assert(
+      activity_sleep_battery_get(time_util_get_day(night1_end), night1_start, night1_end, &night1));
   pbl_test_assert(night1.has_start);
   pbl_test_assert_eq(night1.start_percent, 84);
   pbl_test_assert(night1.has_end);
@@ -211,8 +211,8 @@ PBL_TEST(activity_sleep_battery, daytime_sleep_keeps_previous_night_and_new_nigh
   activity_sleep_battery_end(night2_end);
 
   ActivitySleepBattery night2;
-  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(night2_end), night2_start, night2_end,
-                                             &night2));
+  pbl_test_assert(
+      activity_sleep_battery_get(time_util_get_day(night2_end), night2_start, night2_end, &night2));
   pbl_test_assert(night2.has_start);
   pbl_test_assert_eq(night2.start_percent, 65);
   pbl_test_assert(night2.has_end);
@@ -244,8 +244,8 @@ PBL_TEST(activity_sleep_battery, daytime_slot_end_without_start_keeps_previous_n
   activity_sleep_battery_end(lost_start_end);
 
   ActivitySleepBattery night1;
-  pbl_test_assert(activity_sleep_battery_get(time_util_get_day(night1_end), night1_start, night1_end,
-                                             &night1));
+  pbl_test_assert(
+      activity_sleep_battery_get(time_util_get_day(night1_end), night1_start, night1_end, &night1));
   pbl_test_assert(night1.has_start);
   pbl_test_assert_eq(night1.start_percent, 84);
   pbl_test_assert(night1.has_end);

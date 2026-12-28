@@ -1258,7 +1258,7 @@ static void prv_cancel_long_press(WorkoutActiveWindow *active_window) {
 static bool prv_touch_is_on_action_bar(const WorkoutActiveWindow *active_window, int16_t x) {
   const int16_t w = active_window->window.layer.bounds.size.w;
   return action_bar_layer_side_is_right(&active_window->action_bar) ? x >= w - ACTION_BAR_WIDTH
-                                                                   : x < ACTION_BAR_WIDTH;
+                                                                    : x < ACTION_BAR_WIDTH;
 }
 
 //! Whether a touch starting at x should arm the pause/resume hold. While paused the sidebar

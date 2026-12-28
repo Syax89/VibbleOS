@@ -655,8 +655,8 @@ static void prv_shake_detected(IMUCoordinateAxis axis, int32_t direction) {
 
   pbl_wire_publish(&accel_shake_chan, accel_tap_pack(axis, direction));
   pbl_sensing_lock(ACCEL);
-  const bool motion_backlight = s_motion_backlight_subscribed &&
-                                !prv_motion_backlight_uses_wrist_tilt();
+  const bool motion_backlight =
+      s_motion_backlight_subscribed && !prv_motion_backlight_uses_wrist_tilt();
   pbl_sensing_unlock(ACCEL);
   if (motion_backlight) {
     pbl_wire_publish(&accel_motion_backlight_chan, accel_tap_pack(axis, direction));

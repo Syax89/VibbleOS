@@ -1171,8 +1171,7 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
   layer_init(&detail_card->page_dots_layer, &window_frame);
   layer_set_update_proc(&detail_card->page_dots_layer, prv_page_dots_update_proc);
 #ifdef CONFIG_TOUCH
-  layer_set_contains_point_override(&detail_card->page_dots_layer,
-                                    prv_page_dots_contains_point);
+  layer_set_contains_point_override(&detail_card->page_dots_layer, prv_page_dots_contains_point);
 #endif
   layer_add_child(&detail_card->window.layer, &detail_card->page_dots_layer);
   detail_card->icon_crown = gdraw_command_image_create_with_resource(RESOURCE_ID_HEALTH_APP_CROWN);
