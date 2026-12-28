@@ -19,9 +19,9 @@
  * Meant for internal use; clients should ask @ref services_notifications_alerts whether and how
  * the user can be notified. DND is active when any of these modes is:
  *
- * - Manual: an on/off switch. Turning it off while an automatic mode is active overrides that mode
- *   until the next schedule boundary or settings change. It turns itself off when a scheduled
- *   period ends.
+ * - Manual: an on/off switch. Turning it off while an automatic mode is active overrides that mode:
+ *   a schedule until the next schedule boundary or settings change, a calendar event only until
+ *   that event ends. It turns itself off when a scheduled period ends.
  * - Scheduled: up to @ref DND_NUM_SCHEDULE_SLOTS daily periods, each on its own set of days.
  * - Smart (calendar aware): active while a calendar event is ongoing.
  *
@@ -117,7 +117,8 @@ bool do_not_disturb_is_manually_enabled(void);
 /**
  * @brief Set the manual DND state.
  *
- * Turning it off while scheduled or smart DND is active overrides the automatic mode.
+ * Turning it off while scheduled or smart DND is active overrides the automatic mode. A calendar
+ * event override ends with the event, so the next event activates DND again.
  *
  * @param enable true to turn manual DND on.
  */

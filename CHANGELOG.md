@@ -182,13 +182,14 @@ section was checked on a watch.
 - *Settings > Quiet Time > Silence now* shows the state of *Non disturbare* in
   effect, including a schedule or a calendar event, and flips that state like
   the Quick Action. Schedules and calendar events work as before; switching it
-  off during a scheduled period or event overrides them until the next
-  schedule boundary or settings change.
+  off during a scheduled period overrides the schedule until its next boundary
+  or a settings change, and during a calendar event overrides only that event,
+  so the next event activates DND again.
 - Workout: at the end of a workout without steps (*Cycling*, *Strength*,
   *Skiing*, *Pickleball*, *Tennis*, *Boxing*, *Rowing*), the average heart rate
   in the bottom heart band is no longer repeated in the pair above.
-- Health: with oxygen off, the oxygen detail shows a dash like the card
-  instead of the last reading and its time.
+- Health: with oxygen off, the oxygen detail shows a dash and *Oxygen off*
+  like the card instead of the last reading, its time or *No readings today*.
 - Emulator: the Basalt build no longer restarts in a loop at startup for lack
   of memory; the unused radio buffers of the Cortex-M4 emulator now go to the
   system. Nothing changes on a watch.

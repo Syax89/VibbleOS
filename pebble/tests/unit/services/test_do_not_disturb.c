@@ -374,6 +374,31 @@ PBL_TEST(do_not_disturb, disabling_manual_dnd_should_override_scheduled) {
   pbl_test_assert(active == false); // Both OFF
 }
 
+PBL_TEST(do_not_disturb, calendar_override_ends_with_event) {
+  calendar_init();
+  do_not_disturb_toggle_smart_dnd();
+  pbl_test_assert(do_not_disturb_is_smart_dnd_enabled());
+
+  // The event activates Calendar events DND.
+  s_event_ongoing = true;
+  do_not_disturb_handle_calendar_change();
+  pbl_test_assert(do_not_disturb_is_active());
+
+  // Switching Silence now off during the event overrides only this event.
+  do_not_disturb_set_manually_enabled(false);
+  pbl_test_assert(!do_not_disturb_is_manually_enabled());
+  pbl_test_assert(!do_not_disturb_is_active());
+
+  // When the event ends, the override ends too, so the next event activates DND again.
+  s_event_ongoing = false;
+  do_not_disturb_handle_calendar_change();
+  pbl_test_assert(!do_not_disturb_is_active());
+
+  s_event_ongoing = true;
+  do_not_disturb_handle_calendar_change();
+  pbl_test_assert(do_not_disturb_is_active());
+}
+
 PBL_TEST(do_not_disturb, disable_manual_dnd_when_scheduled_ends) {
   bool active;
   // Time 00:00, Manual and Scheduled DND both OFF
