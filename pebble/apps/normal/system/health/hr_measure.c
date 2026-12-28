@@ -12,6 +12,7 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
+#include <pbl/util/time.h>
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/applib_malloc.h>
@@ -75,6 +76,7 @@ typedef struct HrMeasureState {
   bool measuring;
   bool stopping;
   CaptionedNotice *uncertain_notice;
+  time_t measure_started_utc;
   uint32_t measure_started_ms;
   const char *measuring_title;
   const char *measuring_hint;
@@ -605,6 +607,7 @@ static void prv_start(bool spo2, HrMeasureUiCallback callback, void *context) {
   s_state.measuring = true;
   s_state.stopping = false;
   s_state.heart_frame = 0;
+  s_state.measure_started_utc = pbl_realtime();
   s_state.measure_started_ms = pbl_uptime_ms();
   prv_show_measuring_window();
   s_state.timeout_timer = app_timer_register(spo2 ? SPO2_MEASURE_TIMEOUT_MS : HR_MEASURE_TIMEOUT_MS,
@@ -631,7 +634,12 @@ void hr_measure_on_health_event(void) {
   const int32_t raw = health_service_peek_current_value(HealthMetricHeartRateRawBPM);
   int32_t confidence = 0;
   (void)activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &confidence);
-  if (!hr_measure_reading_is_good(raw, confidence)) {
+  int32_t raw_updated_32 = 0;
+  (void)activity_get_metric(ActivityMetricHeartRateRawUpdatedTimeUTC, 1, &raw_updated_32);
+  const time_t raw_updated =
+      raw_updated_32 ? pbl_time_from_low32((uint32_t)raw_updated_32, pbl_realtime()) : 0;
+  if (!hr_measure_reading_is_good(raw, confidence) ||
+      !hr_measure_sample_is_fresh(raw_updated, s_state.measure_started_utc)) {
     return;
   }
 

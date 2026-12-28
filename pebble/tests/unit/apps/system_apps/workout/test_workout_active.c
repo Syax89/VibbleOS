@@ -579,6 +579,31 @@ PBL_TEST(workout_active, button_pause_cancel_resume_and_finish) {
   pbl_test_assert_eq(s_workout_data.duration_s, 1800);
 }
 
+#ifdef CONFIG_TOUCH
+extern bool prv_touch_arms_long_press(const WorkoutActiveWindow *active_window, int16_t x);
+
+// The sidebar belongs to its action icons while paused: resting a finger on Stop/Finish must
+// not arm the hold that resumes the workout.
+PBL_TEST(workout_active, long_press_skips_sidebar_while_paused) {
+  workout_service_start_workout(ActivitySessionType_Run);
+  workout_service_set_current_workout_info(4500, 1800, 5000, 148, HRZone_Zone1);
+  WorkoutActiveWindow *window = workout_active_create_for_activity_type(
+      ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
+  pbl_test_assert(prv_touch_arms_long_press(window, PBL_DISPLAY_WIDTH - 2));
+
+  prv_double_press_select(window);
+  pbl_test_assert(workout_service_is_paused());
+  pbl_test_assert(!prv_touch_arms_long_press(window, PBL_DISPLAY_WIDTH - 2));
+  pbl_test_assert(prv_touch_arms_long_press(window, PBL_DISPLAY_WIDTH / 2));
+
+  prv_down_click_handler(nullptr, window); // asks to end the workout
+  pbl_test_assert(!prv_touch_arms_long_press(window, PBL_DISPLAY_WIDTH / 2));
+
+  prv_select_click_handler(nullptr, window); // finishes it
+  pbl_test_assert(!prv_touch_arms_long_press(window, PBL_DISPLAY_WIDTH / 2));
+}
+#endif
+
 // Pausing takes two quick presses; a lone or slow press does not, and another button starts
 // over. Resuming takes one.
 PBL_TEST(workout_active, pause_needs_double_press) {

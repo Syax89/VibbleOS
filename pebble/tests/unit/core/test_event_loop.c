@@ -981,6 +981,7 @@ static void prv_enable_touch_hold(void) {
   pbl_delayed_work_reschedule_fake.custom_fake = prv_touch_hold_reschedule_cb;
   app_manager_is_watchface_running_fake.return_val = true;
   touch_service_is_globally_enabled_fake.return_val = true;
+  touch_session_is_active_fake.return_val = true;
   quick_launch_touch_hold_is_enabled_fake.return_val = true;
   quick_launch_touch_hold_get_app_fake.return_val = APP_ID_LAUNCHER_MENU;
   modal_manager_get_enabled_fake.return_val = false;
@@ -1020,6 +1021,24 @@ PBL_TEST(event_loop, touch_hold_launches_action) {
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
   pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.arg0_val, APP_ID_LAUNCHER_MENU);
   pbl_test_assert_eq(simple_dialog_create_fake.call_count, 0);
+}
+
+PBL_TEST(event_loop, touch_hold_needs_an_armed_touch_session) {
+  prv_enable_touch_hold();
+  // The watchface is dark and idle: an accidental contact must not open an app or show the ring.
+  touch_session_is_active_fake.return_val = false;
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 0);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 0);
+
+  // A hold that starts while the screen is lit still completes if the timeout runs out mid-hold.
+  touch_session_is_active_fake.return_val = true;
+  prv_touch(TouchEvent_Touchdown, 10, 20);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 2);
+  touch_session_is_active_fake.return_val = false;
+  prv_fire_touch_hold_timer();
+  pbl_test_assert_eq(watchface_launch_touch_hold_action_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, touch_hold_shows_progress_hint_then_removes_it) {
@@ -1169,6 +1188,7 @@ PBL_TEST(event_loop, touch_hold_respects_guards) {
     modal_manager_get_properties_fake.return_val =
         cases[i].modal ? ModalProperty_Exists : ModalPropertyDefault;
     touch_service_is_globally_enabled_fake.return_val = cases[i].touch_enabled;
+    touch_session_is_active_fake.return_val = true;
     button_lock_is_locked_fake.return_val = cases[i].locked;
     button_lock_privacy_is_active_fake.return_val = cases[i].privacy;
     quick_launch_touch_hold_is_enabled_fake.return_val = cases[i].enabled;

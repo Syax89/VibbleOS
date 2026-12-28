@@ -29,6 +29,9 @@ PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 #define SLOT_CHARGING_SEEN   (1U << 2)
 #define SLOT_ACTIVE          (1U << 3)
 #define SLOT_ENDED           (1U << 4)
+//! Sleep started in the daytime hours (12:00-21:00): a nap may be relabeled later, and it is
+//! never a continuation of the night. Its slot is kept until the next night replaces it.
+#define SLOT_DAYTIME         (1U << 5)
 
 static PBL_MUTEX_DEFINE(s_sleep_battery_mutex);
 static const uint32_t s_key = 0x534c4231;
@@ -93,12 +96,18 @@ static bool prv_save(const SleepBatteryRecord *record) {
 }
 
 static bool prv_slot_has_data(const SleepBatterySlot *slot) {
-  return (slot->flags & (SLOT_HAS_START_VALUE | SLOT_HAS_END_VALUE | SLOT_ACTIVE | SLOT_ENDED)) !=
-         0;
+  return (slot->flags & (SLOT_HAS_START_VALUE | SLOT_HAS_END_VALUE | SLOT_ACTIVE | SLOT_ENDED |
+                         SLOT_DAYTIME)) != 0;
 }
 
 static bool prv_slot_is_active(const SleepBatterySlot *slot) {
   return ((slot->flags & SLOT_ACTIVE) != 0) && ((slot->flags & SLOT_ENDED) == 0);
+}
+
+static bool prv_is_daytime_start(time_t start_utc) {
+  // Same primary daytime bounds used when a finished sleep session is relabeled as a nap.
+  const uint16_t minute_of_day = time_util_get_minute_of_day(start_utc);
+  return (minute_of_day >= 12 * 60) && (minute_of_day < 21 * 60);
 }
 
 static bool prv_same_night(const SleepBatterySlot *slot, time_t start_utc, time_t now_utc) {
@@ -106,7 +115,18 @@ static bool prv_same_night(const SleepBatterySlot *slot, time_t start_utc, time_
     return false;
   }
   const time_t previous = pbl_time_from_low32(slot->start_utc, now_utc);
-  return (start_utc >= previous) && ((start_utc - previous) < SAME_NIGHT_MAX_GAP_SEC);
+  if (start_utc < previous) {
+    return false;
+  }
+  if (start_utc == previous) {
+    // Repeated start calls for the session already being tracked.
+    return true;
+  }
+  // A daytime sleep is separate from the night, both as the tracked slot and as the new start.
+  if ((slot->flags & SLOT_DAYTIME) || prv_is_daytime_start(start_utc)) {
+    return false;
+  }
+  return (start_utc - previous) < SAME_NIGHT_MAX_GAP_SEC;
 }
 
 static bool prv_read_battery(uint8_t *percent) {
@@ -148,12 +168,14 @@ void activity_sleep_battery_start(time_t start_utc) {
     record.current.end_utc = 0;
     record.current.day = 0;
   } else {
-    if (loaded && prv_slot_has_data(&record.current)) {
+    if (loaded && prv_slot_has_data(&record.current) &&
+        (record.current.flags & SLOT_DAYTIME) == 0) {
       record.previous = record.current;
     }
     memset(&record.current, 0, sizeof(record.current));
     record.current.start_utc = (uint32_t)start_utc;
-    record.current.flags = SLOT_ACTIVE;
+    record.current.flags =
+        SLOT_ACTIVE | (prv_is_daytime_start(start_utc) ? SLOT_DAYTIME : 0);
     const PreciseBatteryChargeState state = battery_get_precise_charge_state();
     if (state.is_plugged) {
       record.current.flags |= SLOT_CHARGING_SEEN;

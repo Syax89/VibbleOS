@@ -103,9 +103,9 @@ been tried on a watch.
 - Change it: *Settings > Buttons & Gestures > Quick Actions > Long touch*, then
   *Actions* (which holds *App list*) or *Apps*. *No action*, at the top of the
   list, turns it off; the *Quick Actions* row then reads *No action*.
-- It does nothing while *Touchscreen* is off, while buttons are locked or *Hide
-  notifications* is at work, in low power mode, or over a pop-up that takes
-  input.
+- It does nothing while *Touchscreen* is off, on the dark idle watchface (wake
+  the screen first), while buttons are locked or *Hide notifications* is at
+  work, in low power mode, or over a pop-up that takes input.
 - Open points: not tried on a watch, so it is not known how easily it starts by
   accident, or how it behaves with a watchface that uses touch itself.
 

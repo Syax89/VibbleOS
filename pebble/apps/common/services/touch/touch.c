@@ -475,6 +475,9 @@ static void prv_input_cb(const struct pbl_input_event *evt, void *user_data) {
 PBL_INPUT_CALLBACK_DEFINE(prv_input_cb, nullptr);
 
 void touch_reset(void) {
+  // A contact in progress must end with a Liftoff, or its backlight and idle holds stay pinned
+  // when an app resets touch mid-contact (for example when opening by holding the watchface).
+  touch_release_active();
   pbl_mutex_lock(&s_touch_mutex, PBL_FOREVER);
   s_touch_state = TouchState_FingerUp;
   s_last_x = 0;

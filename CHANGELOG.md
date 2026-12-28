@@ -178,6 +178,32 @@ section was checked on a watch.
 - Emulator: the Basalt build no longer restarts in a loop at startup for lack
   of memory; the unused radio buffers of the Cortex-M4 emulator now go to the
   system. Nothing changes on a watch.
+- Hold on the watchface: an accidental touch on the dark, idle watchface no
+  longer opens the chosen action or shows the ring; the hold starts only once
+  the screen is awake (button, wrist movement or touch wake). Not tried on a
+  watch.
+- Workout: while paused, resting a finger on an action-bar icon (for example
+  *Stop*) no longer arms the hold that resumes the workout.
+- Health: the *Last night* page reads the night's battery levels once per night
+  instead of on every redraw, and oxygen updates no longer reload a week of
+  health data on every sample. No change on screen.
+- Airplane mode Quick Action now sets the state asked in its prompt instead of
+  toggling the current state.
+- Health detail cards: touch scrolling and the action button respond again;
+  tapping elsewhere on the page no longer turns oxygen on or starts a
+  measurement. The page dots sit over the content but no longer intercept its
+  touches.
+- Touch: launching an app while still holding the watchface, for example with
+  *Long touch*, no longer leaves a stale backlight hold; a contact reset now
+  ends with a release. Workout and Health touch handlers use the last tracked
+  finger position on release, so a release reported at (0, 0) no longer turns a
+  tap into a swipe.
+- Workout: pressing a button while a finger rests on the screen cancels the
+  touch hold, so it cannot pause or resume the workout again after the button.
+- *Measure HR* ignores an old cached reading and waits for a sample taken after
+  the measurement started.
+- Health: a daytime nap no longer takes over the night's battery record, so
+  *Last night* keeps showing the Start and End battery levels.
 - Motion light: with *Backlight* off the row still shows the choice and adds
   the reason, *On · light off* (*Sì · luce spenta*) or *Off* (*No*), like the
   Quick Action; turning motion light off does not move the preset to

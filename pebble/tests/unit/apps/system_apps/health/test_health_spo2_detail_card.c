@@ -12,6 +12,7 @@
 #include <apps/normal/system/health/spo2_chart.h>
 #include <apps/normal/system/health/spo2_detail_card.h>
 #include <fake_rtc.h>
+#include <pebble/graphics/ui/layer.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/services/time.h>
@@ -178,6 +179,20 @@ PBL_TEST(health_spo2_detail_card, chart_empty) {
   pbl_test_assert_eq(chart.min_percent, 0);
 }
 
+
+#ifdef CONFIG_TOUCH
+PBL_TEST(health_spo2_detail_card, touch_reaches_scroll_layer_not_page_dots) {
+  const ActivitySpO2History history = {};
+  Window *window = health_spo2_detail_card_create(&(HealthData){}, &history);
+  window_set_on_screen(window, true, true);
+  window_render(window, &s_ctx.gcontext);
+  HealthDetailCard *card = (HealthDetailCard *)window;
+  const GPoint point = GPoint(PBL_DISPLAY_WIDTH / 2, PBL_DISPLAY_HEIGHT / 2);
+  Layer *found = layer_find_layer_containing_point(window_get_root_layer(window), &point);
+  pbl_test_assert_ptr_eq(found, &card->scroll_layer.layer);
+  health_spo2_detail_card_destroy(window);
+}
+#endif
 
 PBL_TEST(health_spo2_detail_card, turning_on_shows_the_timing_notice) {
   s_spo2_enabled = false;

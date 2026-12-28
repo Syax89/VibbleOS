@@ -45,6 +45,7 @@ typedef struct WorkoutSummaryWindow {
   Window window;
 #ifdef CONFIG_TOUCH
   GPoint touch_start;
+  GPoint touch_last;
   bool touch_active;
 #endif
   Layer base_layer;
@@ -315,15 +316,22 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   WorkoutSummaryWindow *summary_window = context;
   if (event->type == TouchEvent_Touchdown) {
     summary_window->touch_start = GPoint(event->x, event->y);
+    summary_window->touch_last = summary_window->touch_start;
     summary_window->touch_active = !event->non_navigational;
+    return;
+  }
+  if (event->type == TouchEvent_PositionUpdate) {
+    if (summary_window->touch_active) {
+      summary_window->touch_last = GPoint(event->x, event->y);
+    }
     return;
   }
   if (event->type != TouchEvent_Liftoff || !summary_window->touch_active) {
     return;
   }
   summary_window->touch_active = false;
-  const int dx = event->x - summary_window->touch_start.x;
-  const int dy = event->y - summary_window->touch_start.y;
+  const int dx = summary_window->touch_last.x - summary_window->touch_start.x;
+  const int dy = summary_window->touch_last.y - summary_window->touch_start.y;
   if (dx >= 30 && dx > PBL_ABS(dy)) {
     // A right swipe leaves the picker as Back does; left still picks the next activity.
     app_window_stack_pop(true);

@@ -121,7 +121,6 @@ int pbl_touch_disable(const struct pbl_touch *touch) {
 
 // setup and teardown
 PBL_TEST_SETUP(touch) {
-  prv_reset_event_count();
   s_last_touch = (TouchEvent){};
   s_last_gesture = (GestureEvent){};
   s_touch_sensor_enable_count = 0;
@@ -129,6 +128,9 @@ PBL_TEST_SETUP(touch) {
   s_touch_sensor_enabled = false;
   s_session_arm_count = 0;
   touch_reset();
+  // Reset after touch_reset() in case the previous test left a contact down and it emitted a
+  // synthetic Liftoff.
+  prv_reset_event_count();
   // Make sure the global kill switch is reset between tests — it's a module
   // static in touch.c and a failed test could otherwise leak its state.
   touch_service_set_globally_enabled(true);
@@ -186,6 +188,18 @@ PBL_TEST(touch, no_event_when_idle) {
   // Liftoff while already up produces no event
   touch_handle_update(TouchState_FingerUp, 0, 0);
   pbl_test_assert_eq(prv_event_count(), 0);
+}
+
+PBL_TEST(touch, reset_while_down_emits_liftoff) {
+  touch_handle_update(TouchState_FingerDown, 30, 40);
+  prv_reset_event_count();
+  touch_reset();
+  pbl_test_assert_eq(prv_event_count(), 1);
+  prv_assert_touch_event(TouchEvent_Liftoff, 30, 40);
+  // The next contact starts cleanly.
+  prv_reset_event_count();
+  touch_handle_update(TouchState_FingerDown, 50, 60);
+  prv_assert_touch_event(TouchEvent_Touchdown, 50, 60);
 }
 
 PBL_TEST(touch, reset_clears_state) {

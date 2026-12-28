@@ -56,6 +56,7 @@ typedef struct HealthCardView {
   struct pbl_wire_subscriber dark_mode_subscriber;
 #ifdef CONFIG_TOUCH
   GPoint touch_start;
+  GPoint touch_last;
   uint64_t touch_start_ms;
   bool touch_active;
   bool touch_moved;
@@ -401,6 +402,7 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
         !event->non_navigational && !animation_is_scheduled(health_card_view->slide_animation);
     health_card_view->touch_moved = false;
     health_card_view->touch_start = GPoint(event->x, event->y);
+    health_card_view->touch_last = health_card_view->touch_start;
     health_card_view->touch_start_ms = pbl_uptime_ms();
     return;
   }
@@ -409,6 +411,7 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
   }
 
   if (event->type == TouchEvent_PositionUpdate) {
+    health_card_view->touch_last = GPoint(event->x, event->y);
     if ((PBL_ABS(event->x - health_card_view->touch_start.x) > TOUCH_TAP_MAX_DIST) ||
         (PBL_ABS(event->y - health_card_view->touch_start.y) > TOUCH_TAP_MAX_DIST)) {
       health_card_view->touch_moved = true;
@@ -424,8 +427,8 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
     return;
   }
 
-  const int dx = event->x - health_card_view->touch_start.x;
-  const int dy = event->y - health_card_view->touch_start.y;
+  const int dx = health_card_view->touch_last.x - health_card_view->touch_start.x;
+  const int dy = health_card_view->touch_last.y - health_card_view->touch_start.y;
   const int adx = PBL_ABS(dx);
   const int ady = PBL_ABS(dy);
 
