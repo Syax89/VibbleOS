@@ -72,6 +72,17 @@ bool backlight_motion_is_suppressed_now(void) {
   return false;
 }
 
+BacklightMotionBlock backlight_motion_block_reason(void) {
+  return BacklightMotionBlock_LightOff;
+}
+
+bool backlight_motion_is_allowed_now(void) {
+  return false;
+}
+
+void backlight_motion_refresh_sensor(void) {
+}
+
 BacklightTouchWake backlight_get_touch_wake(void) {
   return BacklightTouchWake_Off;
 }

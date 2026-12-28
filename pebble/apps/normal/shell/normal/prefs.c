@@ -26,6 +26,8 @@
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_nav_service.h>
 #include <pebble/shell/normal/button_lock.h>
@@ -54,6 +56,9 @@
 #include <pebble/services/stationary.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/services/timeline/peek.h>
+#ifdef CONFIG_VIBBLE_MINUTE_WAKEUPS
+#include <pebble/services/minute_wakeup.h>
+#endif
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
@@ -121,6 +126,18 @@ static bool s_backlight_motion_schedule_enabled = true;
 #define PREF_KEY_BACKLIGHT_MOTION_SCHEDULE "lightMotionSchedule"
 static BacklightMotionSchedule s_backlight_motion_schedule = BACKLIGHT_MOTION_SCHEDULE_DEFAULT;
 
+// Whether the accelerometer is currently asked for motion-light events.
+static bool s_motion_sensor_subscribed;
+// Whether the minute refresh timer (night window and sleep state) is running.
+static bool s_motion_refresh_timer_active;
+static struct pbl_wire_subscriber s_motion_prefs_subscriber;
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+static struct pbl_wire_subscriber s_motion_dnd_subscriber;
+#endif
+#ifndef CONFIG_VIBBLE_MINUTE_WAKEUPS
+static struct pbl_wallclock_work s_motion_refresh_timer;
+#endif
+
 #define PREF_KEY_BACKLIGHT_TOUCH "lightTouch"
 static uint8_t s_backlight_touch_wake = BacklightTouchWake_DoubleTap;
 
@@ -158,7 +175,6 @@ typedef struct BacklightPresetSettings {
 #endif
   uint8_t intensity;
   uint32_t timeout_ms;
-  bool motion_enabled;
   BacklightTouchWake touch_wake;
 } BacklightPresetSettings;
 
@@ -171,7 +187,6 @@ static const BacklightPresetSettings s_backlight_preset_settings[] = {
 #endif
         .intensity = BACKLIGHT_INTENSITY_MAX,
         .timeout_ms = 5000,
-        .motion_enabled = true,
         .touch_wake = BacklightTouchWake_DoubleTap,
       },
   [BacklightPreset_Standard] =
@@ -182,7 +197,6 @@ static const BacklightPresetSettings s_backlight_preset_settings[] = {
 #endif
         .intensity = CONFIG_BACKLIGHT_STANDARD_INTENSITY,
         .timeout_ms = DEFAULT_BACKLIGHT_TIMEOUT_MS,
-        .motion_enabled = true,
         .touch_wake = BacklightTouchWake_DoubleTap,
       },
   [BacklightPreset_BatterySaver] = {
@@ -192,7 +206,6 @@ static const BacklightPresetSettings s_backlight_preset_settings[] = {
 #endif
     .intensity = CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY,
     .timeout_ms = DEFAULT_BACKLIGHT_TIMEOUT_MS,
-    .motion_enabled = true,
     .touch_wake = BacklightTouchWake_DoubleTap,
   },
 };
@@ -528,8 +541,11 @@ static bool prv_set_s_units_temperature(uint8_t *new_unit) {
   return true;
 };
 
+static void prv_motion_apply_subscription(bool force);
+
 static bool prv_set_s_backlight_enabled(bool *enabled) {
   s_backlight_enabled = *enabled;
+  prv_motion_apply_subscription(false);
   return true;
 }
 
@@ -605,7 +621,7 @@ static bool prv_set_s_backlight_color_transition(uint8_t *transition) {
 
 static bool prv_set_s_backlight_motion_enabled(bool *enabled) {
   s_backlight_motion_enabled = *enabled;
-  accel_manager_set_motion_backlight_enabled(*enabled);
+  prv_motion_apply_subscription(false);
   return true;
 }
 
@@ -616,21 +632,30 @@ static bool prv_motion_schedule_is_valid(const BacklightMotionSchedule *schedule
 
 static bool prv_set_s_backlight_motion_schedule_enabled(bool *enabled) {
   s_backlight_motion_schedule_enabled = *enabled;
+  prv_motion_apply_subscription(false);
   return true;
 }
 
 static bool prv_set_s_backlight_motion_schedule(BacklightMotionSchedule *schedule) {
   if (!prv_motion_schedule_is_valid(schedule)) {
     s_backlight_motion_schedule = (BacklightMotionSchedule)BACKLIGHT_MOTION_SCHEDULE_DEFAULT;
+    prv_motion_apply_subscription(false);
     return false;
   }
   s_backlight_motion_schedule = *schedule;
+  prv_motion_apply_subscription(false);
   return true;
 }
 
 static bool prv_set_s_max_brightness_dynamic_migrated_v1(bool *migrated) {
   s_max_brightness_dynamic_migrated_v1 = *migrated;
   return true;
+}
+
+static void prv_motion_refresh_wire(void *data, void *context) {
+  (void)data;
+  (void)context;
+  prv_motion_apply_subscription(false);
 }
 
 static bool prv_set_s_backlight_touch_wake(uint8_t *wake) {
@@ -1607,8 +1632,24 @@ void shell_prefs_init(void) {
   accel_manager_update_sensitivity(s_motion_sensitivity);
 #endif
 
-  // Subscribe to shake events for motion backlight only if the setting is enabled
-  accel_manager_set_motion_backlight_enabled(s_backlight_motion_enabled);
+  // Subscribe to motion events only while the screen can actually light.
+  static bool s_motion_subscribers_ready;
+  if (!s_motion_subscribers_ready) {
+    s_motion_subscribers_ready = true;
+    s_motion_prefs_subscriber = (struct pbl_wire_subscriber){
+      .chan = &prefs_chan,
+      .fn = prv_motion_refresh_wire,
+    };
+    pbl_wire_subscribe(&s_motion_prefs_subscriber);
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+    s_motion_dnd_subscriber = (struct pbl_wire_subscriber){
+      .chan = &do_not_disturb_chan,
+      .fn = prv_motion_refresh_wire,
+    };
+    pbl_wire_subscribe(&s_motion_dnd_subscriber);
+#endif
+  }
+  prv_motion_apply_subscription(true);
 
   // Enable touch sensor for touch backlight only if the setting is not Off
 #ifdef CONFIG_TOUCH
@@ -2069,6 +2110,86 @@ bool backlight_motion_is_suppressed_now(void) {
                                             (uint16_t)(minute % PBL_MIN_PER_DAY));
 }
 
+BacklightMotionBlock backlight_motion_block_reason(void) {
+  if (!s_backlight_enabled) {
+    return BacklightMotionBlock_LightOff;
+  }
+  if (backlight_motion_is_suppressed_now()) {
+    return BacklightMotionBlock_Night;
+  }
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+  if (do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight()) {
+    return BacklightMotionBlock_Dnd;
+  }
+#endif
+#ifdef CONFIG_SERVICE_ACTIVITY
+  int32_t sleep_state = ActivitySleepStateAwake;
+  if (activity_get_metric(ActivityMetricSleepState, 1, &sleep_state) &&
+      (sleep_state == ActivitySleepStateLightSleep ||
+       sleep_state == ActivitySleepStateRestfulSleep)) {
+    return BacklightMotionBlock_Sleep;
+  }
+#endif
+  return BacklightMotionBlock_None;
+}
+
+bool backlight_motion_is_allowed_now(void) {
+  return s_backlight_motion_enabled && backlight_motion_block_reason() == BacklightMotionBlock_None;
+}
+
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+static void prv_motion_refresh_minute(void *data) {
+  (void)data;
+  backlight_motion_refresh_sensor();
+}
+#else
+static void prv_motion_refresh_work(struct pbl_work *work) {
+  (void)work;
+  backlight_motion_refresh_sensor();
+}
+#endif
+
+static void prv_motion_refresh_timer_update(bool need) {
+  if (need == s_motion_refresh_timer_active) {
+    return;
+  }
+  s_motion_refresh_timer_active = need;
+#if defined(CONFIG_VIBBLE_MINUTE_WAKEUPS)
+  if (need) {
+    (void)minute_wakeup_subscribe(prv_motion_refresh_minute, NULL);
+  } else {
+    (void)minute_wakeup_unsubscribe(prv_motion_refresh_minute, NULL);
+  }
+#else
+  if (need) {
+    pbl_wallclock_work_init(&s_motion_refresh_timer, prv_motion_refresh_work);
+    pbl_wallclock_work_start(&pbl_sys_workq_high, &s_motion_refresh_timer, PBL_SEC_PER_MIN, 1);
+  } else {
+    (void)pbl_wallclock_work_stop(&s_motion_refresh_timer);
+  }
+#endif
+}
+
+static void prv_motion_apply_subscription(bool force) {
+  const bool allowed = backlight_motion_is_allowed_now();
+  if (force || allowed != s_motion_sensor_subscribed) {
+    s_motion_sensor_subscribed = allowed;
+    accel_manager_set_motion_backlight_enabled(allowed);
+  }
+  // Keep checking the clock while the night window can block, and the sleep
+  // state while the activity service can report it. With neither, only a
+  // setting change can move the gate.
+  bool need_timer = s_backlight_motion_enabled && s_backlight_enabled;
+#ifndef CONFIG_SERVICE_ACTIVITY
+  need_timer = need_timer && s_backlight_motion_schedule_enabled;
+#endif
+  prv_motion_refresh_timer_update(need_timer);
+}
+
+void backlight_motion_refresh_sensor(void) {
+  prv_motion_apply_subscription(false);
+}
+
 BacklightTouchWake backlight_get_touch_wake(void) {
   return (BacklightTouchWake)s_backlight_touch_wake;
 }
@@ -2136,7 +2257,6 @@ BacklightPreset backlight_get_preset(void) {
 #endif
       (s_backlight_intensity != settings->intensity) ||
       (s_backlight_timeout_ms != settings->timeout_ms) ||
-      (s_backlight_motion_enabled != settings->motion_enabled) ||
       (s_backlight_touch_wake != settings->touch_wake)) {
     return BacklightPreset_Advanced;
   }
@@ -2164,7 +2284,6 @@ void backlight_set_preset(BacklightPreset preset) {
 #endif
   backlight_set_intensity(settings->intensity);
   backlight_set_timeout_ms(settings->timeout_ms);
-  backlight_set_motion_enabled(settings->motion_enabled);
   backlight_set_touch_wake(settings->touch_wake);
 }
 

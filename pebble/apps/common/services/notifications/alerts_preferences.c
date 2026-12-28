@@ -821,6 +821,8 @@ DndNotificationMode alerts_preferences_dnd_get_show_notifications(void) {
 void alerts_preferences_dnd_set_motion_backlight(bool enable) {
   s_dnd_motion_backlight = enable;
   SET_PREF(PREF_KEY_DND_MOTION_BACKLIGHT, s_dnd_motion_backlight);
+  // Let the shell re-evaluate the motion sensor subscription while Quiet Time is active.
+  pbl_wire_publish(&prefs_chan, (void *)PREF_KEY_DND_MOTION_BACKLIGHT);
 }
 
 bool alerts_preferences_dnd_get_motion_backlight(void) {

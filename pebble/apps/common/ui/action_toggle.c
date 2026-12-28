@@ -93,8 +93,15 @@ static WindowStack *prv_get_window_stack(void) {
 }
 
 static void prv_push_result_dialog(ActionToggleContext *ctx) {
+  const char *message = ctx->config.impl->result_messages[prv_get_toggled_state_index(ctx)];
+  if (ctx->config.impl->get_result_message) {
+    const char *dynamic = ctx->config.impl->get_result_message(!ctx->enabled, ctx->config.context);
+    if (dynamic) {
+      message = dynamic;
+    }
+  }
   ActionToggleDialogConfig config = {
-    .message = ctx->config.impl->result_messages[prv_get_toggled_state_index(ctx)],
+    .message = message,
   };
   prv_setup_state_config(ctx, &config, ActionToggleDialogType_Result);
   SimpleDialog *simple_dialog = simple_dialog_create(config.window_name);

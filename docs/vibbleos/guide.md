@@ -323,20 +323,31 @@ From the design note for PebbleOS issue 3505.
 
 - Where: *Settings > Display > Wake on motion* (*Luce al movimento*), visible
   with every light preset. **On by default**, also in *Standard*, *Battery
-  Saver* and *Max Brightness*.
+  Saver* and *Max Brightness*. Turning it off does not change the light preset,
+  and choosing a preset does not turn it back on. With *Backlight* off the row
+  reads *Off · light off* (*No · luce spenta*), not *On*.
 - What it does: a wrist movement lights the screen. In the experimental
   options it uses the wrist-tilt detector, at 26 Hz; in normal builds it uses
-  the shake detector and *Shake sensitivity*.
+  the shake detector and *Shake sensitivity*. With the experimental options
+  *Shake sensitivity* only changes shakes (*Not for the light* / *Non per la
+  luce*).
 - Night hours: *Night off* (*Non di notte*) is on by default, from 22:00 to
-  07:00 local time; the Display row reads *On · except 22-07* (*Sì · tranne
-  22-07*). *Night hours* (*Orari di notte*) opens a screen titled *Night off*
-  with *From* (*Da*) and *To* (*A*) to change the two hours. Turn *Night off*
-  off to allow motion at night. Changing these hours does not change the light
-  preset.
+  07:00 local time; the Display row reads *On · no 22-07* (*Sì · no 22-07*),
+  and with minutes, for example, *On · no 22:30-07:00*. *Night hours* (*Orari
+  di notte*) opens a screen titled *Night off* with *From* (*Da*) and *To*
+  (*A*) to change the two hours. Turn *Night off* off to allow motion at night.
+  Changing these hours does not change the light preset.
 - While asleep: motion does not light the screen when the activity service
   reports light or restful sleep. Buttons, touch and other light sources still
   work. The sleep state updates every few minutes; if activity tracking is off,
   only the night hours apply.
+- When blocked: with *Backlight* off, during the night hours, while asleep or
+  in Quiet Time without *Light While Silent*, the watch stops asking the motion
+  sensor for events. It checks again on setting changes and every minute for the
+  night hours and sleep state; shake gestures and step counting are unchanged.
+- Quick Actions: *Wake on motion* (*Luce al movimento*) asks before switching
+  and says when the light is blocked (*light off*, *night off*, *asleep* or
+  *Quiet Time*).
 - Brightness: all three presets now follow the room with the light sensor, from
   a dim floor in the dark up to the preset's cap in a bright room. It is read
   each time the screen lights, not changed while the screen stays on.

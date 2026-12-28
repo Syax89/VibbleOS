@@ -121,7 +121,12 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 #ifdef CONFIG_ACCEL_SENSITIVITY
     case SettingsTastiGestiMotionSensitivity:
       title = pbl_i18n_noop("Shake sensitivity");
+#ifdef CONFIG_VIBBLE_POWER_EXPERIMENTS
+      // With the wrist-tilt detector, the light does not use the shake threshold.
+      subtitle = pbl_i18n_noop("Not for the light");
+#else
       subtitle = s_motion_sensitivity_labels[prv_motion_sensitivity_get_selection_index()];
+#endif
       break;
 #endif
     default:

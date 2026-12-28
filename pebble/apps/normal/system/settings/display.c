@@ -760,7 +760,7 @@ static void prv_motion_schedule_short_format(const BacklightMotionSchedule *sche
     return;
   }
   if (schedule->from_minute == 0U && schedule->to_minute == 0U) {
-    snprintf(buf, buf_size, "%u-%u", (unsigned)schedule->from_hour,
+    snprintf(buf, buf_size, "%02u-%02u", (unsigned)schedule->from_hour,
              (unsigned)schedule->to_hour);
   } else {
     snprintf(buf, buf_size, "%02u:%02u-%02u:%02u", (unsigned)schedule->from_hour,
@@ -773,6 +773,9 @@ static const char *prv_motion_light_summary(SettingsDisplayData *data) {
   if (!backlight_is_motion_enabled()) {
     return pbl_i18n_ctx_noop("DeviceState", "Off");
   }
+  if (!backlight_is_enabled()) {
+    return pbl_i18n_noop("Off · light off");
+  }
   if (!backlight_motion_schedule_is_enabled()) {
     return pbl_i18n_ctx_noop("DeviceState", "On");
   }
@@ -781,7 +784,7 @@ static const char *prv_motion_light_summary(SettingsDisplayData *data) {
   prv_motion_schedule_short_format(&schedule, data->motion_schedule_buffer,
                                    sizeof(data->motion_schedule_buffer));
   snprintf(data->motion_light_buffer, sizeof(data->motion_light_buffer),
-           pbl_i18n_get("On · except %s", data), data->motion_schedule_buffer);
+           pbl_i18n_get("On · no %s", data), data->motion_schedule_buffer);
   return data->motion_light_buffer;
 }
 
@@ -868,7 +871,11 @@ static void prv_motion_light_draw_row_cb(SettingsCallbacks *context, GContext *c
   switch (prv_motion_light_item_from_row(row)) {
     case SettingsMotionLightEnabled:
       title = pbl_i18n_noop("Wake on motion");
-      subtitle = backlight_is_motion_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+      if (!backlight_is_enabled()) {
+        subtitle = pbl_i18n_noop("Off · light off");
+      } else {
+        subtitle = backlight_is_motion_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+      }
       break;
     case SettingsMotionLightNightOff:
       title = pbl_i18n_noop("Night off");

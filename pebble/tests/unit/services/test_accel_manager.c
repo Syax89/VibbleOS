@@ -783,6 +783,27 @@ PBL_TEST(accel_manager, shake_does_not_drive_motion_backlight_with_wrist_tilt) {
   accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), false);
   accel_manager_set_motion_backlight_enabled(false);
 }
+
+// Night, sleep and Light off clear only the motion-light subscription; shake
+// tasks and double taps must keep their events.
+PBL_TEST(accel_manager, gating_motion_backlight_keeps_shake_and_taps) {
+  accel_manager_set_motion_backlight_enabled(false);
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), true);
+  accel_double_tap_chan.changed(pebble_task_wire_domain(PebbleTask_Main), true);
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  accel_manager_set_motion_backlight_enabled(true);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT));
+  accel_manager_set_motion_backlight_enabled(false);
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_WRIST_TILT));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), false);
+  accel_double_tap_chan.changed(pebble_task_wire_domain(PebbleTask_Main), false);
+}
 #else
 static void prv_assert_last_shake(IMUCoordinateAxis axis, int32_t direction) {
   IMUCoordinateAxis last_axis;
@@ -813,6 +834,25 @@ PBL_TEST(accel_manager, rotation_inverts_shakes_on_x_and_y) {
 
   prv_report_shake(PBL_SENSOR_MOD_Z, -1);
   prv_assert_last_shake(AXIS_Z, -1);
+}
+
+// Night, sleep and Light off clear only the motion-light subscription; shake
+// tasks and double taps must keep their events.
+PBL_TEST(accel_manager, gating_motion_backlight_keeps_shake_and_taps) {
+  accel_manager_set_motion_backlight_enabled(false);
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), true);
+  accel_double_tap_chan.changed(pebble_task_wire_domain(PebbleTask_Main), true);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  accel_manager_set_motion_backlight_enabled(true);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  accel_manager_set_motion_backlight_enabled(false);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  accel_shake_chan.changed(pebble_task_wire_domain(PebbleTask_App), false);
+  accel_double_tap_chan.changed(pebble_task_wire_domain(PebbleTask_Main), false);
 }
 #endif
 

@@ -2482,17 +2482,29 @@ msgstr "Retroilluminazione No"
 msgid "Toggle Backlight"
 msgstr "Commuta Retroill."
 
-msgid "Turn On Motion Backlight?"
-msgstr "Attivare movimento retroilluminazione ?"
+msgid "Turn on the motion light?"
+msgstr "Attivare Luce al movimento?"
 
-msgid "Turn Off Motion Backlight?"
-msgstr "Disattivare movimento retroilluminazione?"
+msgid "Turn off the motion light?"
+msgstr "Disattivare Luce al movimento?"
 
-msgid "Motion light\nOn"
-msgstr "Retroill. movimento\nSì"
+msgid "Wake on motion\nOn"
+msgstr "Luce al movimento\nSì"
 
-msgid "Motion light\nOff"
-msgstr "Retroill. movimento\nNo"
+msgid "Wake on motion\nOff"
+msgstr "Luce al movimento\nNo"
+
+msgid "Wake on motion\nOn · light off"
+msgstr "Luce al movimento\nSì · luce spenta"
+
+msgid "Wake on motion\nOn · night off"
+msgstr "Luce al movimento\nSì · non di notte"
+
+msgid "Wake on motion\nOn · asleep"
+msgstr "Luce al movimento\nSì · nel sonno"
+
+msgid "Wake on motion\nOn · Quiet Time"
+msgstr "Luce al movimento\nSì · Non disturbare"
 
 msgid "Toggle Motion Backlight"
 msgstr "Attiva/disattiva retroill. al movimento"
@@ -3897,6 +3909,9 @@ msgstr "Altoparlante muto"
 msgid "Shake sensitivity"
 msgstr "Sensibilità scossa"
 
+msgid "Not for the light"
+msgstr "Non per la luce"
+
 msgid "Touchscreen"
 msgstr "Schermo tattile"
 
@@ -3919,7 +3934,7 @@ msgid "Backlight on/off"
 msgstr "Retroill. sì/no"
 
 msgid "Motion light"
-msgstr "Retroill. movimento"
+msgstr "Luce al movimento"
 
 msgid "Quiet time on/off"
 msgstr "Non disturbare"
@@ -3942,8 +3957,11 @@ msgstr "Dissocia telefono"
 msgid "On · %d lux"
 msgstr "Sì · %d lux"
 
-msgid "On · except %s"
-msgstr "Sì · tranne %s"
+msgid "On · no %s"
+msgstr "Sì · no %s"
+
+msgid "Off · light off"
+msgstr "No · luce spenta"
 
 msgid "Night off"
 msgstr "Non di notte"

@@ -25,6 +25,10 @@ bool PBL_WEAK alerts_preferences_dnd_get_auto_dismiss(void) {
   return false;
 }
 
+bool PBL_WEAK alerts_preferences_dnd_get_motion_backlight(void) {
+  return true;
+}
+
 bool PBL_WEAK alerts_preferences_get_notification_vibe_delay(void) {
   return false;
 }

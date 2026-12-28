@@ -62,6 +62,9 @@ typedef struct ActionToggleImpl {
   //! Optional; the icons above are used when unset.
   ResourceId disable_icon;
   bool result_icon_static;
+  //! Optional: message key for the result dialog, given the new state. When unset or
+  //! returning NULL, the static result message is used.
+  const char *(*get_result_message)(bool enabled, void *context);
 } ActionToggleImpl;
 
 typedef struct ActionToggleConfig {

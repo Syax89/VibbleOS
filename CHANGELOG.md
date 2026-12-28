@@ -173,6 +173,19 @@ section was checked on a watch.
 
 ### Fixed
 
+- Motion light: with *Backlight* off the row says *Off · light off* (*No ·
+  luce spenta*), not *On*; turning motion light off does not move the preset to
+  *Advanced*, and choosing a preset no longer turns motion light back on; the
+  time summary reads *22-07* and fits with minutes (*On · no 22:30-07:00*). The
+  Quick Action now has the same name (*Wake on motion* / *Luce al movimento*),
+  asks before switching and says why the light is blocked. With the
+  experimental options *Shake sensitivity* says *Not for the light* (*Non per
+  la luce*).
+- Motion light: while the light cannot turn on (*Backlight* off, night hours,
+  sleep, Quiet Time unless allowed), the watch unsubscribes the motion sensor
+  and checks again on setting changes and every minute for the night hours and
+  sleep state. Shake gestures and step counting are unchanged. Covered by unit
+  tests, not tried on a watch.
 - Fewer exchanges with the touch panel and the backlight chip for each touch and
   each light change, and lighter arithmetic for each motion sample. No change in
   what you see; not tried on a watch, and the time saved is not measured.

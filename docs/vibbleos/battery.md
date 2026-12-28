@@ -36,20 +36,31 @@ does not change while the screen stays on, because the light sensor sits under
 the display.
 
 *Wake on motion* is its own row in *Display*, visible with every preset and
-**on by default** in them all. Its submenu has:
+**on by default** in them all. Turning it off does not change the light preset,
+and choosing a preset does not turn it back on. Its submenu has:
 
 - *Wake on motion*: a wrist movement lights the screen. Off means fewer
-  unwanted light-ups.
+  unwanted light-ups. With *Backlight* off the row reads *Off · light off*
+  (*No · luce spenta*), not *On*.
 - *Night off* (*Non di notte*): on by default, keeps motion from lighting the
   screen between 22:00 and 07:00, local time. Turn it off to allow motion all
-  night. The Display row then reads *On · except 22-07* (*Sì · tranne 22-07*).
+  night. The Display row then reads *On · no 22-07* (*Sì · no 22-07*); with
+  minutes it reads, for example, *On · no 22:30-07:00*.
 - *Night hours* (*Orari di notte*): changes those two hours in a screen titled
   *Night off*, with *From* (*Da*) and *To* (*A*). Changing them does not leave
   the current light preset.
 
 Motion never lights the screen while the activity service reports sleep. Buttons
-and touch still work then. Motion is also blocked in Quiet Time unless
-*Light While Silent* allows it.
+and touch still use the light then. Motion is also blocked in Quiet Time unless
+*Light While Silent* allows it, and of course when *Backlight* is off. While
+any of these blocks applies, the watch stops asking the motion sensor for
+events, so the wrist does not wake it for nothing; it checks again when a
+setting changes and every minute for the night hours and sleep state. Shake
+gestures and step counting are unchanged.
+
+The *Wake on motion* Quick Action has the same name, asks before switching it
+on or off, and says in the result when the light is blocked (*light off*,
+*night off*, *asleep* or *Quiet Time*).
 
 With *Advanced*, a *Light settings* entry appears in *Display*. It has:
 

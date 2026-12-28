@@ -165,6 +165,22 @@ bool backlight_motion_schedule_contains(const BacklightMotionSchedule *schedule,
 bool backlight_motion_is_suppressed_at(uint16_t minute_of_day);
 bool backlight_motion_is_suppressed_now(void);
 
+//! Why motion light cannot light the screen right now, even if Wake on motion
+//! is enabled. None when nothing blocks it; this does not check the user pref.
+typedef enum BacklightMotionBlock {
+  BacklightMotionBlock_None = 0,
+  BacklightMotionBlock_LightOff,
+  BacklightMotionBlock_Night,
+  BacklightMotionBlock_Sleep,
+  BacklightMotionBlock_Dnd,
+} BacklightMotionBlock;
+
+BacklightMotionBlock backlight_motion_block_reason(void);
+//! True when Wake on motion is enabled and nothing blocks it right now.
+bool backlight_motion_is_allowed_now(void);
+//! Re-evaluate the sensor subscription and the minute refresh timer.
+void backlight_motion_refresh_sensor(void);
+
 // The backlight touch wake setting is used by the kernel event loop to decide
 // whether touch gestures wake the backlight, and if so which gesture (single
 // tap or double tap).

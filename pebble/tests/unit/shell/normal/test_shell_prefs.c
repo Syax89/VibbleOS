@@ -54,6 +54,9 @@ FAKE_VOID_FUNC(timeline_peek_set_enabled, bool);
 FAKE_VOID_FUNC(timeline_peek_set_show_before_time, unsigned int);
 FAKE_VOID_FUNC(hrm_manager_handle_prefs_changed);
 FAKE_VALUE_FUNC(bool, activity_is_initialized);
+FAKE_VALUE_FUNC(bool, activity_get_metric, ActivityMetric, uint32_t, int32_t *);
+FAKE_VALUE_FUNC(bool, do_not_disturb_is_active);
+FAKE_VALUE_FUNC(bool, alerts_preferences_dnd_get_motion_backlight);
 FAKE_VOID_FUNC(activity_set_enabled, bool);
 FAKE_VALUE_FUNC(bool, activity_start_tracking, bool);
 FAKE_VALUE_FUNC(bool, activity_stop_tracking);
@@ -126,6 +129,9 @@ FAKE_VOID_FUNC(app_install_enumerate_entries, AppInstallEnumerateCb, void *);
   FAKE(timeline_peek_set_show_before_time)                         \
   FAKE(hrm_manager_handle_prefs_changed)                           \
   FAKE(activity_is_initialized)                                    \
+  FAKE(activity_get_metric)                                        \
+  FAKE(do_not_disturb_is_active)                                   \
+  FAKE(alerts_preferences_dnd_get_motion_backlight)                \
   FAKE(activity_set_enabled)                                       \
   FAKE(activity_start_tracking)                                    \
   FAKE(activity_stop_tracking)                                     \
@@ -401,6 +407,7 @@ PBL_TEST(shell_prefs, backlight_dynamic_mode) {
 }
 
 PBL_TEST(shell_prefs, backlight_presets) {
+  backlight_set_motion_enabled(true);
   backlight_set_enabled(false);
   backlight_set_preset(BacklightPreset_MaxBrightness);
   pbl_test_assert(backlight_is_enabled());
@@ -417,10 +424,20 @@ PBL_TEST(shell_prefs, backlight_presets) {
   pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Dim);
   pbl_test_assert(backlight_is_motion_enabled());
 
+  // Motion light is independent: turning it off stays off across presets and
+  // does not move a preset to Advanced.
   backlight_set_motion_enabled(false);
   backlight_set_preset(BacklightPreset_Standard);
-  pbl_test_assert(backlight_is_motion_enabled());
+  pbl_test_assert(!backlight_is_motion_enabled());
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Standard);
   pbl_test_assert(backlight_is_dynamic_intensity_enabled());
+  backlight_set_preset(BacklightPreset_BatterySaver);
+  pbl_test_assert(!backlight_is_motion_enabled());
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_BatterySaver);
+  backlight_set_motion_enabled(true);
+  pbl_test_assert(backlight_is_motion_enabled());
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_BatterySaver);
+  backlight_set_preset(BacklightPreset_Standard);
 
   // drifting from the preset makes it Advanced
   backlight_set_intensity(26);
@@ -494,6 +511,106 @@ PBL_TEST(shell_prefs, motion_light_schedule) {
   backlight_get_motion_schedule(&schedule);
   pbl_test_assert_eq(schedule.from_hour, 22);
   pbl_test_assert_eq(schedule.to_hour, 7);
+}
+
+static int32_t s_motion_sleep_state;
+
+static bool prv_activity_sleep_metric(ActivityMetric metric, uint32_t history_len, int32_t *history) {
+  if (metric == ActivityMetricSleepState && history_len > 0U) {
+    history[0] = s_motion_sleep_state;
+    return true;
+  }
+  return false;
+}
+
+PBL_TEST(shell_prefs, motion_light_gate_and_subscription) {
+  shell_prefs_init();
+  backlight_set_enabled(true);
+  backlight_set_motion_enabled(true);
+  backlight_set_motion_schedule_enabled(false);
+  do_not_disturb_is_active_fake.return_val = false;
+  activity_get_metric_fake.custom_fake = nullptr;
+
+  backlight_motion_refresh_sensor();
+  pbl_test_assert_eq(backlight_motion_block_reason(), BacklightMotionBlock_None);
+  pbl_test_assert(backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, true);
+
+  // Light off blocks and unsubscribes the motion sensor.
+  backlight_set_enabled(false);
+  pbl_test_assert_eq(backlight_motion_block_reason(), BacklightMotionBlock_LightOff);
+  pbl_test_assert(!backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, false);
+  backlight_set_enabled(true);
+  pbl_test_assert(backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, true);
+
+  // Sleep state blocks, including after the minute refresh fires.
+  activity_get_metric_fake.custom_fake = prv_activity_sleep_metric;
+  s_motion_sleep_state = ActivitySleepStateLightSleep;
+  backlight_motion_refresh_sensor();
+  pbl_test_assert_eq(backlight_motion_block_reason(), BacklightMotionBlock_Sleep);
+  pbl_test_assert(!backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, false);
+  s_motion_sleep_state = ActivitySleepStateRestfulSleep;
+  backlight_motion_refresh_sensor();
+  pbl_test_assert_eq(backlight_motion_block_reason(), BacklightMotionBlock_Sleep);
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, false);
+  s_motion_sleep_state = ActivitySleepStateAwake;
+  backlight_motion_refresh_sensor();
+  pbl_test_assert(backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, true);
+  s_motion_sleep_state = ActivitySleepStateUnknown;
+  backlight_motion_refresh_sensor();
+  pbl_test_assert(backlight_motion_is_allowed_now());
+  activity_get_metric_fake.custom_fake = nullptr;
+
+  // Quiet Time blocks unless Light While Silent allows motion.
+  do_not_disturb_is_active_fake.return_val = true;
+  alerts_preferences_dnd_get_motion_backlight_fake.return_val = false;
+  backlight_motion_refresh_sensor();
+  pbl_test_assert_eq(backlight_motion_block_reason(), BacklightMotionBlock_Dnd);
+  pbl_test_assert(!backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, false);
+  alerts_preferences_dnd_get_motion_backlight_fake.return_val = true;
+  backlight_motion_refresh_sensor();
+  pbl_test_assert(backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, true);
+  do_not_disturb_is_active_fake.return_val = false;
+
+  // The night window blocks the sensor too.
+  const BacklightMotionSchedule all_day = {
+    .from_hour = 0,
+    .from_minute = 0,
+    .to_hour = 23,
+    .to_minute = 59,
+  };
+  backlight_set_motion_schedule(&all_day);
+  backlight_set_motion_schedule_enabled(true);
+  pbl_test_assert_eq(backlight_motion_block_reason(), BacklightMotionBlock_Night);
+  pbl_test_assert(!backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, false);
+  backlight_set_motion_schedule_enabled(false);
+  pbl_test_assert(backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, true);
+
+  // The user switch off unsubscribes and keeps the light preset unchanged.
+  backlight_set_preset(BacklightPreset_Standard);
+  backlight_set_motion_enabled(false);
+  pbl_test_assert(!backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, false);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Standard);
+  backlight_set_motion_enabled(true);
+  pbl_test_assert(backlight_motion_is_allowed_now());
+  pbl_test_assert_eq(accel_manager_set_motion_backlight_enabled_fake.arg0_val, true);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Standard);
+
+  // Leave the defaults other tests rely on.
+  const BacklightMotionSchedule defaults = BACKLIGHT_MOTION_SCHEDULE_DEFAULT;
+  backlight_set_motion_schedule(&defaults);
+  backlight_set_motion_schedule_enabled(true);
+  backlight_set_enabled(true);
+  backlight_set_motion_enabled(true);
 }
 
 PBL_TEST(shell_prefs, backlight_preset_from_phone) {
