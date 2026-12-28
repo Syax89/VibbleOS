@@ -212,6 +212,9 @@ struct prv_conv {
   int64_t div;
   int64_t half;
   int shift;
+  // Odd part of div after taking out div_shift factors of two, or 0 when it does not fit 32 bits
+  int32_t div_odd;
+  uint8_t div_shift;
 };
 
 static void prv_conv_init(struct prv_conv *conv, const struct pbl_sensor_chan *chan,
@@ -221,10 +224,35 @@ static void prv_conv_init(struct prv_conv *conv, const struct pbl_sensor_chan *c
   conv->add = (int64_t)chan->bias * chan->scale_den;
   conv->div = (int64_t)chan->scale_den * (conv->shift < 0 ? s_pow10[-conv->shift] : 1U);
   conv->half = conv->div / 2;
+
+  // Split a power of two out of the divisor once, so the per-sample rounding can use a
+  // 32-bit division when the shift fits: the hot accelerometer path often ends in one.
+  uint64_t div = (uint64_t)conv->div;
+  uint32_t shift = 0U;
+  while ((div & 1U) == 0U && shift < 63U) {
+    div >>= 1;
+    shift++;
+  }
+  conv->div_odd = (div <= (uint64_t)INT32_MAX) ? (int32_t)div : 0;
+  conv->div_shift = (uint8_t)shift;
 }
 
-static int64_t prv_div_round(int64_t v, int64_t div, int64_t half) {
-  return (v + (v < 0 ? -half : half)) / div;
+static inline int64_t prv_div_round(const struct prv_conv *conv, int64_t v) {
+  const int64_t x = v + (v < 0 ? -conv->half : conv->half);
+
+  if (conv->div_shift > 0U && conv->div_odd > 0) {
+    const uint64_t mag = (x < 0) ? (uint64_t)0 - (uint64_t)x : (uint64_t)x;
+    const uint64_t q = mag >> conv->div_shift;
+
+    // Truncating twice is exact: trunc(x / (2^k * d)) == trunc(trunc(x / 2^k) / d).
+    if (PBL_LIKELY(q <= (uint64_t)INT32_MAX)) {
+      const int32_t t = (x < 0) ? -(int32_t)q : (int32_t)q;
+
+      return t / conv->div_odd;
+    }
+  }
+
+  return x / conv->div;
 }
 
 /* Scaling up: the whole part and the remainder separately, so neither overflows. */
@@ -247,7 +275,7 @@ static PBL_NOINLINE int32_t prv_convert_up(const struct prv_conv *conv, int64_t 
   }
 
   whole = prv_saturate(whole, sat) * (int64_t)s_pow10[shift];
-  rem = prv_div_round(rem * s_pow10[shift], conv->div, conv->half);
+  rem = prv_div_round(conv, rem * s_pow10[shift]);
 
   return prv_saturate(whole + rem, sat);
 }
@@ -256,7 +284,7 @@ static inline int32_t prv_convert(const struct prv_conv *conv, int32_t raw, bool
   int64_t v = (int64_t)raw * conv->num + conv->add;
 
   if (PBL_LIKELY(conv->shift <= 0)) {
-    return prv_saturate(prv_div_round(v, conv->div, conv->half), sat);
+    return prv_saturate(prv_div_round(conv, v), sat);
   }
 
   return prv_convert_up(conv, v, sat);

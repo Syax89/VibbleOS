@@ -34,6 +34,8 @@ PBL_LOG_MODULE_DECLARE(driver_touch, CONFIG_DRIVER_TOUCH_LOG_LEVEL);
 #define CST816_GESTURE_PALM         0xAA
 #define CST816_TOUCH_DATA_REG       0x02
 #define CST816_TOUCH_DATA_SIZE      5
+static_assert(CST816_GESTURE_ID_REG + 1U == CST816_TOUCH_DATA_REG,
+              "touch data follows the gesture ID");
 #define CST816_FINGER_NUM_MASK      PBL_GENMASK(3, 0)
 #define CST816_POS_H_MASK           PBL_GENMASK(3, 0)
 #define CST816_CHIP_ID_REG          0xA7
@@ -335,7 +337,8 @@ static void prv_work(struct pbl_work *work) {
   struct pbl_touch_cst816_state *state =
       PBL_CONTAINER_OF(work, struct pbl_touch_cst816_state, work);
   const struct pbl_touch_cst816 *cst = state->cst;
-  uint8_t data[CST816_TOUCH_DATA_SIZE];
+  // Gesture ID (0x01) and the 5 touch data bytes (0x02..0x06) are adjacent: one read
+  uint8_t buf[1U + CST816_TOUCH_DATA_SIZE];
   uint16_t gesture_code = 0U;
   bool report_gesture = false;
   bool report_palm = false;
@@ -354,11 +357,7 @@ static void prv_work(struct pbl_work *work) {
 
   prv_count_irq(state);
 
-  ret = prv_read(cst, CST816_GESTURE_ID_REG, &gesture, sizeof(gesture));
-  if (ret == 0) {
-    ret = prv_read(cst, CST816_TOUCH_DATA_REG, data, sizeof(data));
-  }
-
+  ret = prv_read(cst, CST816_GESTURE_ID_REG, buf, sizeof(buf));
   if (ret != 0) {
     // ESD and other transients can leave the chip deaf to I2C until it is reset.
     PBL_LOG_ERR("Read failed (%d), resetting", ret);
@@ -372,6 +371,8 @@ static void prv_work(struct pbl_work *work) {
     return;
   }
 
+  gesture = buf[0];
+  const uint8_t *data = &buf[1];
   down = PBL_FIELD_GET(CST816_FINGER_NUM_MASK, data[0]) == 1U;
   x = (PBL_FIELD_GET(CST816_POS_H_MASK, data[1]) << 8) | data[2];
   y = (PBL_FIELD_GET(CST816_POS_H_MASK, data[3]) << 8) | data[4];

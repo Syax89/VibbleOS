@@ -556,6 +556,55 @@ PBL_TEST(sensor, values_round_to_the_nearest_away_from_zero) {
   pbl_test_assert_eq(prv_decode_one(&chan, -7, 10U), -18);
 }
 
+// The reference rounding: (v + sign * half) / div, truncating toward zero
+static int32_t prv_round_ref(int64_t v, int64_t div) {
+  const int64_t half = div / 2;
+
+  return (int32_t)((v + (v < 0 ? -half : half)) / div);
+}
+
+PBL_TEST(sensor, even_divisor_rounding_matches_full_width) {
+  /* A real accelerometer channel: 196133 / 65536 mg/s^2 at 10^-6, read in mm/s^2. */
+  static const struct pbl_sensor_chan chan = PBL_SENSOR_CHAN(
+      PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S32_LE, 196133, 65536, -6, 0);
+  static const int32_t raws[] = {-100000, -32768, -32767, -1000, -168, -167, -1, 0,
+                                 1,       167,    1000,   168,   32767, 100000};
+
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(raws); i++) {
+    pbl_test_assert_eq(prv_decode_one(&chan, raws[i], 1000U),
+                       prv_round_ref((int64_t)raws[i] * 196133, 65536000));
+  }
+
+  /* Rounding away from zero at the half count, both signs. */
+  pbl_test_assert_eq(prv_decode_one(&chan, 167, 1000U), 0);
+  pbl_test_assert_eq(prv_decode_one(&chan, 168, 1000U), 1);
+  pbl_test_assert_eq(prv_decode_one(&chan, -167, 1000U), 0);
+  pbl_test_assert_eq(prv_decode_one(&chan, -168, 1000U), -1);
+  pbl_test_assert_eq(prv_decode_one(&chan, 32767, 1000U), 98);
+  pbl_test_assert_eq(prv_decode_one(&chan, -32768, 1000U), -98);
+}
+
+PBL_TEST(sensor, odd_divisor_rounding_matches_full_width) {
+  static const struct pbl_sensor_chan chan =
+      PBL_SENSOR_CHAN(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S32_LE, 1, 3, 0, 0);
+  static const int32_t raws[] = {-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5};
+
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(raws); i++) {
+    pbl_test_assert_eq(prv_decode_one(&chan, raws[i], 1U), prv_round_ref(raws[i], 3));
+  }
+}
+
+PBL_TEST(sensor, large_even_divisor_keeps_full_width) {
+  /* The shifted dividend does not fit 32 bits here, so the 64-bit division stays. */
+  static const struct pbl_sensor_chan chan = PBL_SENSOR_CHAN(
+      PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S32_LE, 1000, 1000, 0, 0);
+
+  pbl_test_assert_eq(prv_decode_one(&chan, 123456789, 1U), 123456789);
+  pbl_test_assert_eq(prv_decode_one(&chan, -123456789, 1U), -123456789);
+  pbl_test_assert_eq(prv_decode_one(&chan, INT32_MAX, 1U), INT32_MAX);
+  pbl_test_assert_eq(prv_decode_one(&chan, INT32_MIN, 1U), INT32_MIN);
+}
+
 PBL_TEST(sensor, values_saturate_scaling_down) {
   /* Thousands of degrees, described in millidegrees. */
   static const struct pbl_sensor_chan chan = PBL_SENSOR_CHAN(
