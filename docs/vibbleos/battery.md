@@ -74,7 +74,8 @@ seconds.
 
 ## Experimental power options
 
-For developers, not in any published or normal package. `CONFIG_VIBBLE_POWER_EXPERIMENTS`
+For developers, not in any published or normal package (the `prova27` trial
+package has it on). `CONFIG_VIBBLE_POWER_EXPERIMENTS`
 (**off by default**, needs `CONFIG_EXPERIMENTAL_FEATURES`) changes these things
 on Time 2. With the option off the watch behaves as before.
 

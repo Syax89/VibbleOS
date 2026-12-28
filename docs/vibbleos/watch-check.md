@@ -1,7 +1,8 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for test package
-`prova26`. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
+`prova27`, built with the [experimental options](battery.md#experimental-power-options)
+on. Install it as in [Install on a Pebble Time 2](install.md), keeping the official
 firmware file at hand. Answer each line **yes** or **no**; for a no, add what you saw. Skip a
 line if your build does not have that screen or setting. If the watch freezes or
 restarts by itself, note what you were doing and stop.
@@ -18,9 +19,21 @@ Short of time after installing? Do only these.
 
 | # | Try | Yes / No |
 | --- | --- | --- |
-| P1 | From the watchface go to the timeline with Up and Down and come back, several times: the screens slide without jumps. | |
-| P2 | Open menus, *Health* and a few apps and scroll: the picture is clean, with no stripes, stuck lines or wrong colours. | |
-| P3 | Restart the watch from *Settings > System*: it starts as usual, and the *Package* line reads `prova26`. | |
+| P1 | With the light off, press a button, then tap the screen: the light comes on and both answer as before. *Package* in *Settings > System > Information* reads `prova27`. | |
+| P2 | Play a sound, then dictate a reply: both are heard and understood (the audio chip is switched off while idle). | |
+| P3 | Blood oxygen detail, *Measure oxygen*, arm still: a percentage comes out within two minutes. Write the seconds: ______ | |
+
+## Experimental options
+
+Only in this package. None of them has been tried on a watch. If something goes
+wrong, install the previous package again.
+
+| # | Try | Yes / No |
+| --- | --- | --- |
+| E1 | With *Wake on motion* on: turning the wrist lights the screen, and it does not light by itself. | |
+| E2 | After a day of use, the battery lasted as long as before or longer. | |
+| E3 | After a short daytime nap (about half an hour), *Health* shows it. | |
+| E4 | With *Hands-free Calls* on (*Settings > System > Developer > Calls*): a call can be answered and heard on the watch. | |
 
 ## Start here
 

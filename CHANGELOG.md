@@ -162,6 +162,9 @@ section was checked on a watch.
 
 ### Fixed
 
+- Fewer exchanges with the touch panel and the backlight chip for each touch and
+  each light change, and lighter arithmetic for each motion sample. No change in
+  what you see; not tried on a watch, and the time saved is not measured.
 - Blood oxygen timed readings gave up after 45 seconds, often before the
   sensor had its first usable value: a timed reading now waits up to two
   minutes. After readings that find nothing the watch tries less often (up to

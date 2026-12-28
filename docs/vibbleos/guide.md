@@ -1004,7 +1004,7 @@ The pack starts from the community translation in
 - Where: the *Firmware* line in *Settings > System > Information* reads the
   version in full, `1.0.0` on a release build tagged for that number, or the
   full `1.0.0-186-g19794f0` on a build after it. The *Package* line below shows
-  the package label, `prova26` for this trial package, read from
+  the package label, `prova27` for this trial package, read from
   `VIBBLE_PACKAGE` at build time.
 - [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0) was released on
   24 December 2026, as an experimental pre-release.
