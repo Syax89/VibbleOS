@@ -109,6 +109,16 @@ section was checked on a watch.
 
 ### Changed
 
+- Motion light (*Wake on motion* / *Luce al movimento*) is now its own row in
+  *Display*, visible with every preset and on by default in all of them. It
+  does not light the screen while asleep, and a night window from 22:00 to
+  07:00 is on by default, with *Night off* and *Set times* to change or disable
+  it. All three presets, including *Max Brightness*, now adjust brightness to
+  room light. Not tried on a watch yet.
+- Experimental wrist-tilt light: the accelerometer and gyroscope are powered
+  down while the sensor's wrist-tilt program is loaded or enabled, as ST
+  requires, and its interrupt stays latched until read, so a busy handler does
+  not miss the gesture. Not tried on a watch yet.
 - Hold on the watchface: while the finger rests, a small ring near the bottom
   edge fills smoothly over the 0.8 seconds; lifting or moving early hides it.
   The menu or action then opens as before. Seen in the emulator only, not tried

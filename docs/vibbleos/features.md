@@ -74,6 +74,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
+| [Motion light and night window](guide.md#motion-light): wrist movement lights the screen, off while asleep and at night, brightness follows the room in all presets | *Settings > Display > Wake on motion* | On in all presets; night 22:00–07:00 | Targeted unit tests and obelix/experimental builds on Mac Studio | Not tried on a watch; sleep state updates every few minutes; times are fixed hours, not sunrise/sunset |
 | [Sunset to sunrise dark mode](guide.md#sunset-to-sunrise-dark-mode) | *Settings > Display > Dark Mode*, color backlight | Off | Tests; message seen in the emulator | Uses 6:00 to 18:00 until the phone sends times |
 | [Lit backlight stays on with touch](guide.md#backlight-and-touch) in Quiet Time | *Settings > Quiet Time > Light While Silent > Light on touch* | Acts only when that row is Off (it is On) | Tests | The row does not say this |
 | [Music clock size](guide.md#music-clock-size) follows the status bar style | *Settings > Notifications > Clock & Music* | On; visible after choosing a style other than Default | Tests | None recorded |

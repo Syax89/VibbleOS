@@ -56,6 +56,9 @@ PBL_TEST(lsm6dso_wrist_tilt, load_writes_st_program_and_closes_access) {
   // FSM settings and program loader from the ST example
   pbl_test_assert(prv_has_write(0x5F, 0x4B));
   pbl_test_assert(prv_has_write(0x17, 0x40));
+  // Embedded interrupts stay latched until the status is read, so a slow
+  // interrupt handler cannot miss a wrist tilt pulse.
+  pbl_test_assert(prv_has_write(0x17, 0x80));
   pbl_test_assert(prv_has_write(0x02, 0x11));
   pbl_test_assert(prv_has_write(0x02, 0x41));
   pbl_test_assert(prv_has_write(0x09, 0x52));
@@ -75,6 +78,7 @@ PBL_TEST(lsm6dso_wrist_tilt, load_failure_still_closes_access) {
 
 PBL_TEST(lsm6dso_wrist_tilt, enable_sets_fsm_bits_and_closes_access) {
   pbl_test_assert_eq(pbl_lsm6dso_wrist_tilt_enable(NULL, prv_write, true), 0);
+  pbl_test_assert(prv_has_write(0x17, 0x80));
   pbl_test_assert(prv_has_write(0x5F, 0x4B));
   pbl_test_assert(prv_has_write(0x46, 0x01));
   pbl_test_assert(prv_has_write(0x0B, 0x01));
@@ -87,6 +91,7 @@ PBL_TEST(lsm6dso_wrist_tilt, enable_sets_fsm_bits_and_closes_access) {
 
 PBL_TEST(lsm6dso_wrist_tilt, disable_clears_fsm_bits_and_closes_access) {
   pbl_test_assert_eq(pbl_lsm6dso_wrist_tilt_enable(NULL, prv_write, false), 0);
+  pbl_test_assert(prv_has_write(0x17, 0x80));
   pbl_test_assert(prv_has_write(0x46, 0x00));
   pbl_test_assert(prv_has_write(0x0B, 0x00));
   pbl_test_assert(prv_has_write(0x05, 0x00));

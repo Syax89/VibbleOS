@@ -26,25 +26,36 @@ Light preset*.
 | --- | --- | --- | --- |
 | *Standard* (default) | Medium (50%) | 3 s | Yes |
 | *Battery Saver* | Half of Standard (25%) | 3 s | Yes, dimmer |
-| *Max Brightness* | Full (100%) | 5 s | No |
+| *Max Brightness* | Full (100%) | 5 s | Yes, brightest |
 | *Advanced* | As you set it | As you set it | As you set it |
 
 The percentages are relative to the brightest level VibbleOS uses on this watch.
 *Battery Saver* only changes the backlight: it is not a power saving mode for
-the whole watch.
+the whole watch. Brightness follows the room each time the screen lights; it
+does not change while the screen stays on, because the light sensor sits under
+the display.
+
+*Wake on motion* is its own row in *Display*, visible with every preset and
+**on by default** in them all. Its submenu has:
+
+- *Wake on motion*: a wrist movement lights the screen. Off means fewer
+  unwanted light-ups.
+- *Night off*: on by default, keeps motion from lighting the screen between
+  22:00 and 07:00, local time. Turn it off to allow motion all night.
+- *Set times*: changes those two hours with the same selector as the other
+  schedules. Changing them does not leave the current light preset.
+
+Motion never lights the screen while the activity service reports sleep. Buttons
+and touch still work then. Motion is also blocked in Quiet Time unless
+*Light While Silent* allows it.
 
 With *Advanced*, a *Light settings* entry appears in *Display*. It has:
 
 - *Backlight*: on or off altogether.
-- *Wake on motion*: a wrist movement lights the screen. Off means fewer
-  unwanted light-ups.
 - *Light on touch*: *Double Tap* (default), *Tap* or *Off*.
 - *Light sensor*: use the light sensor.
 - *Auto brightness*: how much the brightness follows the room.
 - *Intensity* (or *Max Intensity*) and *Light duration* (3, 5 or 8 seconds).
-
-During Quiet Time, *Settings > Quiet Time > Light While Silent* chooses whether motion,
-touch and notifications light the screen.
 
 ## Health measurements
 

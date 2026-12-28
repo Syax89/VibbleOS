@@ -72,6 +72,9 @@
 
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/app_fetch_endpoint.h>
+#ifdef CONFIG_SERVICE_ACTIVITY
+#include <pebble/services/activity/activity.h>
+#endif
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/runlevel.h>
@@ -423,16 +426,34 @@ static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
 }
 #endif
 
-static void prv_motion_backlight_shake(void *data, void *context) {
-  if (backlight_is_motion_enabled()) {
+static bool prv_motion_backlight_allowed(void) {
+  if (!backlight_is_motion_enabled()) {
+    return false;
+  }
+  if (backlight_motion_is_suppressed_now()) {
+    return false;
+  }
 #ifdef CONFIG_SERVICE_NOTIFICATIONS
-    const bool dnd_suppresses_backlight =
-        do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight();
-    if (!dnd_suppresses_backlight)
+  if (do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight()) {
+    return false;
+  }
 #endif
-    {
-      light_enable_interaction();
-    }
+#ifdef CONFIG_SERVICE_ACTIVITY
+  // Motion must not wake the screen while the activity service sees the
+  // wearer asleep. Buttons and touch still work as usual.
+  int32_t sleep_state = ActivitySleepStateAwake;
+  if (activity_get_metric(ActivityMetricSleepState, 1, &sleep_state) &&
+      (sleep_state == ActivitySleepStateLightSleep ||
+       sleep_state == ActivitySleepStateRestfulSleep)) {
+    return false;
+  }
+#endif
+  return true;
+}
+
+static void prv_motion_backlight_shake(void *data, void *context) {
+  if (prv_motion_backlight_allowed()) {
+    light_enable_interaction();
   }
 }
 

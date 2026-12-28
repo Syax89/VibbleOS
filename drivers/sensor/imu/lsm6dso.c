@@ -1801,6 +1801,37 @@ static bool prv_wrist_tilt_write(void *context, uint8_t reg, uint8_t val) {
   return prv_lsm6dso_write(reg, &val, 1);
 }
 
+//! Power down both sensors, as ST requires before loading or enabling an FSM.
+static bool prv_fsm_power_down_sensors(void) {
+  uint8_t gyro = LSM6DSO_GYRO_FS;  // ODR off
+  uint8_t accel = prv_fs_bits();   // ODR off
+  bool ok = true;
+
+  if (!prv_lsm6dso_write(LSM6DSO_CTRL2_G, &gyro, 1)) {
+    PBL_LOG_ERR("Could not power down gyroscope for FSM access");
+    ok = false;
+  }
+  if (!prv_lsm6dso_write(LSM6DSO_CTRL1_XL, &accel, 1)) {
+    PBL_LOG_ERR("Could not power down accelerometer for FSM access");
+    ok = false;
+  }
+  if (ok) {
+    pbl_sleep_ms(10);
+  }
+  return ok;
+}
+
+//! Return the accelerometer and gyroscope to their requested rates after FSM access.
+static bool prv_fsm_restore_sensors(void) {
+  struct pbl_lsm6dso_state *state = s_dev->state;
+  bool ok = prv_configure_odr(state->req_interval_us, state->shake_detection_enabled);
+
+  if (LSM6DSO_GYRO && !prv_configure_gyro(state->gyro_interval_us)) {
+    ok = false;
+  }
+  return ok;
+}
+
 //! Load, enable or disable the on-chip wrist tilt FSM, which needs the accelerometer at 26 Hz.
 static int prv_set_wrist_tilt_detection(bool on) {
   struct pbl_lsm6dso_state *state = s_dev->state;
@@ -1810,26 +1841,60 @@ static int prv_set_wrist_tilt_detection(bool on) {
     return 0;
   }
 
+  // Quiesce INT1 while the sensors and embedded function registers are reconfigured.
+  (void)prv_configure_int1(false, false, false);
+
+  if (!prv_fsm_power_down_sensors()) {
+    (void)prv_fsm_restore_sensors();
+    (void)prv_configure_int1(state->shake_detection_enabled, state->fifo_on,
+                             state->wrist_tilt_enabled);
+    prv_update_int1_watchdog();
+    return -EIO;
+  }
+
   if (on) {
+    bool fsm_ok = true;
+
     if (!state->wrist_tilt_loaded) {
       if (pbl_lsm6dso_wrist_tilt_load(NULL, prv_wrist_tilt_write) != 0) {
         PBL_LOG_ERR("Could not load wrist tilt program");
-        return -EIO;
+        fsm_ok = false;
+      } else {
+        state->wrist_tilt_loaded = true;
       }
-      state->wrist_tilt_loaded = true;
+    }
+    if (fsm_ok && pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, true) != 0) {
+      fsm_ok = false;
     }
 
-    state->wrist_tilt_enabled = true;
-    if (pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, true) != 0 ||
-        !prv_configure_odr(state->req_interval_us, state->shake_detection_enabled) ||
-        !prv_configure_int1(state->shake_detection_enabled, state->fifo_on, true)) {
-      state->wrist_tilt_enabled = false;
+    if (!fsm_ok) {
       (void)pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, false);
-      (void)prv_configure_odr(state->req_interval_us, state->shake_detection_enabled);
+      state->wrist_tilt_enabled = false;
+      (void)prv_fsm_restore_sensors();
       (void)prv_configure_int1(state->shake_detection_enabled, state->fifo_on, false);
       prv_update_int1_watchdog();
       PBL_LOG_ERR("Could not enable wrist tilt detection");
       return -EIO;
+    }
+
+    state->wrist_tilt_enabled = true;
+    if (!prv_fsm_restore_sensors()) {
+      ret = -EIO;
+    }
+    if (!prv_configure_int1(state->shake_detection_enabled, state->fifo_on, true)) {
+      ret = -EIO;
+    }
+
+    if (ret != 0) {
+      state->wrist_tilt_enabled = false;
+      if (prv_fsm_power_down_sensors()) {
+        (void)pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, false);
+      }
+      (void)prv_fsm_restore_sensors();
+      (void)prv_configure_int1(state->shake_detection_enabled, state->fifo_on, false);
+      prv_update_int1_watchdog();
+      PBL_LOG_ERR("Could not enable wrist tilt detection");
+      return ret;
     }
 
     // Clear a status left from an earlier enablement so no phantom tilt is reported.
@@ -1837,18 +1902,23 @@ static int prv_set_wrist_tilt_detection(bool on) {
     if (!prv_lsm6dso_read(LSM6DSO_EMB_FUNC_STATUS_MAINPAGE, status, sizeof(status))) {
       PBL_LOG_WRN("Could not clear wrist tilt status");
     }
+    state->wu_active = false;
+    state->shake_stuck_passes = 0;
+    state->last_fifo_read_tick = pbl_uptime_ticks();
   } else {
     state->wrist_tilt_enabled = false;
-    if (!prv_configure_int1(state->shake_detection_enabled, state->fifo_on, false)) {
-      ret = -EIO;
-    }
     if (pbl_lsm6dso_wrist_tilt_enable(NULL, prv_wrist_tilt_write, false) != 0) {
       PBL_LOG_ERR("Could not disable wrist tilt program");
       ret = -EIO;
     }
-    if (!prv_configure_odr(state->req_interval_us, state->shake_detection_enabled)) {
+    if (!prv_fsm_restore_sensors()) {
       ret = -EIO;
     }
+    if (!prv_configure_int1(state->shake_detection_enabled, state->fifo_on, false)) {
+      ret = -EIO;
+    }
+    state->shake_stuck_passes = 0;
+    state->last_fifo_read_tick = pbl_uptime_ticks();
   }
 
   prv_update_int1_watchdog();

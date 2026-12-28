@@ -62,7 +62,7 @@ static const struct lsm6dso_reg_op s_wrist_tilt_setup[] = {
   {0x09, 0x74}, // FSM1 LNTH1 | TI4
   {0x09, 0x44}, // FSM1 CRP
   {0x09, 0x22}, // FSM1 CONTREL
-  {0x17, 0x00}, // PAGE_RW: page write off, embedded interrupt not latched
+  {0x17, 0x80}, // PAGE_RW: page write off, latched embedded interrupt mode
   {0x5F, 0x4B}, // EMB_FUNC_ODR_CFG_B: FSM at 26 Hz
   {0x47, 0x00}, // FSM_ENABLE_B
   {0x0C, 0x00}, // FSM_INT1_B
@@ -79,6 +79,7 @@ static const struct lsm6dso_reg_op s_wrist_tilt_setup[] = {
 
 static const struct lsm6dso_reg_op s_wrist_tilt_enable[] = {
   {0x01, 0x80}, // FUNC_CFG_ACCESS: access embedded functions registers
+  {0x17, 0x80}, // PAGE_RW: page write off, latched embedded interrupt mode
   {0x5F, 0x4B}, // EMB_FUNC_ODR_CFG_B: FSM at 26 Hz
   {0x46, 0x01}, // FSM_ENABLE_A: FSM1
   {0x47, 0x00}, // FSM_ENABLE_B
@@ -95,6 +96,7 @@ static const struct lsm6dso_reg_op s_wrist_tilt_enable[] = {
 
 static const struct lsm6dso_reg_op s_wrist_tilt_disable[] = {
   {0x01, 0x80}, // FUNC_CFG_ACCESS: access embedded functions registers
+  {0x17, 0x80}, // PAGE_RW: page write off, latched embedded interrupt mode
   {0x05, 0x00}, // EMB_FUNC_EN_B: disable FSM
   {0x46, 0x00}, // FSM_ENABLE_A
   {0x47, 0x00}, // FSM_ENABLE_B

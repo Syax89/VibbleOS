@@ -22,6 +22,7 @@
 #include <pebble/resource/language_pack.h>
 #include <pebble/resource/system_resource.h>
 #include <pebble/services/accel_manager.h>
+#include <pebble/services/clock.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
@@ -115,6 +116,11 @@ static uint8_t s_backlight_color_transition = BacklightColorTransition_Instant;
 #define PREF_KEY_BACKLIGHT_MOTION "lightMotion"
 static bool s_backlight_motion_enabled = true;
 
+#define PREF_KEY_BACKLIGHT_MOTION_SCHEDULE_ENABLED "lightMotionNightOff"
+static bool s_backlight_motion_schedule_enabled = true;
+#define PREF_KEY_BACKLIGHT_MOTION_SCHEDULE "lightMotionSchedule"
+static BacklightMotionSchedule s_backlight_motion_schedule = BACKLIGHT_MOTION_SCHEDULE_DEFAULT;
+
 #define PREF_KEY_BACKLIGHT_TOUCH "lightTouch"
 static uint8_t s_backlight_touch_wake = BacklightTouchWake_DoubleTap;
 
@@ -161,7 +167,7 @@ static const BacklightPresetSettings s_backlight_preset_settings[] = {
       {
         .ambient_sensor_enabled = true,
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
-        .dynamic_mode = BacklightDynamicMode_Off,
+        .dynamic_mode = BacklightDynamicMode_Bright,
 #endif
         .intensity = BACKLIGHT_INTENSITY_MAX,
         .timeout_ms = 5000,
@@ -598,6 +604,25 @@ static bool prv_set_s_backlight_color_transition(uint8_t *transition) {
 static bool prv_set_s_backlight_motion_enabled(bool *enabled) {
   s_backlight_motion_enabled = *enabled;
   accel_manager_set_motion_backlight_enabled(*enabled);
+  return true;
+}
+
+static bool prv_motion_schedule_is_valid(const BacklightMotionSchedule *schedule) {
+  return schedule->from_hour < 24 && schedule->from_minute < 60 && schedule->to_hour < 24 &&
+         schedule->to_minute < 60;
+}
+
+static bool prv_set_s_backlight_motion_schedule_enabled(bool *enabled) {
+  s_backlight_motion_schedule_enabled = *enabled;
+  return true;
+}
+
+static bool prv_set_s_backlight_motion_schedule(BacklightMotionSchedule *schedule) {
+  if (!prv_motion_schedule_is_valid(schedule)) {
+    s_backlight_motion_schedule = (BacklightMotionSchedule)BACKLIGHT_MOTION_SCHEDULE_DEFAULT;
+    return false;
+  }
+  s_backlight_motion_schedule = *schedule;
   return true;
 }
 
@@ -1489,6 +1514,7 @@ void shell_prefs_init(void) {
   if (s_backlight_preset >= BacklightPresetCount) {
     s_backlight_preset = BacklightPreset_Advanced;
   }
+  (void)prv_set_s_backlight_motion_schedule(&s_backlight_motion_schedule);
 
 #if CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY != BACKLIGHT_INTENSITY_MEDIUM
   // One-time: Battery Saver used to store BACKLIGHT_INTENSITY_MEDIUM on every
@@ -1958,6 +1984,65 @@ bool backlight_is_motion_enabled(void) {
 
 void backlight_set_motion_enabled(bool enable) {
   prv_pref_set(PREF_KEY_BACKLIGHT_MOTION, &enable, sizeof(enable));
+}
+
+bool backlight_motion_schedule_is_enabled(void) {
+  return s_backlight_motion_schedule_enabled;
+}
+
+void backlight_set_motion_schedule_enabled(bool enabled) {
+  prv_pref_set(PREF_KEY_BACKLIGHT_MOTION_SCHEDULE_ENABLED, &enabled, sizeof(enabled));
+}
+
+void backlight_get_motion_schedule(BacklightMotionSchedule *schedule_out) {
+  if (schedule_out) {
+    *schedule_out = s_backlight_motion_schedule;
+  }
+}
+
+void backlight_set_motion_schedule(const BacklightMotionSchedule *schedule) {
+  if (schedule) {
+    prv_pref_set(PREF_KEY_BACKLIGHT_MOTION_SCHEDULE, schedule, sizeof(*schedule));
+  }
+}
+
+bool backlight_motion_schedule_contains(const BacklightMotionSchedule *schedule,
+                                        uint16_t minute_of_day) {
+  if (!schedule || !prv_motion_schedule_is_valid(schedule) ||
+      minute_of_day >= PBL_MIN_PER_DAY) {
+    return false;
+  }
+
+  const uint16_t from = schedule->from_hour * PBL_MIN_PER_HOUR + schedule->from_minute;
+  const uint16_t to = schedule->to_hour * PBL_MIN_PER_HOUR + schedule->to_minute;
+
+  if (from == to) {
+    return false;
+  }
+  if (from < to) {
+    return minute_of_day >= from && minute_of_day < to;
+  }
+  // Overnight window: from late evening to the next morning.
+  return minute_of_day >= from || minute_of_day < to;
+}
+
+bool backlight_motion_is_suppressed_at(uint16_t minute_of_day) {
+  return s_backlight_motion_schedule_enabled &&
+         backlight_motion_schedule_contains(&s_backlight_motion_schedule, minute_of_day);
+}
+
+bool backlight_motion_is_suppressed_now(void) {
+  if (!s_backlight_motion_schedule_enabled) {
+    return false;
+  }
+  struct pbl_tm now = {};
+  clock_get_time_tm(&now);
+  const int minute = now.tm_hour * PBL_MIN_PER_HOUR + now.tm_min;
+  if (minute < 0) {
+    return false;
+  }
+  return backlight_motion_schedule_contains(&s_backlight_motion_schedule,
+                                            (uint16_t)(minute % PBL_MIN_PER_DAY));
 }
 
 BacklightTouchWake backlight_get_touch_wake(void) {

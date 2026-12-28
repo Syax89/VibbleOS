@@ -407,12 +407,20 @@ PBL_TEST(shell_prefs, backlight_presets) {
   pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_MaxBrightness);
   pbl_test_assert_eq(backlight_get_intensity(), 100);
   pbl_test_assert_eq(backlight_get_timeout_ms(), 5000);
-  pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Off);
+  pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Bright);
+  pbl_test_assert(backlight_is_dynamic_intensity_enabled());
+  pbl_test_assert(backlight_is_motion_enabled());
 
   backlight_set_preset(BacklightPreset_BatterySaver);
   pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_BatterySaver);
   pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_BATTERY_SAVER_INTENSITY);
   pbl_test_assert_eq(backlight_get_dynamic_mode(), BacklightDynamicMode_Dim);
+  pbl_test_assert(backlight_is_motion_enabled());
+
+  backlight_set_motion_enabled(false);
+  backlight_set_preset(BacklightPreset_Standard);
+  pbl_test_assert(backlight_is_motion_enabled());
+  pbl_test_assert(backlight_is_dynamic_intensity_enabled());
 
   // drifting from the preset makes it Advanced
   backlight_set_intensity(26);
@@ -430,6 +438,62 @@ PBL_TEST(shell_prefs, backlight_presets) {
   // out of range is ignored
   backlight_set_preset(BacklightPresetCount);
   pbl_test_assert_eq(prv_read_u8("lightPreset"), BacklightPreset_Advanced);
+}
+
+PBL_TEST(shell_prefs, motion_light_schedule) {
+  shell_prefs_init();
+  pbl_test_assert(backlight_motion_schedule_is_enabled());
+  BacklightMotionSchedule schedule;
+  backlight_get_motion_schedule(&schedule);
+  pbl_test_assert_eq(schedule.from_hour, 22);
+  pbl_test_assert_eq(schedule.from_minute, 0);
+  pbl_test_assert_eq(schedule.to_hour, 7);
+  pbl_test_assert_eq(schedule.to_minute, 0);
+  pbl_test_assert(!backlight_motion_is_suppressed_at(21 * PBL_MIN_PER_HOUR + 59));
+  pbl_test_assert(backlight_motion_is_suppressed_at(22 * PBL_MIN_PER_HOUR));
+  pbl_test_assert(backlight_motion_is_suppressed_at(6 * PBL_MIN_PER_HOUR + 59));
+  pbl_test_assert(!backlight_motion_is_suppressed_at(7 * PBL_MIN_PER_HOUR));
+
+  // The night switch turns the whole window off.
+  backlight_set_motion_schedule_enabled(false);
+  pbl_test_assert(!backlight_motion_schedule_is_enabled());
+  pbl_test_assert(!backlight_motion_is_suppressed_at(23 * PBL_MIN_PER_HOUR));
+  backlight_set_motion_schedule_enabled(true);
+
+  // A same-day window works too, and editing the schedule keeps the light preset.
+  backlight_set_preset(BacklightPreset_Standard);
+  const BacklightMotionSchedule daytime = {
+    .from_hour = 13,
+    .from_minute = 15,
+    .to_hour = 14,
+    .to_minute = 30,
+  };
+  backlight_set_motion_schedule(&daytime);
+  pbl_test_assert_eq(backlight_get_preset(), BacklightPreset_Standard);
+  pbl_test_assert(backlight_motion_is_suppressed_at(13 * PBL_MIN_PER_HOUR + 15));
+  pbl_test_assert(backlight_motion_is_suppressed_at(14 * PBL_MIN_PER_HOUR + 29));
+  pbl_test_assert(!backlight_motion_is_suppressed_at(14 * PBL_MIN_PER_HOUR + 30));
+  // Equal ends mean an empty window, never a blocked whole day.
+  const BacklightMotionSchedule empty = {
+    .from_hour = 8,
+    .from_minute = 0,
+    .to_hour = 8,
+    .to_minute = 0,
+  };
+  backlight_set_motion_schedule(&empty);
+  pbl_test_assert(!backlight_motion_is_suppressed_at(8 * PBL_MIN_PER_HOUR));
+
+  // Out-of-range values from the phone reset to the default night window.
+  const BacklightMotionSchedule invalid = {
+    .from_hour = 24,
+    .from_minute = 0,
+    .to_hour = 7,
+    .to_minute = 0,
+  };
+  prv_from_phone("lightMotionSchedule", &invalid, sizeof(invalid));
+  backlight_get_motion_schedule(&schedule);
+  pbl_test_assert_eq(schedule.from_hour, 22);
+  pbl_test_assert_eq(schedule.to_hour, 7);
 }
 
 PBL_TEST(shell_prefs, backlight_preset_from_phone) {

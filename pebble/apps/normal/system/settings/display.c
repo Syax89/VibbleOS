@@ -16,7 +16,9 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/util/math.h>
+#include <pbl/util/misc.h>
 #include <pbl/util/size.h>
+#include <pbl/util/units.h>
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
@@ -24,6 +26,7 @@
 #include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/resource/language_pack.h>
+#include <pebble/services/clock.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
 #include <pebble/shell/prefs.h>
@@ -32,6 +35,7 @@
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/time_range_selection_window.h>
 #include <pebble/ui/ui.h>
 #include <resource/resource_ids.auto.h>
 
@@ -43,6 +47,12 @@ static void prv_backlight_submenu_push(void);
 typedef struct SettingsDisplayData {
   SettingsCallbacks callbacks;
   DarkModeMenu dark_mode_menu;
+#ifdef CONFIG_BACKLIGHT
+  SettingsCallbacks motion_light_callbacks;
+  TimeRangeSelectionWindowData motion_schedule_window;
+  char motion_light_buffer[40];
+  char motion_schedule_buffer[32];
+#endif
   struct pbl_i18n_catalog_info packs[LANGUAGE_PACK_COUNT];
   uint8_t pack_slots[LANGUAGE_PACK_COUNT];
   uint8_t pack_count;
@@ -483,9 +493,6 @@ enum SettingsBacklightItem {
   SettingsBacklightDynamicIntensity,
 #endif
   SettingsBacklightIntensity,
-#ifdef CONFIG_SENSOR_ACCEL
-  SettingsBacklightMotionWake,
-#endif
 #ifdef CONFIG_TOUCH
   SettingsBacklightTouchWake,
 #endif
@@ -531,11 +538,6 @@ static void prv_backlight_select_click_cb(SettingsCallbacks *context, uint16_t r
     case SettingsBacklightMode:
       light_toggle_enabled();
       break;
-#ifdef CONFIG_SENSOR_ACCEL
-    case SettingsBacklightMotionWake:
-      backlight_set_motion_enabled(!backlight_is_motion_enabled());
-      break;
-#endif
 #ifdef CONFIG_TOUCH
     case SettingsBacklightTouchWake:
       prv_touch_wake_menu_push(data);
@@ -589,12 +591,6 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
         subtitle = pbl_i18n_ctx_noop("DeviceState", "Off");
       }
       break;
-#ifdef CONFIG_SENSOR_ACCEL
-    case SettingsBacklightMotionWake:
-      title = pbl_i18n_noop("Wake on motion");
-      subtitle = backlight_is_motion_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
-      break;
-#endif
 #ifdef CONFIG_TOUCH
     case SettingsBacklightTouchWake:
       title = pbl_i18n_noop("Light on touch");
@@ -725,12 +721,183 @@ static void prv_backlight_submenu_push(void) {
 }
 #endif // CONFIG_BACKLIGHT
 
+#if defined(CONFIG_BACKLIGHT) && defined(CONFIG_SENSOR_ACCEL)
+// Motion light settings
+/////////////////////////////
+
+enum SettingsMotionLightItem {
+  SettingsMotionLightEnabled,
+  SettingsMotionLightNightOff,
+  SettingsMotionLightTimes,
+  NumSettingsMotionLightItems
+};
+
+static void prv_motion_schedule_format(const BacklightMotionSchedule *schedule, char *buf,
+                                       size_t buf_size) {
+  if (!buf || buf_size == 0U) {
+    return;
+  }
+  buf[0] = '\0';
+  if (!schedule) {
+    return;
+  }
+  clock_format_time(buf, (uint8_t)buf_size, schedule->from_hour, schedule->from_minute, true);
+  if (strlen(buf) + 3U < buf_size) {
+    strcat(buf, " - ");
+  }
+  const size_t len = strlen(buf);
+  clock_format_time(buf + len, (uint8_t)(buf_size - len), schedule->to_hour,
+                    schedule->to_minute, true);
+}
+
+static const char *prv_motion_light_summary(SettingsDisplayData *data) {
+  if (!backlight_is_motion_enabled()) {
+    return pbl_i18n_ctx_noop("DeviceState", "Off");
+  }
+  if (!backlight_motion_schedule_is_enabled()) {
+    return pbl_i18n_ctx_noop("DeviceState", "On");
+  }
+  BacklightMotionSchedule schedule;
+  backlight_get_motion_schedule(&schedule);
+  prv_motion_schedule_format(&schedule, data->motion_schedule_buffer,
+                             sizeof(data->motion_schedule_buffer));
+  snprintf(data->motion_light_buffer, sizeof(data->motion_light_buffer),
+           pbl_i18n_get("On · %s", data), data->motion_schedule_buffer);
+  return data->motion_light_buffer;
+}
+
+static void prv_motion_schedule_complete(TimeRangeSelectionWindowData *window, void *context) {
+  (void)context;
+  BacklightMotionSchedule schedule = {
+    .from_hour = window->from.hour,
+    .from_minute = window->from.minute,
+    .to_hour = window->to.hour,
+    .to_minute = window->to.minute,
+  };
+  if (schedule.from_hour == schedule.to_hour && schedule.from_minute == schedule.to_minute) {
+    if ((schedule.to_minute = (schedule.to_minute + 1) % 60) == 0) {
+      schedule.to_hour = (schedule.to_hour + 1) % 24;
+    }
+  }
+  backlight_set_motion_schedule(&schedule);
+  settings_menu_reload_data(SettingsMenuItemDisplay);
+  settings_menu_mark_dirty(SettingsMenuItemDisplay);
+  app_window_stack_remove(&window->window, true);
+}
+
+static void prv_motion_schedule_push(SettingsDisplayData *data) {
+  BacklightMotionSchedule schedule;
+  backlight_get_motion_schedule(&schedule);
+  TimeRangeSelectionWindowData *schedule_window = &data->motion_schedule_window;
+  time_range_selection_window_init(schedule_window, shell_prefs_get_theme_highlight_color(),
+                                   prv_motion_schedule_complete, data);
+  schedule_window->from.hour = schedule.from_hour;
+  schedule_window->from.minute = schedule.from_minute;
+  schedule_window->to.hour = schedule.to_hour;
+  schedule_window->to.minute = schedule.to_minute;
+  app_window_stack_push(&schedule_window->window, true);
+}
+
+static bool prv_motion_light_item_is_visible(uint16_t item) {
+  if (item == SettingsMotionLightEnabled) {
+    return true;
+  }
+  return backlight_is_motion_enabled();
+}
+
+static uint16_t prv_motion_light_item_from_row(uint16_t row) {
+  uint16_t visible_row = 0;
+  for (uint16_t item = 0; item < NumSettingsMotionLightItems; item++) {
+    if (!prv_motion_light_item_is_visible(item)) {
+      continue;
+    }
+    if (visible_row == row) {
+      return item;
+    }
+    visible_row++;
+  }
+  pbl_panic();
+}
+
+static void prv_motion_light_select_click_cb(SettingsCallbacks *context, uint16_t row) {
+  SettingsDisplayData *data =
+      PBL_CONTAINER_OF(context, SettingsDisplayData, motion_light_callbacks);
+  switch (prv_motion_light_item_from_row(row)) {
+    case SettingsMotionLightEnabled:
+      backlight_set_motion_enabled(!backlight_is_motion_enabled());
+      break;
+    case SettingsMotionLightNightOff:
+      backlight_set_motion_schedule_enabled(!backlight_motion_schedule_is_enabled());
+      break;
+    case SettingsMotionLightTimes:
+      prv_motion_schedule_push(data);
+      return;
+    default:
+      pbl_panic();
+  }
+  settings_menu_reload_data(SettingsMenuItemDisplay);
+  settings_menu_mark_dirty(SettingsMenuItemDisplay);
+}
+
+static void prv_motion_light_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
+                                         const Layer *cell_layer, uint16_t row, bool selected) {
+  SettingsDisplayData *data =
+      PBL_CONTAINER_OF(context, SettingsDisplayData, motion_light_callbacks);
+  const char *title = nullptr;
+  const char *subtitle = nullptr;
+  switch (prv_motion_light_item_from_row(row)) {
+    case SettingsMotionLightEnabled:
+      title = pbl_i18n_noop("Wake on motion");
+      subtitle = backlight_is_motion_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+      break;
+    case SettingsMotionLightNightOff:
+      title = pbl_i18n_noop("Night off");
+      subtitle = backlight_motion_schedule_is_enabled() ? pbl_i18n_noop("On")
+                                                        : pbl_i18n_noop("Off");
+      break;
+    case SettingsMotionLightTimes: {
+      BacklightMotionSchedule schedule;
+      backlight_get_motion_schedule(&schedule);
+      prv_motion_schedule_format(&schedule, data->motion_schedule_buffer,
+                                 sizeof(data->motion_schedule_buffer));
+      title = pbl_i18n_noop("Set times");
+      subtitle = data->motion_schedule_buffer;
+      break;
+    }
+    default:
+      pbl_panic();
+  }
+  menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
+                       nullptr);
+}
+
+static uint16_t prv_motion_light_num_rows_cb(SettingsCallbacks *context) {
+  uint16_t rows = 0;
+  for (uint16_t item = 0; item < NumSettingsMotionLightItems; item++) {
+    if (prv_motion_light_item_is_visible(item)) {
+      rows++;
+    }
+  }
+  return rows;
+}
+
+static void prv_motion_light_submenu_push(SettingsDisplayData *data) {
+  Window *window = settings_window_create_with_title(SettingsMenuItemDisplay,
+                                                     pbl_i18n_noop("Wake on motion"),
+                                                     &data->motion_light_callbacks);
+  app_window_stack_push(window, true /* animated */);
+}
+#endif // CONFIG_BACKLIGHT && CONFIG_SENSOR_ACCEL
+
 // Display top-level menu
 //////////////////////////////////////////////////////////////////////////////
 
 enum SettingsDisplayItem {
 #ifdef CONFIG_BACKLIGHT
   SettingsDisplayBacklight,
+#if defined(CONFIG_BACKLIGHT) && defined(CONFIG_SENSOR_ACCEL)
+  SettingsDisplayMotionLight,
+#endif
   SettingsDisplayBacklightSettings,
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
   SettingsDisplayBacklightColor,
@@ -789,6 +956,11 @@ static void prv_display_select_click_cb(SettingsCallbacks *context, uint16_t row
     case SettingsDisplayBacklight:
       prv_preset_menu_push(data);
       break;
+#if defined(CONFIG_BACKLIGHT) && defined(CONFIG_SENSOR_ACCEL)
+    case SettingsDisplayMotionLight:
+      prv_motion_light_submenu_push(data);
+      break;
+#endif
     case SettingsDisplayBacklightSettings:
       prv_backlight_submenu_push();
       break;
@@ -848,6 +1020,12 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       subtitle = backlight_is_enabled() ? s_backlight_preset_labels[backlight_get_preset()]
                                         : pbl_i18n_ctx_noop("DeviceState", "Off");
       break;
+#if defined(CONFIG_BACKLIGHT) && defined(CONFIG_SENSOR_ACCEL)
+    case SettingsDisplayMotionLight:
+      title = pbl_i18n_noop("Wake on motion");
+      subtitle = prv_motion_light_summary(data);
+      break;
+#endif
     case SettingsDisplayBacklightSettings:
       title = pbl_i18n_noop("Light settings");
       break;
@@ -920,6 +1098,9 @@ static uint16_t prv_display_num_rows_cb(SettingsCallbacks *context) {
 static void prv_display_deinit_cb(SettingsCallbacks *context) {
   SettingsDisplayData *data = (SettingsDisplayData *)context;
   dark_mode_menu_deinit(&data->dark_mode_menu);
+#ifdef CONFIG_BACKLIGHT
+  time_range_selection_window_deinit(&data->motion_schedule_window);
+#endif
   pbl_i18n_free_all(data);
   app_free(data);
 }
@@ -934,6 +1115,13 @@ static Window *prv_init(void) {
     .select_click = prv_display_select_click_cb,
     .num_rows = prv_display_num_rows_cb,
   };
+#if defined(CONFIG_BACKLIGHT) && defined(CONFIG_SENSOR_ACCEL)
+  data->motion_light_callbacks = (SettingsCallbacks){
+    .draw_row = prv_motion_light_draw_row_cb,
+    .select_click = prv_motion_light_select_click_cb,
+    .num_rows = prv_motion_light_num_rows_cb,
+  };
+#endif
   dark_mode_menu_init(&data->dark_mode_menu, SettingsMenuItemDisplay,
                       shell_prefs_get_theme_highlight_color);
 

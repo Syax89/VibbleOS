@@ -142,6 +142,29 @@ void backlight_set_color_transition(BacklightColorTransition transition);
 bool backlight_is_motion_enabled(void);
 void backlight_set_motion_enabled(bool enable);
 
+// Night hours during which a motion gesture must not light the screen. The
+// default keeps the light off from 22:00 to 07:00, local time.
+typedef struct BacklightMotionSchedule {
+  uint8_t from_hour;
+  uint8_t from_minute;
+  uint8_t to_hour;
+  uint8_t to_minute;
+} BacklightMotionSchedule;
+
+#define BACKLIGHT_MOTION_SCHEDULE_DEFAULT \
+  {.from_hour = 22, .from_minute = 0, .to_hour = 7, .to_minute = 0}
+
+bool backlight_motion_schedule_is_enabled(void);
+void backlight_set_motion_schedule_enabled(bool enabled);
+void backlight_get_motion_schedule(BacklightMotionSchedule *schedule_out);
+void backlight_set_motion_schedule(const BacklightMotionSchedule *schedule);
+//! True when minute_of_day falls inside the motion-light night window.
+bool backlight_motion_schedule_contains(const BacklightMotionSchedule *schedule,
+                                        uint16_t minute_of_day);
+//! True when the persisted schedule currently suppresses motion light.
+bool backlight_motion_is_suppressed_at(uint16_t minute_of_day);
+bool backlight_motion_is_suppressed_now(void);
+
 // The backlight touch wake setting is used by the kernel event loop to decide
 // whether touch gestures wake the backlight, and if so which gesture (single
 // tap or double tap).

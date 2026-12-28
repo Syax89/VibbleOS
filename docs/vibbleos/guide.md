@@ -319,6 +319,29 @@ From the design note for PebbleOS issue 3505.
   the light is on and does not lengthen a light; whether a mixed colour draws
   more current than a pure one is not measured.
 
+## Motion light
+
+- Where: *Settings > Display > Wake on motion* (*Luce al movimento*), visible
+  with every light preset. **On by default**, also in *Standard*, *Battery
+  Saver* and *Max Brightness*.
+- What it does: a wrist movement lights the screen. In the experimental
+  options it uses the wrist-tilt detector, at 26 Hz; in normal builds it uses
+  the shake detector and *Shake sensitivity*.
+- Night hours: *Night off* (*Non di notte*) is on by default, from 22:00 to
+  07:00 local time. *Set times* (*Orari scelti*) changes the two hours with the
+  same start/end screen as other schedules. Turn *Night off* off to allow
+  motion at night. Changing these hours does not change the light preset.
+- While asleep: motion does not light the screen when the activity service
+  reports light or restful sleep. Buttons, touch and other light sources still
+  work. The sleep state updates every few minutes; if activity tracking is off,
+  only the night hours apply.
+- Brightness: all three presets now follow the room with the light sensor, from
+  a dim floor in the dark up to the preset's cap in a bright room. It is read
+  each time the screen lights, not changed while the screen stays on.
+- Limits: not tried on a watch yet. The motion detector in experimental builds
+  is still a trial; the night window is a fixed pair of times, not sunrise and
+  sunset, and changing it on the phone app is not supported.
+
 ## Night colour fade
 
 - Where: *Settings > Display > Backlight Color > Colour change* (*Colore luce >

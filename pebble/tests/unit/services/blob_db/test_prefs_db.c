@@ -169,6 +169,30 @@ PBL_TEST(prefs_db, dark_mode_schedule) {
   }
 }
 
+PBL_TEST(prefs_db, motion_light_schedule) {
+  const BacklightMotionSchedule schedule = {
+    .from_hour = 22,
+    .from_minute = 30,
+    .to_hour = 6,
+    .to_minute = 15,
+  };
+  prv_insert_from_phone("lightMotionSchedule", &schedule, sizeof(schedule));
+  BacklightMotionSchedule read;
+  backlight_get_motion_schedule(&read);
+  pbl_test_assert_mem_eq(&read, &schedule, sizeof(schedule));
+
+  const BacklightMotionSchedule invalid = {.from_minute = 60};
+  prv_insert_from_phone("lightMotionSchedule", &invalid, sizeof(invalid));
+  backlight_get_motion_schedule(&read);
+  const BacklightMotionSchedule expected = {.from_hour = 22, .from_minute = 0, .to_hour = 7};
+  pbl_test_assert_mem_eq(&read, &expected, sizeof(expected));
+
+  const bool off = false;
+  prv_insert_from_phone("lightMotionNightOff", &off, sizeof(off));
+  pbl_test_assert(!backlight_motion_schedule_is_enabled());
+  pbl_test_assert(!backlight_motion_is_suppressed_at(23 * PBL_MIN_PER_HOUR));
+}
+
 PBL_TEST(prefs_db, battery_saver_uses_board_cap) {
   backlight_set_preset(BacklightPreset_Standard);
   pbl_test_assert_eq(backlight_get_intensity(), CONFIG_BACKLIGHT_STANDARD_INTENSITY);
