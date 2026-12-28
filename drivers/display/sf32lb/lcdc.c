@@ -198,8 +198,9 @@ static PBL_ALWAYS_INLINE void prv_row_convert_mirror(uint32_t *row, uint32_t wor
   }
 }
 
-static void prv_rows_convert(const struct pbl_display_sf32lb_lcdc *lcdc,
-                             uint32_t (*conv)(uint32_t)) {
+// Inlined into one function per conversion, so that the per-word call is inlined too
+static PBL_ALWAYS_INLINE void prv_rows_convert(const struct pbl_display_sf32lb_lcdc *lcdc,
+                                               uint32_t (*conv)(uint32_t)) {
   struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
   uint32_t words = lcdc->disp.props.width / 4U;
 
@@ -212,6 +213,14 @@ static void prv_rows_convert(const struct pbl_display_sf32lb_lcdc *lcdc,
       prv_row_convert(row, words, conv);
     }
   }
+}
+
+static void prv_rows_to_332(const struct pbl_display_sf32lb_lcdc *lcdc) {
+  prv_rows_convert(lcdc, prv_to_332);
+}
+
+static void prv_rows_to_222(const struct pbl_display_sf32lb_lcdc *lcdc) {
+  prv_rows_convert(lcdc, prv_to_222);
 }
 
 static uint32_t prv_bus_addr(const struct pbl_display_sf32lb_lcdc *lcdc, const uint8_t *p) {
@@ -320,13 +329,13 @@ static void prv_stop_frame(const struct pbl_display_sf32lb_lcdc *lcdc) {
   prv_modify(lcdc, SF32LB52_LCDC_SETTING_OFFSET,
              LCDC_SETTING_JDI_PARL_INTR_MASK | LCDC_SETTING_EOF_MASK, 0U);
   prv_write(lcdc, SF32LB52_LCDC_JDI_PAR_CTRL_OFFSET, 0U);
-  prv_rows_convert(lcdc, prv_to_222);
+  prv_rows_to_222(lcdc);
   pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
 }
 
 static void prv_update_end(const struct pbl_display_sf32lb_lcdc *lcdc, int status) {
   lcdc->state->frame_active = false;
-  prv_rows_convert(lcdc, prv_to_222);
+  prv_rows_to_222(lcdc);
   pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
   pbl_display_complete(&lcdc->disp, status);
 }
@@ -482,7 +491,7 @@ static int prv_update(const struct pbl_display *disp, const struct pbl_display_b
   state->frame_rotated = state->rotated;
 
   // Converted in place, to save a framebuffer of RAM
-  prv_rows_convert(lcdc, prv_to_332);
+  prv_rows_to_332(lcdc);
 
   pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
   state->frame_active = true;
