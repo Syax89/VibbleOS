@@ -114,7 +114,8 @@ section was checked on a watch.
   does not light the screen while asleep, and a night window from 22:00 to
   07:00 is on by default, with *Night off* and *Night hours* to change or disable
   it. All three presets, including *Max Brightness*, now adjust brightness to
-  room light. Not tried on a watch yet.
+  room light. With the experimental options only a turn of the wrist lights the
+  screen, not a shake. Not tried on a watch yet.
 - Experimental wrist-tilt light: the accelerometer and gyroscope are powered
   down while the sensor's wrist-tilt program is loaded or enabled, as ST
   requires, and its interrupt stays latched until read, so a busy handler does
