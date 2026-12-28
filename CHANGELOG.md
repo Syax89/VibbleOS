@@ -179,7 +179,7 @@ section was checked on a watch.
   the reason, *On · light off* (*Sì · luce spenta*) or *Off* (*No*), like the
   Quick Action; turning motion light off does not move the preset to
   *Advanced*, and choosing a preset no longer turns motion light back on; the
-  time summary reads *22-07* and fits with minutes (*On · no 22:30-07:00*). The
+  time summary reads 22-07 and fits with minutes (*On · no 22:30-07:00*). The
   Quick Action now has the same name (*Wake on motion* / *Luce al movimento*),
   asks before switching, says why the light is blocked, and adapts long
   messages to fit the result dialog. With the experimental options *Shake
