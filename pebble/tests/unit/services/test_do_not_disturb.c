@@ -706,14 +706,21 @@ PBL_TEST(do_not_disturb, toggle_manually_enabled) {
   active = do_not_disturb_is_active();
   pbl_test_assert(active == true);
 
-  // Toggles only the manual DND setting. If set to off, overrides Smart and Scheduled DND
+  // The settings menu flips the state in effect, like the Quick Action: with smart DND active,
+  // one tap turns it off (overriding smart DND) and the next turns manual DND on.
+  do_not_disturb_toggle_manually_enabled(ManualDNDFirstUseSourceSettingsMenu);
+  enabled = do_not_disturb_is_manually_enabled();
+  pbl_test_assert(enabled == false);
+  active = do_not_disturb_is_active();
+  pbl_test_assert(active == false);
+
   do_not_disturb_toggle_manually_enabled(ManualDNDFirstUseSourceSettingsMenu);
   enabled = do_not_disturb_is_manually_enabled();
   pbl_test_assert(enabled == true);
   active = do_not_disturb_is_active();
   pbl_test_assert(active == true);
 
-  do_not_disturb_set_manually_enabled(false);
+  do_not_disturb_toggle_manually_enabled(ManualDNDFirstUseSourceSettingsMenu);
   enabled = do_not_disturb_is_manually_enabled();
   pbl_test_assert(enabled == false);
   active = do_not_disturb_is_active();

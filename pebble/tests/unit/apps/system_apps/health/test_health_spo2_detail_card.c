@@ -4,6 +4,7 @@
 #include "fake_pfs.h"
 #include "test_health_app_includes.h"
 
+#include <string.h>
 #include <pbl/util/math.h>
 
 #include <apps/normal/system/health/data.h>
@@ -118,6 +119,29 @@ PBL_TEST(health_spo2_detail_card, render_off) {
   const ActivitySpO2History history = {};
   prv_render_detail(&history);
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_spo2_detail_card, off_does_not_show_a_reading) {
+  pbl_test_assert(!health_spo2_detail_shows_reading(false, false, false));
+  pbl_test_assert(!health_spo2_detail_shows_reading(false, true, false));
+  pbl_test_assert(!health_spo2_detail_shows_reading(false, false, true));
+  pbl_test_assert(health_spo2_detail_shows_reading(true, true, false));
+  pbl_test_assert(health_spo2_detail_shows_reading(true, false, true));
+  pbl_test_assert(!health_spo2_detail_shows_reading(true, false, false));
+}
+
+PBL_TEST(health_spo2_detail_card, render_off_matches_no_history) {
+  s_spo2_enabled = false;
+  const ActivitySpO2History empty = {};
+  prv_render_detail(&empty);
+  static uint8_t s_expected[sizeof(s_fb.buffer)];
+  memcpy(s_expected, s_fb.buffer, sizeof(s_expected));
+
+  ActivitySpO2History history = {};
+  prv_add_reading(&history, 97, 100000 - 600);
+  framebuffer_clear(&s_fb);
+  prv_render_detail(&history);
+  pbl_test_assert(memcmp(s_expected, s_fb.buffer, sizeof(s_expected)) == 0);
 }
 
 PBL_TEST(health_spo2_detail_card, render_no_data) {

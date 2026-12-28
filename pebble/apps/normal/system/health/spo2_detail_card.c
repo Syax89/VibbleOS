@@ -113,12 +113,13 @@ static void prv_draw_page(GContext *ctx, const GRect *page, void *context) {
   const GColor text_color = PBL_IF_COLOR_ELSE(
       gcolor_equal(legible, GColorBlack) ? GColorMidnightGreen : legible, legible);
 
+  const bool enabled = card_data->state != SpO2DetailState_Off;
   const bool has_today =
       (card_data->count > 0) && (card_data->last_percent > 0) && (card_data->last_utc_sec != 0);
   // Before today's first reading, show the one the summary card shows
   const bool has_earlier =
       !has_today && health_data_spo2_has_recent_reading(card_data->health_data);
-  const bool has_reading = has_today || has_earlier;
+  const bool has_reading = health_spo2_detail_shows_reading(enabled, has_today, has_earlier);
 
   // Top: last reading with its time, or a dash and why it is missing
   const int16_t top_y = SPO2_DETAIL_PAD;

@@ -481,7 +481,8 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
 - **Detail screen:** tap the card or press Select; Back returns. It shows the
   last reading and its time, a chart of today's readings, the lowest and highest
   and how many there are. With one reading or none it says why there is no chart.
-- **Turn on oxygen:** while oxygen is off the detail says so and the button
+- **Turn on oxygen:** while oxygen is off the detail shows a dash instead of
+  the last reading, says so, and the button
   reads *Turn on oxygen* (*Attiva ossigeno*); pressing Select or tapping it turns
   oxygen monitoring on, then the button reads *Measure oxygen*. Turning it on in
   Settings or from that button shows a short notice: a reading can take up to 2

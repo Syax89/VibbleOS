@@ -29,7 +29,6 @@
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/link.h>
-#include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/bluetooth/pairability.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/system_theme.h>
@@ -357,8 +356,6 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   ((Layer *)cell_layer)->bounds.size.h -= hint_height;
 #endif
   if (row == 0) {
-    char device_name_buffer[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
-    char subtitle_buffer[PBL_BT_DEVICE_NAME_BUFFER_SIZE + 24];
     const char *subtitle = nullptr;
     const char *title = pbl_i18n_get("Airplane mode", data);
     GBitmap *icon = nullptr;
@@ -367,11 +364,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
         subtitle = pbl_i18n_get("On", data);
         icon = &data->icon_heap_bitmap[AirplaneIconIdx];
       } else {
-        // Show the state with the phone name, so the row reads as the airplane-mode switch
-        bt_local_id_copy_device_name(device_name_buffer);
-        snprintf(subtitle_buffer, sizeof(subtitle_buffer), pbl_i18n_get("Off · %s", data),
-                 device_name_buffer);
-        subtitle = subtitle_buffer;
+        subtitle = pbl_i18n_get("Off", data);
         icon = &data->icon_heap_bitmap[BluetoothIconIdx];
       }
     } else {

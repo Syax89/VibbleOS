@@ -126,8 +126,9 @@ void do_not_disturb_set_manually_enabled(bool enable);
 /**
  * @brief Toggle manual DND, showing the first use dialog the first time.
  *
- * From the settings menu this flips the manual setting. From a notification action menu it sets
- * manual DND to the opposite of the current DND active state, showing a confirmation.
+ * From the settings menu this sets manual DND to the opposite of the current active state, so
+ * *Silence now* shows and flips the same state as the Quick Action. From a notification action
+ * menu it does the same after a confirmation.
  *
  * @param source Where the toggle came from.
  */

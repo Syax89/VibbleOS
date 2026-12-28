@@ -85,7 +85,8 @@ static void prv_toggle_manual_dnd_from_action_menu(void *e_dialog) {
 }
 
 static void prv_toggle_manual_dnd_from_settings_menu(void *e_dialog) {
-  do_not_disturb_set_manually_enabled(!do_not_disturb_is_manually_enabled());
+  // Like the Quick Action, flip the state in effect so the menu row and the switch agree.
+  do_not_disturb_set_manually_enabled(!do_not_disturb_is_active());
 }
 
 static void prv_push_first_use_dialog(const char *msg, DialogCallback dialog_close_cb) {

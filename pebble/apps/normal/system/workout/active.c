@@ -659,6 +659,15 @@ static void prv_draw_hr_band(GContext *ctx, WorkoutActiveWindow *window, GSize s
   }
 }
 
+// Fields in the pair row of workouts without pace. The heart band already shows AVG BPM once
+// finished, so the pair keeps only calories then.
+PBL_T_STATIC int prv_stepless_pair_count(const WorkoutActiveWindow *window, bool swimming) {
+  if (!window->has_hrm) {
+    return swimming ? 2 : 1;
+  }
+  return (!swimming && window->finished) ? 1 : 2;
+}
+
 static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size, int w, int top) {
   const bool large = size.h >= 200;
   const bool open = window->activity_type == ActivitySessionType_Open;
@@ -687,13 +696,14 @@ static void prv_draw_main(GContext *ctx, WorkoutActiveWindow *window, GSize size
       swimming ? (DashboardField){WorkoutMetricType_Steps, pbl_i18n_noop("STROKES")}
                : (DashboardField){WorkoutMetricType_AvgHr, pbl_i18n_noop("AVG BPM")},
     };
+    const int pair_count = prv_stepless_pair_count(window, swimming);
     if (window->has_hrm) {
-      prv_draw_field_row(ctx, window, row, fields, 2, pair_font);
+      prv_draw_field_row(ctx, window, row, fields, pair_count, pair_font);
       const int band_y = pair_y + pair_h;
       prv_draw_hr_band(ctx, window, size, GRect(0, band_y + 1, w, size.h - band_y - 1));
     } else {
       row = prv_row_box(size, w, 0, pair_y, size.h - pair_y - PBL_IF_ROUND_ELSE(20, 4));
-      prv_draw_field_row(ctx, window, row, fields, swimming ? 2 : 1, pair_font);
+      prv_draw_field_row(ctx, window, row, fields, pair_count, pair_font);
     }
     return;
   }

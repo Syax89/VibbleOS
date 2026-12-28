@@ -279,6 +279,31 @@ PBL_TEST(workout_active, workout_render_cycling_no_hrm) {
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
 }
 
+extern int prv_stepless_pair_count(const WorkoutActiveWindow *window, bool swimming);
+
+// Once finished, the heart band below already shows AVG BPM; the pair keeps only KCAL.
+PBL_TEST(workout_active, finished_stepless_workout_does_not_repeat_avg_hr) {
+  if (!s_has_hrm) {
+    return;
+  }
+  workout_service_start_workout(ActivitySessionType_Cycling);
+  workout_service_set_current_workout_info(2538, 0, 0, 138, HRZone_Zone2);
+  s_workout_data = (WorkoutData){
+    .duration_s = 2538,
+    .bpm = 138,
+    .avg_bpm = 131,
+    .hr_zone = 2,
+    .active_kcal = 312,
+  };
+  WorkoutActiveWindow *window = workout_active_create_for_activity_type(
+      ActivitySessionType_Cycling, &s_workout_data, &s_workout_controller);
+  pbl_test_assert_eq(prv_stepless_pair_count(window, false), 2);
+  pbl_test_assert_eq(prv_stepless_pair_count(window, true), 2);
+  prv_finish_workout(window);
+  pbl_test_assert_eq(prv_stepless_pair_count(window, false), 1);
+  pbl_test_assert_eq(prv_stepless_pair_count(window, true), 2);
+}
+
 // An Open workout has three pages plus the chart, so four page dots.
 PBL_TEST(workout_active, workout_render_open_workout_heart_plot) {
   if (!s_has_hrm) {

@@ -608,8 +608,9 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   switch (row) {
     case QuietTimeItemManual:
       title = pbl_i18n_get("Silence now", data);
-      subtitle = do_not_disturb_is_manually_enabled() ? pbl_i18n_get("On", data)
-                                                      : pbl_i18n_get("Off", data);
+      // Show the state in effect, including a schedule or a calendar event.
+      subtitle = do_not_disturb_is_active() ? pbl_i18n_get("On", data)
+                                            : pbl_i18n_get("Off", data);
       break;
     case QuietTimeItemSmartDnd:
       title = pbl_i18n_get("Calendar events", data);

@@ -3948,9 +3948,6 @@ msgstr "Blocca ora"
 msgid "Airplane mode"
 msgstr "Modalità aereo"
 
-msgid "Off · %s"
-msgstr "No · %s"
-
 msgid "Unpair phone"
 msgstr "Dissocia telefono"
 
@@ -4257,9 +4254,6 @@ msgstr "Serve Monitoraggio salute: attivalo in Impostazioni > Salute."
 msgid "Health is off: turn it on in Settings > Health."
 msgstr "Salute è spenta: attivala in Impostazioni > Salute."
 
-
-msgid "Open on phone"
-msgstr "Apri sul telefono"
 
 msgid "Unlock: hold 1 s"
 msgstr "Sblocca: tieni 1 s"

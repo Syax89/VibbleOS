@@ -153,7 +153,7 @@ section was checked on a watch.
   *Dismiss all* / *Togli tutte*), and the other menu texts follow the review
   (for example *Avvisi*, *Fino a chiusura*, *Rileva sonno*, *Blocco tasti*).
 - More texts follow the review: the remaining *Sì/No* states (alarm vibration
-  and the quick toggle results), *Serial number* and *Open on phone* under
+  and the quick toggle results), *Serial number* under
   *System > Information*, the *Unlock: hold 2 s* subtitle under *Button lock*,
   *Pick area* and *Pick city* for the manual time zone, and *Background app*,
   *None (stop)* and its confirmation under *Developer*. The Auto-Lock setup
@@ -175,6 +175,20 @@ section was checked on a watch.
 
 ### Fixed
 
+- *System > Information > Legal* shows `repebble.com/terms` again instead of
+  *Open on phone*, which did nothing when selected.
+- *Settings > Bluetooth*: the *Airplane mode* row says only *On* / *Off*
+  (*Sì* / *No*) instead of the watch's own Bluetooth name.
+- *Settings > Quiet Time > Silence now* shows the state of *Non disturbare* in
+  effect, including a schedule or a calendar event, and flips that state like
+  the Quick Action. Schedules and calendar events work as before; switching it
+  off during a scheduled period or event overrides them until the next
+  schedule boundary or settings change.
+- Workout: at the end of a workout without steps (*Cycling*, *Strength*,
+  *Skiing*, *Pickleball*, *Tennis*, *Boxing*, *Rowing*), the average heart rate
+  in the bottom heart band is no longer repeated in the pair above.
+- Health: with oxygen off, the oxygen detail shows a dash like the card
+  instead of the last reading and its time.
 - Emulator: the Basalt build no longer restarts in a loop at startup for lack
   of memory; the unused radio buffers of the Cortex-M4 emulator now go to the
   system. Nothing changes on a watch.
