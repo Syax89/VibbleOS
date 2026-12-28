@@ -68,6 +68,10 @@ bool backlight_is_motion_enabled(void) {
   return false;
 }
 
+bool backlight_motion_is_suppressed_now(void) {
+  return false;
+}
+
 BacklightTouchWake backlight_get_touch_wake(void) {
   return BacklightTouchWake_Off;
 }
