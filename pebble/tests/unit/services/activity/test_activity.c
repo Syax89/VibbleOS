@@ -215,8 +215,9 @@ uint32_t hrm_manager_get_on_time_sec(void) {
   return 0;
 }
 
+static bool s_hrm_continuous_green;
 bool hrm_manager_has_continuous_green_subscriber(void) {
-  return false;
+  return s_hrm_continuous_green;
 }
 
 bool sys_hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
@@ -3337,6 +3338,96 @@ PBL_TEST(activity, spo2_flat_wrist_needs_hr_onwrist) {
 }
 
 // ---------------------------------------------------------------------------------------
+static ActivityState *prv_open_spo2_window(void) {
+  activity_prefs_set_spo2_enabled(true);
+  activity_prefs_set_spo2_measurement_interval(HRMonitoringInterval_10Min);
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  ActivityState *state = activity_private_state();
+  s_hrm_continuous_green = false;
+  state->hr.currently_sampling = false;
+  state->last_orientation = 0x11; // Not flat
+  state->last_minute_steps = 0;
+  state->spo2.failed_windows = 0;
+  state->spo2.currently_sampling = false;
+  state->spo2.toggled_sampling_at_ts = time_get_uptime_seconds();
+  fake_rtc_set_ticks(pbl_uptime_ticks() + (11 * PBL_SEC_PER_MIN * PBL_TICK_HZ));
+  prv_put_spo2(0, 0, true /*invalid*/);
+  pbl_test_assert(state->spo2.currently_sampling);
+  return state;
+}
+
+static void prv_spo2_advance(uint32_t seconds) {
+  fake_rtc_set_ticks(pbl_uptime_ticks() + (seconds * PBL_TICK_HZ));
+  prv_put_spo2(0, 0, true /*invalid*/);
+}
+
+// The first accepted reading on the wrist can take over 100 s: the window waits for it.
+PBL_TEST(activity, spo2_window_waits_for_a_late_first_reading) {
+  ActivityState *state = prv_open_spo2_window();
+
+  prv_spo2_advance(ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC - 10);
+  pbl_test_assert(state->spo2.currently_sampling);
+
+  prv_put_spo2(97, 60, false);
+  prv_spo2_advance(10);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(state->spo2.failed_windows, 0);
+  pbl_test_assert_eq(prv_take_spo2_percent(), 97);
+
+  activity_prefs_set_spo2_enabled(false);
+}
+
+// Windows that end with nothing are retried less often, until one reads again.
+PBL_TEST(activity, spo2_backs_off_after_empty_windows) {
+  ActivityState *state = prv_open_spo2_window();
+  prv_spo2_advance(ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(state->spo2.failed_windows, 1);
+
+  // Twice the period now
+  prv_spo2_advance(11 * PBL_SEC_PER_MIN);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  prv_spo2_advance(10 * PBL_SEC_PER_MIN);
+  pbl_test_assert(state->spo2.currently_sampling);
+
+  prv_spo2_advance(ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC);
+  pbl_test_assert_eq(state->spo2.failed_windows, 2);
+
+  // Four times, and no further
+  prv_spo2_advance(41 * PBL_SEC_PER_MIN);
+  pbl_test_assert(state->spo2.currently_sampling);
+  prv_spo2_advance(ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC);
+  pbl_test_assert_eq(state->spo2.failed_windows, ACTIVITY_SPO2_MAX_BACKOFF_SHIFT);
+
+  prv_spo2_advance(41 * PBL_SEC_PER_MIN);
+  prv_put_spo2(96, 60, false);
+  prv_spo2_advance(ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC);
+  pbl_test_assert_eq(state->spo2.failed_windows, 0);
+
+  activity_prefs_set_spo2_enabled(false);
+}
+
+// Walking or a live heart rate consumer end the window without counting it as failed.
+PBL_TEST(activity, spo2_window_gives_way) {
+  ActivityState *state = prv_open_spo2_window();
+  state->last_minute_steps = ACTIVITY_SPO2_MAX_STEPS_PER_MIN + 1;
+  prv_spo2_advance(1);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(state->spo2.failed_windows, 0);
+  activity_prefs_set_spo2_enabled(false);
+
+  state = prv_open_spo2_window();
+  s_hrm_continuous_green = true;
+  prv_spo2_advance(1);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(state->spo2.failed_windows, 0);
+  s_hrm_continuous_green = false;
+  activity_prefs_set_spo2_enabled(false);
+}
+
+// ---------------------------------------------------------------------------------------
 static ActivityState *prv_start_spo2_measure_test(void) {
   activity_prefs_set_spo2_enabled(true);
   activity_prefs_set_spo2_measurement_interval(HRMonitoringInterval_10Min);
@@ -3383,7 +3474,7 @@ PBL_TEST(activity, spo2_measure_now_ends_on_good_reading) {
   activity_prefs_set_spo2_enabled(false);
 }
 
-// It keeps going past the periodic early abort and stops at its own limit.
+// It stops at its own limit.
 PBL_TEST(activity, spo2_measure_now_times_out) {
   ActivityState *state = prv_start_spo2_measure_test();
   uint8_t percent = 1;

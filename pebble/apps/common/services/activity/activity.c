@@ -376,6 +376,15 @@ static uint32_t prv_get_spo2_period_sec(void) {
       return 10 * PBL_SEC_PER_MIN;
   }
 }
+
+// The chosen period, stretched while the windows keep ending without a reading
+static uint32_t prv_get_spo2_wait_sec(void) {
+  const uint32_t period = prv_get_spo2_period_sec();
+  const uint32_t shift =
+      PBL_MIN(s_activity_state.spo2.failed_windows, ACTIVITY_SPO2_MAX_BACKOFF_SHIFT);
+
+  return PBL_MAX(period, PBL_MIN(period << shift, ACTIVITY_SPO2_MAX_BACKOFF_PERIOD_SEC));
+}
 #endif
 
 // ------------------------------------------------------------------------------------------------
@@ -420,6 +429,7 @@ static void prv_spo2_manual_finish(uint32_t now_ts) {
     prv_spo2_set_sampling(false, now_ts);
   }
   if (s_activity_state.spo2.manual_percent > 0) {
+    s_activity_state.spo2.failed_windows = 0;
     PBL_LOG_INFO("Diary: SpO2 measure now: %" PRIu8 " percent",
                  s_activity_state.spo2.manual_percent);
   } else {
@@ -452,6 +462,7 @@ static void prv_spo2_subscription_update(uint32_t now_ts) {
     if (s_activity_state.spo2.currently_sampling) {
       prv_spo2_set_sampling(false, now_ts);
     }
+    s_activity_state.spo2.failed_windows = 0;
     return;
   }
 
@@ -463,16 +474,23 @@ static void prv_spo2_subscription_update(uint32_t now_ts) {
     const uint32_t turn_off_at = last_toggled_ts + ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC;
     const bool samples_req_met = (s_activity_state.spo2.num_high_confidence_samples >=
                                   ACTIVITY_MIN_NUM_HIGH_CONFIDENCE_SPO2_SAMPLES_SHORT_CIRCUIT);
-    // Doomed-case early abort: the algorithm has accepted nothing by the cutoff, so the red/IR LED
-    // is burning for a reading that isn't going to converge. Bail instead of running to ON_TIME.
-    const bool early_abort = (now_ts >= last_toggled_ts + ACTIVITY_SPO2_EARLY_ABORT_SEC) &&
-                             (s_activity_state.spo2.num_valid_samples == 0);
-    if ((turn_off_at <= now_ts) || samples_req_met || early_abort) {
+    // Walking spoils the reading, and a live heart rate consumer should not wait for us. Neither
+    // says anything about how well the sensor reads, so it does not count as a failed window.
+    const bool give_way =
+        !prv_spo2_wearer_is_still() || hrm_manager_has_continuous_green_subscriber();
+    if ((turn_off_at <= now_ts) || samples_req_met) {
+      if (s_activity_state.spo2.num_valid_samples > 0) {
+        s_activity_state.spo2.failed_windows = 0;
+      } else if (s_activity_state.spo2.failed_windows < ACTIVITY_SPO2_MAX_BACKOFF_SHIFT) {
+        s_activity_state.spo2.failed_windows++;
+      }
+      should_toggle = true;
+    } else if (give_way) {
       should_toggle = true;
     }
   } else {
     // Turn on after the configured period elapses
-    const uint32_t turn_on_at = last_toggled_ts + prv_get_spo2_period_sec();
+    const uint32_t turn_on_at = last_toggled_ts + prv_get_spo2_wait_sec();
     if (turn_on_at <= now_ts) {
       should_toggle = true;
     }
@@ -542,12 +560,8 @@ static void prv_schedule_hr_spo2_review_locked(uint32_t now_ts) {
   if (s_activity_state.spo2.currently_sampling) {
     const uint32_t started_ts = s_activity_state.spo2.toggled_sampling_at_ts;
     const bool manual = s_activity_state.spo2.manual_running;
-    const uint32_t early = started_ts + (manual ? 0 : ACTIVITY_SPO2_EARLY_ABORT_SEC);
     const uint32_t off =
         started_ts + (manual ? ACTIVITY_SPO2_MANUAL_MAX_SEC : ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC);
-    if (early > now_ts) {
-      next_deadline = PBL_MIN(next_deadline, early);
-    }
     if (off > now_ts) {
       next_deadline = PBL_MIN(next_deadline, off);
     }

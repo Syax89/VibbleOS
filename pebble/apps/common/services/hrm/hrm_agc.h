@@ -57,6 +57,9 @@ struct hrm_agc_slot {
   uint8_t main_rx;
   uint32_t led_ua;
   uint8_t gain_idx[HRM_AGC_MAX_RX];
+  /* Settings before the last adjustment, for the frames sampled before settle_ms. */
+  uint32_t prev_led_ua;
+  uint8_t prev_gain_idx[HRM_AGC_MAX_RX];
   uint8_t max_gain_idx;
   struct hrm_agc_window window[HRM_AGC_MAX_RX];
   bool adjusted;
@@ -80,3 +83,7 @@ int hrm_agc_init(struct hrm_agc_slot *agc, const struct hrm_ppg_slot_config *con
                  uint16_t rate_hz);
 
 void hrm_agc_sample(struct hrm_agc_slot *agc, uint8_t rx, int32_t value, uint32_t time_ms);
+
+/* The LED current and receiver gain in force when a frame of photodiode @p rx was sampled. */
+void hrm_agc_settings(const struct hrm_agc_slot *agc, uint8_t rx, uint32_t time_ms,
+                      uint32_t *led_ua, uint32_t *gain_ohm);

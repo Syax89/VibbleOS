@@ -426,6 +426,13 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
 - Steps: first turn on *Settings > Health > Health tracking*, then *Oxygen*.
   Both are off by default. Wear the watch and keep still: a reading is taken
   every 10, 30 or 60 minutes, as set in *Oxygen checks*.
+- A timed reading can take up to two minutes, with the red light on the back:
+  the first usable value often comes late. After readings that find nothing the
+  watch waits longer (up to four times your choice, at most an hour) and goes
+  back to it at the first good one. It stops early if you start walking or an
+  app asks for live heart rate. Regular heart rate readings wait for it to end.
+  Longer readings use more battery than before when they succeed: 30 minutes is
+  the lighter choice. The effect on battery is not measured.
 - What the wearer sees: the last reading as a big percentage, with *Oxygen* and
   the time below it. A reading from before midnight says *Yesterday* (small
   screens leave out the time there). A dash with *Oxygen · No data* before the

@@ -188,7 +188,13 @@ int hrm_agc_init(struct hrm_agc_slot *agc, const struct hrm_ppg_slot_config *con
     prv_window_reset(&agc->window[rx], rate_hz / SETTLE_DIV);
   }
 
-  return prv_apply(agc, led_ua, gain_idx);
+  ret = prv_apply(agc, led_ua, gain_idx);
+  agc->prev_led_ua = agc->led_ua;
+  for (uint8_t rx = 0U; rx < HRM_AGC_MAX_RX; rx++) {
+    agc->prev_gain_idx[rx] = agc->gain_idx[rx];
+  }
+
+  return ret;
 }
 
 static void prv_scale(int64_t *v, int64_t base, int64_t num, int64_t den) {
@@ -260,6 +266,12 @@ static void prv_adjust(struct hrm_agc_slot *agc, int64_t mean, int64_t max, int6
   }
 
   gain_idx[agc->main_rx] = gain;
+
+  // Frames already queued were sampled with the settings being replaced
+  agc->prev_led_ua = agc->led_ua;
+  for (uint8_t rx = 0U; rx < HRM_AGC_MAX_RX; rx++) {
+    agc->prev_gain_idx[rx] = agc->gain_idx[rx];
+  }
 
   if ((led_ua != agc->led_ua) && (agc->led_ua != 0U)) {
     for (uint8_t rx = 0U; rx < HRM_AGC_MAX_RX; rx++) {
@@ -413,4 +425,12 @@ void hrm_agc_sample(struct hrm_agc_slot *agc, uint8_t rx, int32_t value, uint32_
   }
 
   agc->adjusted = false;
+}
+
+void hrm_agc_settings(const struct hrm_agc_slot *agc, uint8_t rx, uint32_t time_ms,
+                      uint32_t *led_ua, uint32_t *gain_ohm) {
+  const bool before = (int32_t)(time_ms - agc->settle_ms) < 0;
+
+  *led_ua = before ? agc->prev_led_ua : agc->led_ua;
+  *gain_ohm = (uint32_t)agc->gains_ohm[before ? agc->prev_gain_idx[rx] : agc->gain_idx[rx]];
 }

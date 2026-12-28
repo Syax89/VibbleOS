@@ -285,7 +285,13 @@ PBL_TEST(hrm_ppg, agc_runs_on_the_frames_and_resumes) {
 
   // Barely any light comes back
   pbl_ppg_sim_set_pulse(SIM_PPG, 60U, 0U);
-  prv_run(3U);
+  prv_run(1U);
+
+  // Raised partway through the batch: the frames queued before keep the setting they had
+  pbl_test_assert(prv_attr(GREEN, PBL_SENSOR_ATTR_LED_CURRENT) > led_ua);
+  // The newest frame is stamped with the time of the adjustment itself
+  pbl_test_assert_eq(s_backend.frames[s_backend.num_frames - 2U].led_ua[0], led_ua);
+  prv_run(2U);
 
   pbl_test_assert(prv_attr(GREEN, PBL_SENSOR_ATTR_LED_CURRENT) > led_ua);
   led_ua = prv_attr(GREEN, PBL_SENSOR_ATTR_LED_CURRENT);

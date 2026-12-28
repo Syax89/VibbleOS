@@ -123,6 +123,10 @@ static struct {
     uint16_t results;
     uint16_t invalid;
     uint16_t zero;
+    /* Result number of the first usable one, 0 if none; one result comes each second. */
+    uint16_t first_usable;
+    /* Times a channel changed LED current or gain within the session. */
+    uint16_t adjustments;
     uint8_t percent;
     uint8_t confidence;
     uint8_t best_confidence;
@@ -199,6 +203,9 @@ void hrm_ppg_report_spo2(uint8_t percent, uint8_t confidence, uint8_t valid_leve
   s_ppg.spo2_log.results++;
   s_ppg.spo2_log.invalid += invalid ? 1U : 0U;
   s_ppg.spo2_log.zero += (percent == 0U) ? 1U : 0U;
+  if ((s_ppg.spo2_log.first_usable == 0U) && !invalid && (percent > 0U)) {
+    s_ppg.spo2_log.first_usable = s_ppg.spo2_log.results;
+  }
   s_ppg.spo2_log.percent = percent;
   s_ppg.spo2_log.confidence = confidence;
   s_ppg.spo2_log.best_confidence = PBL_MAX(s_ppg.spo2_log.best_confidence, confidence);
@@ -293,8 +300,23 @@ static void prv_handle_frame(const struct hrm_ppg_ring_frame *ring_frame) {
     struct hrm_agc_slot *agc = &s_ppg.agc[channel->role];
 
     s_ppg.frame.value[i] = ring_frame->value[i];
-    s_ppg.frame.led_ua[i] = agc->led_ua;
-    s_ppg.frame.gain_ohm[i] = (uint32_t)agc->gains_ohm[agc->gain_idx[channel->rx]];
+    uint32_t led_ua;
+    uint32_t gain_ohm;
+
+    if (s_ppg.roles[channel->role].agc) {
+      hrm_agc_settings(agc, channel->rx, ring_frame->time_ms, &led_ua, &gain_ohm);
+    } else {
+      led_ua = agc->led_ua;
+      gain_ohm = (uint32_t)agc->gains_ohm[agc->gain_idx[channel->rx]];
+    }
+
+    if ((s_ppg.spo2_log.frames > 0U) &&
+        ((led_ua != s_ppg.frame.led_ua[i]) || (gain_ohm != s_ppg.frame.gain_ohm[i]))) {
+      s_ppg.spo2_log.adjustments++;
+    }
+
+    s_ppg.frame.led_ua[i] = led_ua;
+    s_ppg.frame.gain_ohm[i] = gain_ohm;
 
     if (s_ppg.roles[channel->role].agc) {
       hrm_agc_sample(agc, channel->rx, ring_frame->value[i], ring_frame->time_ms);
@@ -711,6 +733,8 @@ static void prv_log_spo2_session(void) {
   PBL_LOG_INFO("SpO2 last: %u, confidence %u (best %u), valid level %u", s_ppg.spo2_log.percent,
                s_ppg.spo2_log.confidence, s_ppg.spo2_log.best_confidence,
                s_ppg.spo2_log.valid_level);
+  PBL_LOG_INFO("SpO2 first usable result %u, %u light adjustments", s_ppg.spo2_log.first_usable,
+               s_ppg.spo2_log.adjustments);
 
   for (uint8_t i = 0U; i < session->num_channels; i++) {
     PBL_LOG_INFO("SpO2 light %u: signal %" PRId32 ", led %" PRIu32 " uA, gain %" PRIu32 " ohm",

@@ -69,6 +69,16 @@ struct algo_input {
   uint8_t enable[(ALGO_SLOTS + 7U) / 8U];
 };
 
+/* Signal quality of the last SpO2 result, as the algorithm scores it. */
+struct spo2_quality {
+  bool valid;
+  int32_t r;
+  int32_t pi_ir;
+  int32_t pi_red;
+  int32_t snr_ir;
+  int32_t snr_red;
+};
+
 static uint32_t s_pool[POOL_BYTES / sizeof(uint32_t)];
 
 static struct {
@@ -76,6 +86,7 @@ static struct {
   bool hr;
   bool spo2;
   bool spo2_error_logged;
+  struct spo2_quality spo2_quality;
   bool hrv;
   bool nadt;
   uint8_t decimation;
@@ -330,6 +341,14 @@ static void prv_stop(void) {
     return;
   }
 
+  if (s_goodix.spo2_quality.valid) {
+    PBL_LOG_INFO("SpO2 quality: pi %" PRId32 "/%" PRId32 ", snr %" PRId32 "/%" PRId32
+                 ", r %" PRId32,
+                 s_goodix.spo2_quality.pi_ir, s_goodix.spo2_quality.pi_red,
+                 s_goodix.spo2_quality.snr_ir, s_goodix.spo2_quality.snr_red,
+                 s_goodix.spo2_quality.r);
+  }
+
   prv_deinit();
   s_goodix.session = nullptr;
 }
@@ -438,6 +457,15 @@ static void prv_process_spo2(const struct hrm_ppg_frame *frame) {
   if (result.final_calc_flg != 1) {
     return;
   }
+
+  s_goodix.spo2_quality = (struct spo2_quality){
+    .valid = true,
+    .r = result.final_r_val,
+    .pi_ir = result.final_piIR,
+    .pi_red = result.final_piRed,
+    .snr_ir = result.final_snrIR,
+    .snr_red = result.final_snrRed,
+  };
 
   hrm_ppg_report_spo2(
       (uint8_t)PBL_CLAMP((result.final_spo2 + SPO2_SCALE / 2) / SPO2_SCALE, 0, UINT8_MAX),

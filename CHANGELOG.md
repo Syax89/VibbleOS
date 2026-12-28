@@ -162,6 +162,13 @@ section was checked on a watch.
 
 ### Fixed
 
+- Blood oxygen timed readings gave up after 45 seconds, often before the
+  sensor had its first usable value: a timed reading now waits up to two
+  minutes. After readings that find nothing the watch tries less often (up to
+  four times the chosen interval, at most an hour), and a timed reading stops
+  if you walk or an app asks for live heart rate. The sensor's light current is
+  also reported correctly to the algorithm after an adjustment. Covered by unit
+  tests, not tried on a watch.
 - Screen transitions of the watchface, Health and actions no longer skip the
   frames that come while the display is still busy. Covered by a unit test, not
   tried on a watch.

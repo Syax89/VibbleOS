@@ -96,10 +96,17 @@ typedef uint32_t ActivityScalarStore;
 /**
  * @brief Maximum length of a background SpO2 measurement window, in seconds.
  *
- * SpO2 typically needs about 30 s to converge; bounds the high-current red/IR LED on-time when
- * no high-confidence reading comes.
+ * On the wrist a first accepted reading can take more than 100 s, with every result flagged
+ * invalid until then, so the window is not cut short for having none.
  */
-#define ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC (60)
+#define ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC (120)
+
+/**
+ * @brief How many times the period between background SpO2 windows doubles while they keep
+ * ending without a reading, and the longest period this may stretch to.
+ */
+#define ACTIVITY_SPO2_MAX_BACKOFF_SHIFT (2)
+#define ACTIVITY_SPO2_MAX_BACKOFF_PERIOD_SEC (60 * 60)
 
 /**
  * @brief Steps in the last minute above which a background SpO2 window is deferred.
@@ -107,15 +114,6 @@ typedef uint32_t ActivityScalarStore;
  * SpO2 needs the wearer to be still; tolerates a few stray steps.
  */
 #define ACTIVITY_SPO2_MAX_STEPS_PER_MIN (10)
-
-/**
- * @brief Time into a SpO2 window after which it is aborted if no sample was accepted, in
- * seconds.
- *
- * A converging reading gets accepted samples well before; none means poor contact, motion or
- * off-wrist.
- */
-#define ACTIVITY_SPO2_EARLY_ABORT_SEC (45)
 
 /** @brief Longest a blood oxygen measurement asked for by the wearer runs, in seconds.
  *
@@ -576,6 +574,8 @@ typedef struct {
   uint16_t num_valid_samples;
   /** High-confidence samples in the current window. */
   uint16_t num_high_confidence_samples;
+  /** Background windows in a row that ended without a valid sample. */
+  uint8_t failed_windows;
 
   // Latest valid reading waiting to be written into the next minute record (0 = none pending).
   // The minute handler consumes and clears these, so each measurement is logged exactly once.
