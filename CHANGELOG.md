@@ -189,6 +189,10 @@ section was checked on a watch.
 
 ### Fixed
 
+- Blood oxygen: saving a reading or opening the oxygen detail no longer restarts
+  the watch. The 384-reading history record now stays off the small task stacks;
+  the fault was only in the prova33 trial build. Covered by unit tests and a
+  stack-frame check, not tried on a watch.
 - Blood oxygen and heart rate: an automatic oxygen window that ends while walking
   or while a live heart-rate reader is active no longer counts as a failed window
   and no longer stretches the next check; a heart-rate check due when an oxygen
