@@ -20,9 +20,11 @@
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 
 #define ACTIVITY_SPO2_HISTORY_FILE_NAME     "/spo2_history"
-#define ACTIVITY_SPO2_HISTORY_FILE_MAX_SIZE 2048
+#define ACTIVITY_SPO2_HISTORY_FILE_MAX_SIZE 4096
 
-#define ACTIVITY_SPO2_HISTORY_VERSION 1
+#define ACTIVITY_SPO2_HISTORY_VERSION_V1      1U
+#define ACTIVITY_SPO2_HISTORY_VERSION         2U
+#define ACTIVITY_SPO2_HISTORY_V1_MAX_READINGS 192U
 
 static PBL_MUTEX_DEFINE(s_spo2_history_mutex);
 
@@ -41,9 +43,50 @@ typedef struct PBL_PACKED {
   ActivitySpO2Reading readings[ACTIVITY_SPO2_HISTORY_MAX_READINGS];
 } ActivitySpO2HistoryRecord;
 
+//! Previous layout, kept to carry today's readings over when the archive grows.
+typedef struct PBL_PACKED {
+  uint16_t version;
+  uint32_t day;
+  uint16_t count;
+  uint8_t min_percent;
+  uint8_t max_percent;
+  uint16_t num_readings;
+  uint32_t last_utc_sec;
+  uint8_t last_percent;
+  ActivitySpO2Reading readings[ACTIVITY_SPO2_HISTORY_V1_MAX_READINGS];
+} ActivitySpO2HistoryRecordV1;
+
 _Static_assert(sizeof(ActivitySpO2Reading) == 5, "ActivitySpO2Reading must stay 5 bytes");
 _Static_assert(sizeof(ActivitySpO2HistoryRecord) <= PBL_SETTINGS_VAL_MAX_LEN,
                "SpO2 history must fit one settings value");
+
+static bool prv_load_record(struct pbl_settings_file *file, ActivitySpO2HistoryRecord *record) {
+  if (pbl_settings_get(file, &s_history_key, sizeof(s_history_key), record, sizeof(*record)) == 0 &&
+      record->version == ACTIVITY_SPO2_HISTORY_VERSION) {
+    return true;
+  }
+
+  ActivitySpO2HistoryRecordV1 old;
+  if (pbl_settings_get(file, &s_history_key, sizeof(s_history_key), &old, sizeof(old)) != 0 ||
+      old.version != ACTIVITY_SPO2_HISTORY_VERSION_V1) {
+    return false;
+  }
+
+  const uint16_t num_readings =
+      PBL_MIN(old.num_readings, (uint16_t)ACTIVITY_SPO2_HISTORY_V1_MAX_READINGS);
+  *record = (ActivitySpO2HistoryRecord){
+    .version = ACTIVITY_SPO2_HISTORY_VERSION,
+    .day = old.day,
+    .count = old.count,
+    .min_percent = old.min_percent,
+    .max_percent = old.max_percent,
+    .num_readings = num_readings,
+    .last_utc_sec = old.last_utc_sec,
+    .last_percent = old.last_percent,
+  };
+  memcpy(record->readings, old.readings, num_readings * sizeof(ActivitySpO2Reading));
+  return true;
+}
 
 static ActivitySpO2HistoryRecord prv_empty_record(uint32_t day) {
   return (ActivitySpO2HistoryRecord){
@@ -91,9 +134,7 @@ bool activity_spo2_history_record(uint8_t percent, time_t utc_sec, time_t window
 
   const uint32_t today = time_util_get_day(utc_sec);
   ActivitySpO2HistoryRecord record;
-  const bool loaded = (pbl_settings_get(&file, &s_history_key, sizeof(s_history_key), &record,
-                                        sizeof(record)) == 0) &&
-                      (record.version == ACTIVITY_SPO2_HISTORY_VERSION);
+  const bool loaded = prv_load_record(&file, &record);
   if (!loaded || record.day != today) {
     record = prv_empty_record(today);
   }
@@ -172,12 +213,11 @@ bool activity_spo2_history_get(ActivitySpO2History *history, time_t now_utc) {
   }
 
   ActivitySpO2HistoryRecord record;
-  const int ret =
-      pbl_settings_get(&file, &s_history_key, sizeof(s_history_key), &record, sizeof(record));
+  const bool loaded = prv_load_record(&file, &record);
   pbl_settings_close(&file);
   pbl_mutex_unlock(&s_spo2_history_mutex);
 
-  if ((ret != 0) || (record.version != ACTIVITY_SPO2_HISTORY_VERSION)) {
+  if (!loaded) {
     return true;
   }
   // A new local day starts with a clean history; the old record is ignored.
@@ -234,7 +274,8 @@ bool activity_spo2_history_get_last(ActivitySpO2Reading *last) {
   memcpy(&version, header + offsetof(ActivitySpO2HistoryRecord, version), sizeof(version));
   memcpy(&utc_sec, header + offsetof(ActivitySpO2HistoryRecord, last_utc_sec), sizeof(utc_sec));
   memcpy(&percent, header + offsetof(ActivitySpO2HistoryRecord, last_percent), sizeof(percent));
-  if ((version != ACTIVITY_SPO2_HISTORY_VERSION) || (percent == 0) || (utc_sec == 0)) {
+  if ((version != ACTIVITY_SPO2_HISTORY_VERSION && version != ACTIVITY_SPO2_HISTORY_VERSION_V1) ||
+      (percent == 0) || (utc_sec == 0)) {
     return false;
   }
   *last = (ActivitySpO2Reading){.utc_sec = utc_sec, .percent = percent};
