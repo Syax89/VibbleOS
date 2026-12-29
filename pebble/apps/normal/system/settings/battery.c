@@ -84,7 +84,8 @@ static void prv_charge_limit_menu_push(SettingsBatteryData *data) {
 
 static void prv_stand_by_notice_show(void) {
   prv_show_long_notice(
-      pbl_i18n_noop("Pauses heart rate and oxygen except during sleep. Move to resume."),
+      pbl_i18n_noop(
+          "Pauses heart rate and oxygen, except the sleep heart-rate check. Move to resume."),
       RESOURCE_ID_GENERIC_WARNING_TINY);
 }
 

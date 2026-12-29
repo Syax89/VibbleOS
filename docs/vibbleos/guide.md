@@ -631,8 +631,8 @@ Called *Stand-By Mode* in 1.0.0.
   exception is the [sleep check](#sleep-and-heart-rate), which can still take a
   heart rate reading.
 - Moving the watch resumes the readings.
-- Switching it on shows "Pauses heart rate and oxygen except during sleep. Move
-  to resume.", which [stays until you close it](#notices-that-stay).
+- Switching it on shows "Pauses heart rate and oxygen, except the sleep
+  heart-rate check. Move to resume.", which [stays until you close it](#notices-that-stay).
 - Open points: seen in the emulator, not on a wrist.
 
 ## Diary in the watch log

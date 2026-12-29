@@ -3170,8 +3170,8 @@ msgid "Review"
 msgstr "Controlla"
 
 #. VibbleOS
-msgid "Turn on Hands-free Calls in Settings > System > Debugging"
-msgstr "Attiva Vivavoce in Impostazioni > Sistema > Debug"
+msgid "Turn on Hands-free Calls in Settings > System > Developer"
+msgstr "Attiva Vivavoce in Impostazioni > Sistema > Sviluppatore"
 
 #. VibbleOS
 msgid ""
@@ -4077,8 +4077,8 @@ msgstr "Blocco tasti"
 msgid "No limit"
 msgstr "Nessun limite"
 
-msgid "Pauses heart rate and oxygen except during sleep. Move to resume."
-msgstr "Sospende battito e ossigeno tranne nel sonno. Muoviti per riprendere."
+msgid "Pauses heart rate and oxygen, except the sleep heart-rate check. Move to resume."
+msgstr "Sospende battito e ossigeno, tranne il controllo del battito nel sonno. Muoviti per riprendere."
 
 msgid "Still mode"
 msgstr "Risparmio da fermo"

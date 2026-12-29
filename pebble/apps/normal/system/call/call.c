@@ -261,10 +261,12 @@ static void prv_draw(Layer *layer, GContext *ctx) {
                        fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), GRect(4, 85, size.w - 8, 29),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, nullptr);
     prv_text(ctx, GRect(2, 115, size.w - 4, 27), app->target.number, GColorWhite);
-    const char *msg = !app->enabled ? pbl_i18n_get("Turn on Hands-free Calls in Settings > System > Debugging", app)
-                      : app->ready  ? pbl_i18n_get("Call", app)
-                      : app->timer  ? pbl_i18n_get("Connecting...", app)
-                                    : pbl_i18n_get("No connection", app);
+    const char *msg =
+        !app->enabled
+            ? pbl_i18n_get("Turn on Hands-free Calls in Settings > System > Developer", app)
+        : app->ready  ? pbl_i18n_get("Call", app)
+        : app->timer  ? pbl_i18n_get("Connecting...", app)
+                      : pbl_i18n_get("No connection", app);
     GRect footer = prv_confirm_button(size);
     if (app->ready) {
       graphics_context_set_fill_color(ctx, GColorIslamicGreen);
