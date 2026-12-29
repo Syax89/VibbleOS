@@ -40,8 +40,8 @@ on the official server, and it has no setting for another source.
 
 The only files needed are that one and, for Italian,
 `VibbleOS-<number>-italiano.pbl`, opened the same way. Its licence is in
-`VibbleOS-<number>-italiano-LICENSE.txt`. The watch then lists the
-language as `it_CH`. This is on purpose: the phone app replaces a pack labelled
+`VibbleOS-<number>-italiano-LICENSE.txt`. The pack is labelled `it_CH`
+(1.0.0 shows this code under *Information*). This is on purpose: the phone app replaces a pack labelled
 `it_IT` with the official one.
 
 So that the app does not put the official firmware back, leave automatic

@@ -111,8 +111,8 @@ the watch shows fewer frames than the emulator. **Not measured** on a watch.
 From the code, not timed.
 
 - Once a minute: activity, clock change and battery checks, on separate timers.
-- Every 10 minutes by default: heart rate and blood oxygen windows of at most
-  60 s.
+- Every 10 minutes by default: a heart rate window of at most 60 s. With
+  *Oxygen* on (off by default), also a blood oxygen window of up to 120 s.
 - Every 15 minutes: the sleep file is written through a handle kept open, and
   the activity file is opened only if something changed. Before, both were
   opened and read again each time.
@@ -142,7 +142,9 @@ Weak:
 
 ## Proposed changes
 
-None of these is done. In order of expected gain:
+Item 2 exists as an [experimental option](battery.md#shared-minute-wake-up),
+off by default and not measured; the others are not done. In order of expected
+gain:
 
 1. Keep the app menu ready, or prepare its first screen, so that it opens without
    starting again. Up to about 270 ms per opening in the emulator.

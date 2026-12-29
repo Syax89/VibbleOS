@@ -126,7 +126,7 @@ been tried on a watch.
 ## Dark mode dialogs and windows
 
 - Where: no new setting. It appears in dark mode (*Settings > Display > Dark
-  Mode*, set to *On*, *Schedule* or *Sunset to Sunrise*). Dark mode is off by
+  Mode*, set to *On*, *Time range* or *Sunset to Sunrise*). Dark mode is off by
   default, so nothing changes until you turn it on.
 - What the wearer sees: notification dismissal, result and notice dialogs,
   progress windows and their transitions are black instead of gray. Vector
@@ -169,8 +169,11 @@ been tried on a watch.
   default) is listed there too and says *Set unlock first* until an unlock
   gesture exists. *Auto-lock when* (*General use*, *Workout* or *Always*) and
   *Not while charging* appear once *Auto-lock* is set.
-- Steps: hold the Quick Actions gesture on the watchface, or hold the unlock
-  combo anywhere. Unlock the same way.
+- Steps: hold the button bound to *Lock now* on the watchface, or hold the
+  unlock combo anywhere. Unlock the same way.
+- *Long touch* can be bound to *Lock now* too. It locks once one of those two
+  unlock gestures is set, but it cannot unlock, because locking turns touch
+  off.
 - What the wearer sees: "Buttons and touch locked", with the unlock gesture
   underneath, for 3 seconds and with a vibration ("Buttons Locked" on watches
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
@@ -300,9 +303,10 @@ From the design note for PebbleOS issue 3505.
 
 ## Backlight colour
 
-- Where: *Settings > Display > Backlight Color* (*Colore luce*), just after
-  *Light settings*, on watches with a colour backlight such as Time 2. On
-  watches without colour this row does not appear.
+- Where: *Settings > Display > Backlight Color* (*Colore luce*), on watches
+  with a colour backlight such as Time 2. On watches without colour this row
+  does not appear. *Light settings*, just before it, is listed only with the
+  *Advanced* light preset.
 - Steps: open *Color* (*Colore*) to pick one of 12 colours: red, orange,
   yellow, lime, green, cyan, blue, purple, magenta, pink, warm white or cool
   white. Tapping or pressing Center chooses it and lights the screen in that
@@ -331,8 +335,9 @@ From the design note for PebbleOS issue 3505.
   Saver* and *Max Brightness*. Turning it off does not change the light preset,
   and choosing a preset does not turn it back on. With *Backlight* off the row
   still shows the choice and adds the reason: *On · light off* (*Sì · luce
-  spenta*) while on, *Off* (*No*) while off; tapping it changes the choice as
-  usual.
+  spenta*) while on, *Off* (*No*) while off.
+- Change it: open the row. The first line turns motion light on or off; while it
+  is on, *Night off* and *Night hours* are listed below.
 - What it does: a wrist movement lights the screen. In the experimental
   options it uses the wrist-tilt detector, at 26 Hz (turn the wrist: a shake
   does not light the screen); in normal builds it uses the shake detector and
@@ -559,8 +564,8 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   not been measured, and it has not been tried on a wrist. Details:
   [Sleep tracking](sleep.md#heart-sensor-at-night).
 - **Short naps (experimental build only):** `CONFIG_VIBBLE_NAP_HEART_RATE`,
-  **off by default** and in no release; on in the `prova27` to `prova29` trial
-  packages (needs `CONFIG_EXPERIMENTAL_FEATURES`), records a daytime nap of about 20 minutes or
+  **off by default** and in no release; on in the trial packages from `prova27`
+  on (needs `CONFIG_EXPERIMENTAL_FEATURES`), records a daytime nap of about 20 minutes or
   more when the heart rate shows the watch is worn and at least 5 beats below
   the resting value. It adds no sensor time: it uses the readings above, and
   with *Heart rate checks* set to *Never* no short nap is recorded. It changes
@@ -1032,8 +1037,9 @@ never installed from a phone.
   built in.
 - What the wearer sees: the menus change language. Anything the pack does not
   translate stays in English.
-- **Listed as `it_CH`:** *Settings > System > Information* shows this code
-  instead of `it_IT`. This is on purpose: from a reading of the app's code, the
+- **Labelled `it_CH`:** the pack carries this code instead of `it_IT`
+  (*Settings > System > Information* shows its name, *Italiano*; 1.0.0 showed
+  the code). This is on purpose: from a reading of the app's code, the
   phone app can replace a pack labelled `it_IT` with the published one, which
   lacks the VibbleOS texts. A watchface that looks only for `it_IT` may not
   recognize the watch as Italian.
@@ -1056,7 +1062,7 @@ The pack starts from the community translation in
 - Where: the *Firmware* line in *Settings > System > Information* reads the
   version in full, `1.0.0` on a release build tagged for that number, or the
   full `1.0.0-186-g19794f0` on a build after it. The *Package* line below shows
-  the package label, `prova29` for this trial package, read from
+  the package label (for example `prova29`), read from
   `VIBBLE_PACKAGE` at build time. The *Experimental* line says whether the
   experimental options are on in this build.
 - [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0) was released on

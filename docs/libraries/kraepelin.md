@@ -317,13 +317,14 @@ precedence. The mark is consumed by the next minute update.
 The activity service marks minutes from the heart rate sensor. A valid
 on-wrist reading with high confidence proves the watch is worn for up to 75
 minutes. A minute with a VMC above 2500, or an off-wrist reading, clears the
-proof. Any reading counts, whether *HR Monitoring* or another user of the
-sensor asked for it.
+proof. Only readings from the activity service's own window count: the timed
+ones and the check below. Readings started by hand, for a workout or by another
+app do not.
 
 While a sleep period is forming,
 `pbl_kraepelin_doubtful_sleep_minutes()` returns the length of the current run
 of possibly not-worn minutes. From 20 minutes on, the activity service may open
-a short heart rate window of its own to get a proof, also during Stand-By. It
-does not with *HR Monitoring* disabled or while charging. See
+a short heart rate window of its own to get a proof, also during *Still mode*.
+It does not with *Heart rate checks* set to *Never* or while charging. See
 [sleep tracking in VibbleOS](../vibbleos/sleep.md#heart-sensor-at-night) for the
 limits and for what was measured.
