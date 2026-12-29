@@ -187,8 +187,8 @@ section was checked on a watch.
   match the others, and in Italian they read *Tocco sì/no*, *Modalità aereo
   sì/no*, *Retroill. sì/no* and *Blocco auto sì/no*; the *Apps* category is
   *App* in Italian, *Disable* is *Disattiva*, the dark-mode schedule is *Time
-  range* / *Fascia oraria*, and the hold directions read *Tieni premuto Su*,
-  *Tieni premuto Centro*, *Tieni premuto Giù* and *Tieni premuto Indietro*.
+  range* / *Fascia oraria*, and the directions read *Premi Su*, *Premi Giù*,
+  *Tieni Su*, *Tieni Centro*, *Tieni Giù* and *Tieni Indietro*.
   Under *System > Information* the *Firmware* line shows the whole version,
   without cutting the last character, and a new *Package* line names the trial
   package (for example *prova24*).
@@ -198,6 +198,15 @@ section was checked on a watch.
 
 ### Fixed
 
+- Menu labels fit again, including at the largest text size: in Italian the
+  Quick Actions directions read *Premi Su*, *Premi Giù*, *Tieni Su*,
+  *Tieni Centro*, *Tieni Giù* and *Tieni Indietro*; the Button lock combo
+  title and row read *Combinazione* and its hint *Prima lo sblocco*; the touch
+  row is *Touch* (*Tocco*) again; the auto-lock durations read *30 secondi* and
+  *5 minuti*. The duplicate *Nessuna azione* (*Nothing*) action is gone from
+  the Quick Actions list, and an old binding to it counts as *No action*.
+  Choosing an *Auto-lock* duration resumes it when it was paused from Quick
+  Actions. Covered by unit tests and emulator captures, not tried on a watch.
 - Holding Select to dismiss all notifications now takes the advertised two
   seconds. A failed iPhone mute save leaves the alert in place and shows
   *Failed*. The watchface strip no longer repeats a lone title as its preview.

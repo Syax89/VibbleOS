@@ -44,11 +44,15 @@ static uint16_t prv_custom_cells(const QuickLaunchAppMenuData *data) {
 }
 
 static AppInstallId prv_get_app(const QuickLaunchAppMenuData *data) {
+  AppInstallId app_id;
   if (data->is_touch_hold) {
-    return quick_launch_touch_hold_get_app();
+    app_id = quick_launch_touch_hold_get_app();
+  } else {
+    app_id = data->is_tap ? quick_launch_single_click_get_app(data->button)
+                          : quick_launch_get_app(data->button);
   }
-  return data->is_tap ? quick_launch_single_click_get_app(data->button)
-                      : quick_launch_get_app(data->button);
+  // The inert "Nothing" action is no longer offered; an old binding counts as no action.
+  return (app_id == APP_ID_QUICK_LAUNCH_NOTHING) ? INSTALL_ID_INVALID : app_id;
 }
 
 static void prv_set_app(const QuickLaunchAppMenuData *data, AppInstallId app_id) {
@@ -104,6 +108,9 @@ static bool prv_app_filter_callback(struct AppMenuDataSource *source, AppInstall
 
   if (app_install_entry_is_watchface(entry)) {
     return false; // Skip watchfaces
+  }
+  if (entry->install_id == APP_ID_QUICK_LAUNCH_NOTHING) {
+    return false; // Row 0 ("No action") already turns the gesture off.
   }
 
   // Quick launch visible only entries are the actions, everything else is an app.

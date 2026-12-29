@@ -2004,7 +2004,7 @@ msgid "Playful"
 msgstr "Giocoso"
 
 msgid "5 Minutes"
-msgstr "5 Minuti"
+msgstr "5 minuti"
 
 msgid "10 Minutes"
 msgstr "10 Minuti"
@@ -2058,7 +2058,7 @@ msgid "15 Seconds"
 msgstr "15 sec"
 
 msgid "30 Seconds"
-msgstr "30 Secondi"
+msgstr "30 secondi"
 
 msgid "1 Minute"
 msgstr "1 minuto"
@@ -2123,22 +2123,22 @@ msgid "Status Bar"
 msgstr "Barra di stato"
 
 msgid "Tap Up"
-msgstr "Premi breve su"
+msgstr "Premi Su"
 
 msgid "Tap Down"
-msgstr "Premi breve giù"
+msgstr "Premi Giù"
 
 msgid "Hold Up"
-msgstr "Tieni premuto Su"
+msgstr "Tieni Su"
 
 msgid "Hold Center"
-msgstr "Tieni premuto Centro"
+msgstr "Tieni Centro"
 
 msgid "Hold Down"
-msgstr "Tieni premuto Giù"
+msgstr "Tieni Giù"
 
 msgid "Hold Back"
-msgstr "Tieni premuto Indietro"
+msgstr "Tieni Indietro"
 
 msgid "Actions"
 msgstr "Azioni"
@@ -3918,9 +3918,6 @@ msgstr "Sensibilità scossa"
 msgid "%s · not for the light"
 msgstr "%s · non per la luce"
 
-msgid "Touchscreen"
-msgstr "Schermo tattile"
-
 msgid "Touch gestures"
 msgstr "Gesti al tocco"
 
@@ -4051,13 +4048,13 @@ msgid "Hold to unlock"
 msgstr "Pressione sblocco"
 
 msgid "UNLOCK COMBO"
-msgstr "COMBINAZIONE SBLOCCO"
+msgstr "COMBINAZIONE"
 
 msgid "Unlock combo"
-msgstr "Combinazione sblocco"
+msgstr "Combinazione"
 
 msgid "Set unlock first"
-msgstr "Prima imposta sblocco"
+msgstr "Prima lo sblocco"
 
 msgid "Hide notifications"
 msgstr "Nascondi notifiche"

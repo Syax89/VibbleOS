@@ -3056,10 +3056,8 @@ uint32_t shell_prefs_get_button_lock_auto_ms(void) {
 
 void shell_prefs_set_button_lock_auto_ms(uint32_t auto_ms) {
   prv_pref_set(PREF_KEY_BUTTON_LOCK_AUTO_MS, &auto_ms, sizeof(uint32_t));
-  if (auto_ms == 0) {
-    // Don't inherit a stale pause the next time auto-lock is switched on.
-    shell_prefs_set_button_lock_auto_paused(false);
-  }
+  // Choosing a duration (or Off) here resumes an auto-lock paused from Quick Actions.
+  shell_prefs_set_button_lock_auto_paused(false);
 }
 
 bool shell_prefs_get_button_lock_auto_paused(void) {

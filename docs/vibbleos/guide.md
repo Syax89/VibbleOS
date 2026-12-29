@@ -102,8 +102,10 @@ been tried on a watch.
   the name of the action shows for 3 seconds.
 - Change it: *Settings > Buttons & Gestures > Quick Actions > Long touch*, then
   *Actions* (which holds *App list*) or *Apps*. *No action*, at the top of the
-  list, turns it off; the *Quick Actions* row then reads *No action*.
-- It does nothing while *Touchscreen* is off, on the dark idle watchface (wake
+  list, turns it off; the *Quick Actions* row then reads *No action*. The old
+  inert *Nothing* action is no longer listed: a gesture still bound to it reads
+  *No action* and does nothing.
+- It does nothing while *Touch* is off, on the dark idle watchface (wake
   the screen first), while buttons are locked or *Hide notifications* is at
   work, in low power mode, or over a pop-up that takes input.
 - Open points: not tried on a watch, so it is not known how easily it starts by
@@ -179,7 +181,8 @@ been tried on a watch.
   without touch). Pressing a button shows the gesture again. A reboot unlocks. To
   turn it all off, set *Unlock combo* and *Auto-lock* to *Off* and remove the
   Quick Actions binding. *Auto-lock on/off* (*Blocco auto sì/no*) in Quick
-  Actions only pauses it.
+  Actions only pauses it; choosing a duration (or *Off*) in *Button lock >
+  Auto-lock* resumes it.
   Without an unlock gesture it shows "Add Lock now to Quick Actions" for
   3 seconds.
 - To also keep notifications off the locked screen, see

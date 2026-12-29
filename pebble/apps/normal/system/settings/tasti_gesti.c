@@ -105,7 +105,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       break;
 #ifdef CONFIG_TOUCH
     case SettingsTastiGestiTouch:
-      title = pbl_i18n_noop("Touchscreen");
+      title = pbl_i18n_noop("Touch");
       subtitle = touch_is_globally_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;
     case SettingsTastiGestiTouchNavMenus:

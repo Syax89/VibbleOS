@@ -82,7 +82,7 @@ static const char *s_category_row_titles[CategoryRowCount] = {
 
 static void prv_get_subtitle_string(AppInstallId app_id, QuickLaunchData *data, char *buffer,
                                     uint8_t buf_len) {
-  if (app_id == INSTALL_ID_INVALID) {
+  if ((app_id == INSTALL_ID_INVALID) || (app_id == APP_ID_QUICK_LAUNCH_NOTHING)) {
     /// Shown in Quick Launch Settings when no action or app is bound to the button.
     pbl_i18n_get_with_buffer(pbl_i18n_noop("No action"), buffer, buf_len);
     return;
