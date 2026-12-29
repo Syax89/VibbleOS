@@ -21,6 +21,9 @@ LOG = "\n".join(
         "I 2026-12-29T05:01:00Z perf.c:1> VPERF stat 60000 4200 123 240000000",
         "I 2026-12-29T05:01:00Z perf.c:1> VPERF idle 0 55000",
         "I 2026-12-29T05:01:00Z perf.c:1> VPERF idle 1 800",
+        "I 2026-12-29T05:01:00Z perf.c:1> VPERF wake 30 100",
+        "I 2026-12-29T05:01:00Z perf.c:1> VPERF wake 15 20",
+        "I 2026-12-29T05:01:00Z perf.c:1> VPERF wake 0 3",
         "I 2026-12-29T05:01:00Z perf.c:1> VPERF comp backlight 3200",
         "I 2026-12-29T05:01:00Z perf.c:1> VPERF comp heart 750",
         "I 2026-12-29T05:01:00Z perf.c:1> VPERF comp accel 50000",
@@ -64,6 +67,10 @@ def test_report(tmp_path, capsys):
     assert "first frame on screen" in out
     assert "CPU active:   4.200 s (4200 ms) (7.0%)" in out
     assert "wake-ups:     123 (123.0/min)" in out
+    assert "wake-up sources (waking exception, since boot):" in out
+    assert "    IRQ 14                 100 (81.3%)" in out
+    assert "    SysTick                 20 (16.3%)" in out
+    assert "    unknown                  3 (2.4%)" in out
     assert "cycles while active: 1,008,000,000 (estimated" in out
     assert "screen light       3.200 s (3200 ms) (5.3%)" in out
     assert "accelerometer      50.000 s (50000 ms) (83.3%)" in out
@@ -73,6 +80,7 @@ def test_report(tmp_path, capsys):
     data = json.loads(output.read_text())
     assert data["boot_us"]["first_frame"] == 80000
     assert data["snapshots"][-1]["wakeups"] == 123
+    assert data["snapshots"][-1]["wake_sources"] == {"30": 100, "15": 20, "0": 3}
     assert data["regions"]["flash"]["percent"] == "66.91"
 
 

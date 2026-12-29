@@ -3,7 +3,13 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include <pbl/kernel/compiler.h>
+
+static inline uint32_t arch_pending_exception(void) {
+  return 0U;
+}
 
 #ifdef CONFIG_RISCV_WFI_NEEDS_MIE
 //! Unmasks for the wfi; the interrupt that ends it stays pending until the caller unmasks.

@@ -37,6 +37,9 @@ typedef enum pbl_perf_boot_phase {
   PBL_PERF_BOOT_PHASE_COUNT,
 } pbl_perf_boot_phase_t;
 
+/** @brief Wake-up source buckets: exception number, 0 for unknown, 16 + IRQ for peripherals. */
+#define PBL_PERF_WAKE_SLOTS 128U
+
 /** @brief Components with their own opt-in on-time counter. */
 typedef enum pbl_perf_component {
   PBL_PERF_COMPONENT_TOUCH = 0,
@@ -57,6 +60,9 @@ void pbl_perf_boot_log(void);
 /** @brief Log CPU running time, idle residency, wake-ups and clock rate. */
 void pbl_perf_log_cpu(void);
 
+/** @brief Count an idle wake-up caused by ARM exception @p exception (0 if none pending). */
+void pbl_perf_note_wake(uint32_t exception);
+
 /** @brief Add active milliseconds to a component counter. */
 void pbl_perf_component_add_ms(pbl_perf_component_t component, uint32_t ms);
 
@@ -69,6 +75,7 @@ uint64_t pbl_perf_component_total_ms(pbl_perf_component_t component);
 #define pbl_perf_boot_mark(phase)                     ((void)0)
 #define pbl_perf_boot_log()                           ((void)0)
 #define pbl_perf_log_cpu()                            ((void)0)
+#define pbl_perf_note_wake(exception)                 ((void)0)
 #define pbl_perf_component_add_ms(component, ms)      ((void)0)
 #define pbl_perf_component_total_ms(component)        (0U)
 

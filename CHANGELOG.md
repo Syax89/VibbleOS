@@ -122,6 +122,10 @@ section was checked on a watch.
 
 ### Changed
 
+- Performance measurements: the opt-in snapshot (`CONFIG_VIBBLE_PERF`) now also
+  logs the eight exceptions that woke the CPU most often since boot, one count
+  per idle entry, so a watch log shows which interrupt is waking it. No effect
+  on normal builds, which compile it out. Covered by unit tests.
 - Start-up splash: the animation waits for its next frame with one timer, cut
   short when the watch is ready, instead of checking the stop flag every 10 ms.
   Nothing changes on screen. In the emulator (one run before and one after),

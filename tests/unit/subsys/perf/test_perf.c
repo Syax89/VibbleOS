@@ -19,6 +19,7 @@ static uint64_t s_now_us;
 static uint64_t s_residency_us[PBL_IDLE_STATES_MAX];
 static uint64_t s_idle_entries;
 static uint32_t s_cycles_per_sec;
+extern void pbl_perf_test_reset_wakes(void);
 static char s_lines[16][128];
 static int s_num_lines;
 
@@ -56,6 +57,7 @@ PBL_TEST_SETUP(perf) {
   s_idle_entries = 0;
   s_cycles_per_sec = 240000000U;
   s_num_lines = 0;
+  pbl_perf_test_reset_wakes();
 }
 
 PBL_TEST(perf, boot_marks_are_relative_and_kept_once) {
@@ -106,4 +108,39 @@ PBL_TEST(perf, cpu_log_reports_running_idle_and_wakeups) {
   pbl_test_assert_str_eq(s_lines[1], "VPERF idle 0 55000");
   pbl_test_assert_str_eq(s_lines[2], "VPERF idle 1 1000");
   pbl_test_assert_str_eq(s_lines[3], "VPERF idle 2 500");
+}
+
+PBL_TEST(perf, wake_sources_are_counted_and_logged_highest_first) {
+  s_now_us = 60000000U;
+  s_idle_entries = 12345;
+
+  pbl_perf_note_wake(15);
+  pbl_perf_note_wake(15);
+  pbl_perf_note_wake(15);
+  pbl_perf_note_wake(80);
+  pbl_perf_note_wake(80);
+  pbl_perf_note_wake(999); // past the table: counted as unknown (0)
+
+  pbl_perf_log_cpu();
+
+  pbl_test_assert_eq(s_num_lines, 7);
+  pbl_test_assert_str_eq(s_lines[0], "VPERF stat 60000 60000 12345 240000000");
+  pbl_test_assert_str_eq(s_lines[4], "VPERF wake 15 3");
+  pbl_test_assert_str_eq(s_lines[5], "VPERF wake 80 2");
+  pbl_test_assert_str_eq(s_lines[6], "VPERF wake 0 1");
+}
+
+PBL_TEST(perf, wake_sources_log_at_most_eight) {
+  s_now_us = 60000000U;
+  s_idle_entries = 100;
+
+  for (uint32_t i = 0U; i < 12U; i++) {
+    pbl_perf_note_wake(20U + i);
+  }
+  pbl_perf_log_cpu();
+
+  // stat + three idle states + eight wake sources
+  pbl_test_assert_eq(s_num_lines, 12);
+  pbl_test_assert_str_eq(s_lines[4], "VPERF wake 20 1");
+  pbl_test_assert_str_eq(s_lines[11], "VPERF wake 27 1");
 }

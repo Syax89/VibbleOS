@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include <pbl/kernel/idle.h>
+#include <pbl/perf/perf.h>
 #ifdef CONFIG_KERNEL_SHELL
 #include <pbl/kernel/time.h>
 #include <pbl/shell/shell.h>
@@ -139,6 +140,7 @@ void idle_enter(pbl_tick_t ticks) {
   prv_hooks_enter(hooks, (pbl_idle_state_id_t)i);
   // The interrupt lock would keep the kernel's interrupts from waking the CPU up.
   state->enter();
+  pbl_perf_note_wake(arch_pending_exception());
   prv_hooks_exit(hooks, (pbl_idle_state_id_t)i);
   s_residency_us[i] += timekeeping_idle_end() - start_us;
   s_idle_entries++;
