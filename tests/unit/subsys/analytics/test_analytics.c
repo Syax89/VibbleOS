@@ -34,6 +34,12 @@ void pbl_heap_stats(struct pbl_heap *heap, unsigned int *used, unsigned int *fre
   *max_free = 0;
 }
 
+static uint64_t s_now_ticks;
+
+uint64_t pbl_uptime_ticks(void) {
+  return s_now_ticks;
+}
+
 static int s_init_count;
 static size_t s_init_len;
 static int s_store_count;
@@ -68,6 +74,7 @@ static void prv_collect_b(void) {
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_b);
 
 PBL_TEST_SETUP(analytics) {
+  s_now_ticks = 0;
   s_init_count = 0;
   s_init_len = 0;
   s_store_count = 0;
@@ -114,4 +121,29 @@ PBL_TEST(analytics, store_failure_keeps_heartbeats_going) {
   prv_heartbeat();
 
   pbl_test_assert_eq(s_store_count, 2);
+}
+
+PBL_TEST(analytics, timer_total_counts_across_heartbeats_and_stops) {
+  const enum pbl_analytics_key key = PBL_ANALYTICS_KEY(backlight_on_time_ms);
+
+  s_now_ticks = 1024;
+  sys_pbl_analytics_timer_start(key);
+  s_now_ticks += 1024; // 1000 ms at 1024 Hz
+  pbl_test_assert_eq(pbl_analytics_timer_total_ms(key), 1000);
+
+  prv_heartbeat(); // the running timer keeps running, its total is not reset
+  s_now_ticks += 2048; // 2000 ms more
+  pbl_test_assert_eq(pbl_analytics_timer_total_ms(key), 3000);
+
+  sys_pbl_analytics_timer_stop(key);
+  s_now_ticks += 1024;
+  pbl_test_assert_eq(pbl_analytics_timer_total_ms(key), 3000);
+
+  // A second timer starts from zero and a non-timer key returns zero.
+  const enum pbl_analytics_key other = PBL_ANALYTICS_KEY(hrm_on_time_ms);
+  sys_pbl_analytics_timer_start(other);
+  s_now_ticks += 512; // 500 ms
+  sys_pbl_analytics_timer_stop(other);
+  pbl_test_assert_eq(pbl_analytics_timer_total_ms(other), 500);
+  pbl_test_assert_eq(pbl_analytics_timer_total_ms(PBL_ANALYTICS_KEY(uptime_s)), 0);
 }

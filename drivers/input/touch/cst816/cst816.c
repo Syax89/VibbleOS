@@ -12,6 +12,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/perf/perf.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
@@ -312,7 +313,9 @@ static void prv_count_irq(struct pbl_touch_cst816_state *state) {
 
   // Each interrupt keeps the chip in active scan for the wake window.
   if (state->last_irq_ticks != 0U) {
-    PBL_ANALYTICS_ADD(touch_driver_awake_time_ms, pbl_ticks_to_ms(PBL_MIN(gap, wake_spacing)));
+    const uint32_t awake_ms = pbl_ticks_to_ms(PBL_MIN(gap, wake_spacing));
+    PBL_ANALYTICS_ADD(touch_driver_awake_time_ms, awake_ms);
+    pbl_perf_component_add_ms(PBL_PERF_COMPONENT_TOUCH, awake_ms);
   }
 
   state->last_irq_ticks = now;

@@ -143,6 +143,18 @@ void sys_pbl_analytics_timer_stop(enum pbl_analytics_key key);
  */
 void sys_pbl_analytics_add(enum pbl_analytics_key key, int32_t amount);
 
+#ifdef CONFIG_VIBBLE_PERF
+/**
+ * @brief Get the time a timer metric has been running since boot.
+ *
+ * Heartbeat resets do not clear it, and a running timer counts up to now.
+ *
+ * @param key Metric key; keys that are not timers return 0.
+ * @return Milliseconds.
+ */
+uint64_t pbl_analytics_timer_total_ms(enum pbl_analytics_key key);
+#endif
+
 #ifdef CONFIG_ANALYTICS
 
 /**

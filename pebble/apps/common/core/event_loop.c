@@ -16,6 +16,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
+#include <pbl/perf/perf.h>
 #include <pbl/task_wdt/task_wdt.h>
 #include <pbl/util/trig.h>
 
@@ -846,8 +847,10 @@ static const struct pbl_workq_ops s_main_workq_ops = {
 
 void launcher_main_loop(void) {
   PBL_LOG_INFO("Starting Launcher");
+  pbl_perf_boot_mark(PBL_PERF_BOOT_LAUNCHER);
 
   prv_launcher_main_loop_init();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_FIRST_APP);
 
   pbl_workq_set_ops(&main_workq, &s_main_workq_ops);
   main_queue_set_work(&main_workq, &s_event_work);

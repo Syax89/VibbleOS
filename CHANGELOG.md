@@ -49,6 +49,16 @@ section was checked on a watch.
 - The daily diary line also counts how long the backlight was lit, how long the
   accelerometer was active and how many times the CPU left idle, without new
   wake-ups or sensors. `tools/night_report.py` prints them when present.
+- For performance work: `CONFIG_VIBBLE_PERF`, **off by default**, logs each
+  start phase once after the first frame, and CPU active time, idle residency,
+  wake-ups and component on-time (screen light, heart sensor, accelerometer,
+  speaker, vibration, estimated touch) on demand with the `perf` shell command
+  in a developer build and once an hour from the analytics heartbeat. Cycles
+  are estimated from active time at the logged CPU clock, not counted.
+  `tools/perf_report.py` reads a watch log, bug-report zip or emulator log and
+  adds flash/RAM from a build log or ELF; a first emulator baseline is in
+  [firmware timing](docs/vibbleos/performance.md#measure-again). In no release,
+  on in the `prova32` trial package. Not tried on a watch.
 - *Measure HR* in the heart rate detail of the Health app: one reading on
   request, at most 45 seconds.
 - *Last night*, the first page of the sleep detail: time slept, from when to

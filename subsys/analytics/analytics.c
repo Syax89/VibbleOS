@@ -185,6 +185,11 @@ static struct {
   uint64_t start_ticks;
 } s_timers[TIMER_COUNT];
 
+#ifdef CONFIG_VIBBLE_PERF
+// Total running time since boot, kept across heartbeat resets.
+static uint64_t s_timer_total_ms[TIMER_COUNT];
+#endif
+
 /* Per-string dedicated buffers (sized to declared length) */
 #define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)
 #define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)
@@ -254,11 +259,14 @@ static void prv_record_metrics(struct native_heartbeat_record *record, bool rese
   for (size_t i = 0; i < TIMER_COUNT; i++) {
     timer_value_ms[i] = s_timers[i].value_ms;
     if (s_timers[i].running) {
-      uint64_t elapsed = now - s_timers[i].start_ticks;
-      timer_value_ms[i] += (elapsed * 1000) / PBL_TICK_HZ;
+      uint64_t elapsed_ms = ((now - s_timers[i].start_ticks) * 1000) / PBL_TICK_HZ;
+      timer_value_ms[i] += elapsed_ms;
       if (reset) {
         s_timers[i].value_ms = timer_value_ms[i];
         s_timers[i].start_ticks = now;
+#ifdef CONFIG_VIBBLE_PERF
+        s_timer_total_ms[i] += elapsed_ms;
+#endif
       }
     }
   }
@@ -449,12 +457,35 @@ PBL_SYSCALL(void, sys_pbl_analytics_timer_stop, (VAL, enum pbl_analytics_key, ke
   }
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   if (s_timers[idx].running) {
-    uint64_t elapsed = pbl_uptime_ticks() - s_timers[idx].start_ticks;
-    s_timers[idx].value_ms += (int32_t)((elapsed * 1000) / PBL_TICK_HZ);
+    uint64_t elapsed_ms = ((pbl_uptime_ticks() - s_timers[idx].start_ticks) * 1000) / PBL_TICK_HZ;
+    s_timers[idx].value_ms += (int32_t)elapsed_ms;
+#ifdef CONFIG_VIBBLE_PERF
+    s_timer_total_ms[idx] += elapsed_ms;
+#endif
     s_timers[idx].running = false;
   }
   pbl_mutex_unlock(&s_mutex);
 }
+
+#ifdef CONFIG_VIBBLE_PERF
+uint64_t pbl_analytics_timer_total_ms(enum pbl_analytics_key key) {
+  if (!prv_key_in_range(key)) {
+    return 0U;
+  }
+  int8_t idx = s_key_to_timer[key];
+  if (idx < 0) {
+    return 0U;
+  }
+
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  uint64_t total = s_timer_total_ms[idx];
+  if (s_timers[idx].running) {
+    total += ((pbl_uptime_ticks() - s_timers[idx].start_ticks) * 1000) / PBL_TICK_HZ;
+  }
+  pbl_mutex_unlock(&s_mutex);
+  return total;
+}
+#endif
 
 PBL_SYSCALL(void, sys_pbl_analytics_add, (VAL, enum pbl_analytics_key, key),
             (VAL, int32_t, amount)) {

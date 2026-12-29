@@ -151,10 +151,60 @@ gain:
 2. One wake-up per minute instead of several.
 3. Before changing the animations, measure the screen on a watch.
 
+## Measure again
+
+`CONFIG_VIBBLE_PERF` is a build option, **off by default** and in no release; the
+trial package `prova32` turns it on. With it off, the calls compile to nothing. With it on, the firmware writes
+`VPERF` lines to the log and `tools/perf_report.py` prints them:
+
+```shell
+pbl configure --board qemu_pebble/m33 -DCONFIG_VIBBLE_PERF=y pebble/apps/normal
+pbl build
+python3 tools/perf_report.py uart1.log --elf build/pebbleos.elf
+```
+
+- **Start:** once after the first frame, one line per phase in microseconds
+  from the main thread: devices, clock, boot splash, clocks, log storage, debug
+  log, early services, resources, display, Bluetooth, services, init done,
+  launcher, first app, first frame.
+- **CPU and wake-ups:** CPU active time is uptime minus time in idle states;
+  sleep cycles are counted from `pbl_idle_entry_count()`. The report also shows
+  cycles as estimated from active time at the logged CPU clock, not a measured
+  cycle count.
+- **Component on-time:** screen light, heart sensor, speaker and vibration from
+  the analytics timers' totals since boot; accelerometer from its sensing
+  active time; touch from the touch chip's wake window, an estimate.
+- **When it runs:** on boot; on request with the `perf` shell command in a
+  developer build; and once an hour from the analytics heartbeat in a release
+  build.
+- **Log input:** a watch log, bug-report zip or emulator log. Hashed watch logs
+  need `--dict` with the package's `loghash_dict.json`, like `night_report.py`.
+- **Flash and RAM:** `--build-log` reads the linker's memory region lines;
+  `--elf` runs the footprint report. A watch log with `MENUOPEN` lines also
+  prints the phases of the menu opening already logged by the `main` firmware.
+
+**Starting values** (29/12/2026, `bde0799f2`; not watch measurements):
+
+| What | Value | Label |
+| --- | --- | --- |
+| Start, main to first frame, qemu_pebble/m33 | 1195 ms | Emulator |
+| Start phase groups: devices 4 ms; clock restored 1 ms; splash 1 ms; clocks/log/debug 5 ms; early services 1069 ms; resources/display/Bluetooth/services 76 ms; init done 0 ms; first app 13 ms; first frame 26 ms |  | Emulator |
+| CPU active, 66.4 s idle after start (one snapshot) | 597 ms, 0.9% | Emulator |
+| Wake-ups, same 66.4 s | 507, 458/min (7.6/s) | Emulator |
+| Screen light, same run | 3.492 s | Emulator |
+| Heart, accelerometer, speaker, vibration, touch, same run | 0 (idle, health tracking off) | Emulator |
+| Time 2 build `92a57a409` with trial options: flash | 2,102,124 B of 3,068 KB (66.91%) | Read from linker output |
+| Time 2 build `92a57a409` with trial options: RAM | 215,648 B of 511 KB (41.21%) | Read from linker output |
+
+In the emulator the early services phase is mostly mounting the file system in
+QEMU; it is not a time to expect on a watch. On a watch none of these numbers
+has been measured yet.
+
 ## How to measure on a watch
 
-- A diagnostic build that keeps cycle counter readings in memory at each start
-  step and screen update, read over the debug connector.
+- Build with `CONFIG_VIBBLE_PERF=y` and collect the watch log with the usual
+  bug report, then run `tools/perf_report.py --dict ...`; or use the `perf`
+  shell command in a developer build over the debug connector.
 - A logic analyser on a spare pin and on the screen lines, and an external power
   meter.
 - A high speed video (240 frames per second or more) of button press to first
