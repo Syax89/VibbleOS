@@ -151,10 +151,13 @@ period while charging or at low battery. Seconds ticks for watchfaces and forced
 battery updates on charger events keep their own timers.
 
 Unit tests cover the shared timer and both option states; the code has not been
-tried on a watch and no power was measured. Expected saving: three or four
-wake-ups fewer per minute, about 4,320 to 5,760 a day, plus less work queued at
-the boundary. The risk is a missed or late minute update for one of the six
-users, for example an hourly chime, a dark mode change or a battery sample.
+tried on a watch and no power was measured. Expected saving: the other
+wall-clock items at the minute boundary already expire together in one wake-up,
+so the shared timer removes only the separate activity check 10 ms later while
+Health Tracking is on (up to 1,440 fewer wake-ups a day, about 0.02 µA
+estimated), plus the duplicate timer and work items of the other services. The
+risk is a missed or late minute update for one of the six users, for example an
+hourly chime, a dark mode change or a battery sample.
 
 ## To make the battery last longer
 
