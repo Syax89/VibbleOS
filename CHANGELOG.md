@@ -200,7 +200,7 @@ section was checked on a watch.
 - Watchface hold hint: pressing a button after the hold ring finishes no longer logs
   `Animation N does not exist`; the hint keeps its animation until it frees it once. No
   visible change. Covered by the build and unit tests, not tried on a watch.
-- *Settings > Vibration*: scrolling onto *Hourly notice* while its vibration is off (the
+- *Settings > Vibration*: scrolling onto *Hourly Notice* while its vibration is off (the
   default) no longer logs `Null VibeScore!`. No visible change. Covered by the build and
   unit tests, not tried on a watch.
 - Blood oxygen and heart rate: an automatic oxygen window that ends while walking
