@@ -287,6 +287,8 @@ static void prv_touch_hold_hint_cb(struct pbl_work *work) {
   if (!s_touch_hold_hint_animation) {
     return;
   }
+  // Stop owns this animation and destroys it once; auto_destroy would free it first.
+  animation_set_auto_destroy(s_touch_hold_hint_animation, false);
   animation_set_implementation(s_touch_hold_hint_animation, &s_touch_hold_hint_anim_impl);
   animation_set_duration(s_touch_hold_hint_animation, TOUCH_HOLD_HINT_DURATION_MS);
   animation_set_curve(s_touch_hold_hint_animation, AnimationCurveLinear);

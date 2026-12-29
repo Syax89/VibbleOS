@@ -197,6 +197,9 @@ section was checked on a watch.
   watchdog pass that sees the interrupt line high, instead of waiting for twice the batch
   period, which at 26 Hz matches a full 512-word FIFO and lost up to about four seconds of
   motion samples per stall. Not tried on a watch.
+- Watchface hold hint: pressing a button after the hold ring finishes no longer logs
+  `Animation N does not exist`; the hint keeps its animation until it frees it once. No
+  visible change. Covered by the build and unit tests, not tried on a watch.
 - Blood oxygen and heart rate: an automatic oxygen window that ends while walking
   or while a live heart-rate reader is active no longer counts as a failed window
   and no longer stretches the next check; a heart-rate check due when an oxygen
