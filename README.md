@@ -117,10 +117,9 @@ pbl run
 
 ## Screens
 
-![Italian emulator screens: a Notifications menu, a Display menu, the blood oxygen card with no data and the charging paused notice at 80%](docs/vibbleos/images/screens.png)
+![Italian emulator screens: the Settings list, a Display menu, the blood oxygen chart with sample readings and the charging paused notice at 80%](docs/vibbleos/images/screens.png)
 
-*Time 2 emulator, Italian, from an earlier development build: some names and
-menus have changed since.*
+*Time 2 emulator, Italian, on the 1.0.1 code, with sample readings and battery level.*
 
 ## Documentation
 
