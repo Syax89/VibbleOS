@@ -154,7 +154,7 @@ linkcheck_ignore = [
 copybutton_exclude = ".linenos, .gp, .go"
 
 # Anchors for headings, so that links such as guide.md#button-lock work
-myst_heading_anchors = 2
+myst_heading_anchors = 3
 
 myst_enable_extensions = [
     "amsmath",

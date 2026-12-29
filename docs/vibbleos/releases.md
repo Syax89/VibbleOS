@@ -70,8 +70,8 @@ Only the maintainer does this: pushing the tag publishes the release.
    it:
 
 ```shell
-git tag -a v5.0.0-vibble1.0.0 -m "VibbleOS 1.0.0" origin/main
-git push origin v5.0.0-vibble1.0.0
+git tag -a v5.0.0-vibble1.0.1 -m "VibbleOS 1.0.1" origin/main
+git push origin v5.0.0-vibble1.0.1
 ```
 
 The `VibbleOS release` workflow runs the unit tests, builds both firmware slots

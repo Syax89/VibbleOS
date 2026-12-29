@@ -588,8 +588,9 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   *Measurement cancelled* for 2 seconds. The first good reading shows as
   "Reading complete" with the BPM; otherwise "Could not measure". Both
   [stay until you close them](#notices-that-stay).
-- With the charger plugged in, or *Heart rate checks* set to *Never*, nothing is
-  measured and a notice says why.
+- With the charger plugged in, nothing is measured and a notice says why. Setting
+  *Heart rate checks* to *Never* stops only the automatic readings: *Measure HR*
+  still works.
 - The Health app no longer keeps the heart sensor on while it is open: it
   measures when you ask, and at the usual timed readings.
 - From reading the code and its tests: a reading taken by hand shows as the

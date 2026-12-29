@@ -109,7 +109,7 @@ changed with `PBL_LOG_MODULE_LEVEL_SET(name, level)` and read with
 backend level filters. This increases ROM usage for that
 module.
 
-The **Settings → System → Debugging → Vibe Log Info** preference sets the
+The **Settings → System → Developer → Vibe log** preference sets the
 alert UI, vibe score and vibe pattern modules to DEBUG, so their traces
 reach bug reports. Normal firmware enables runtime levels for these modules
 by default. Disabling the preference restores each module's configured

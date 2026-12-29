@@ -25,8 +25,9 @@ section was checked on a watch.
 - Hold a finger on the watchface to open the app menu, **on by default**, on
   touch watches. The action can be changed or turned off in *Settings > Buttons &
   Gestures > Quick Actions*.
-- Blood oxygen detail screen in the Health app: today's readings as a chart, with
-  their range and number. Tap the card or press Select.
+- Blood oxygen detail screen in the Health app: today's readings as a chart (up
+  to 384 a day), with their range and number. Tap the card or press Select.
+  Readings saved today by an earlier build of `main` carry over.
 - *Measure oxygen* in the blood oxygen detail of the Health app: one reading
   on request, at most two minutes (a trial: on the one Time 2 tried, a
   successful reading came at 48 s). A filling bar shows how far the measurement
@@ -131,11 +132,11 @@ section was checked on a watch.
   entries were renamed, in English and in the Italian pack
   ([what moved](docs/vibbleos/guide.md#menus-in-101)).
 - Settings that need another setting first stay listed and say why.
-- Clearer texts: *Still mode* (*Stand-By Mode* in 1.0.0) says that it pauses heart
-  rate and oxygen; a notice says when the charge limit pauses charging; *Active
-  heart rate* off says that heart rate is hidden, also once in *Workout*; the
-  sunset notice gives the 6:00–18:00 default; the last *Quick Launch* texts say
-  *Quick Actions*.
+- Clearer texts: *Still mode* (*Stand-By Mode* in 1.0.0) says that it pauses
+  heart rate and oxygen, except the sleep heart-rate check; a notice says when
+  the charge limit pauses charging; *Active heart rate* off says that heart
+  rate is hidden, also once in *Workout*; the sunset notice gives the
+  6:00–18:00 default; the last *Quick Launch* texts say *Quick Actions*.
 - *Watchface Saver* is disabled, with the reason, until a watchface supports it.
   A choice left on from 1.0.0 is switched off at start-up.
 - The *Still mode* and sunset notices stay until you close them, and a tap on
@@ -170,19 +171,9 @@ section was checked on a watch.
 - With Health off, the Health and Workout apps say where to turn it on
   (*Settings > Health > Health tracking*); the Health settings rows say *Needs
   health tracking* and tapping one explains which row to turn on first.
-- Health: the oxygen card opens even while oxygen is off, with one button to
-  turn it on before measuring.
 
 ### Fixed
 
-- The *Still mode* notice says that it pauses heart rate and oxygen except
-  the sleep heart-rate check, instead of promising readings during sleep; the
-  Calls app points to *System > Developer > Calls* instead of the old
-  *Debugging* menu.
-- Blood oxygen: the Health app keeps up to 384 readings for today instead of
-  192, so five-minute automatic checks and manual readings all fit, and a day's
-  readings already saved carry over. Covered by a unit test, not tried on a
-  watch.
 - Vibration: the watch reuses the battery voltage measurement for five minutes
   across consecutive vibrations instead of measuring it again for each one. No
   time or battery saving was measured.
