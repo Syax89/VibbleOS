@@ -502,7 +502,7 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   with the watch worn snugly and the charger unplugged, and keep your arm still.
   "Measuring…" shows with the lungs icon for at most two minutes (a trial
   length), with a bar above *Tap to cancel* that fills as the measurement runs and
-  reaches full at the time limit (125 s).
+  reaches full at the time limit (120 s).
   Select (the X) or Back cancels, and the button then reads *Measurement
   cancelled* for 2 seconds. The measurement ends at the first reading the sensor
   is confident about and shows it as "Reading complete" with the percentage.

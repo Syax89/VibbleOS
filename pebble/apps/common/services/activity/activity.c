@@ -478,14 +478,15 @@ static void prv_spo2_subscription_update(uint32_t now_ts) {
     // says anything about how well the sensor reads, so it does not count as a failed window.
     const bool give_way =
         !prv_spo2_wearer_is_still() || hrm_manager_has_continuous_green_subscriber();
-    if ((turn_off_at <= now_ts) || samples_req_met) {
+    if (give_way) {
+      // Walking and live heart rate end the window without changing the backoff.
+      should_toggle = true;
+    } else if ((turn_off_at <= now_ts) || samples_req_met) {
       if (s_activity_state.spo2.num_valid_samples > 0) {
         s_activity_state.spo2.failed_windows = 0;
       } else if (s_activity_state.spo2.failed_windows < ACTIVITY_SPO2_MAX_BACKOFF_SHIFT) {
         s_activity_state.spo2.failed_windows++;
       }
-      should_toggle = true;
-    } else if (give_way) {
       should_toggle = true;
     }
   } else {
@@ -533,6 +534,16 @@ static void prv_spo2_subscription_update(uint32_t now_ts) {
     prv_spo2_set_sampling(should_be_sampling, now_ts);
   }
 #endif // CONFIG_SERVICE_HRM
+}
+
+//! Update both optical subscriptions; if SpO2 releases the shared sensor, let a due HR check start.
+PBL_T_STATIC void prv_update_hr_spo2_windows(uint32_t now_ts) {
+  prv_heart_rate_subscription_update(now_ts);
+  const bool spo2_was_sampling = s_activity_state.spo2.currently_sampling;
+  prv_spo2_subscription_update(now_ts);
+  if (spo2_was_sampling && !s_activity_state.spo2.currently_sampling) {
+    prv_heart_rate_subscription_update(now_ts);
+  }
 }
 
 #ifdef CONFIG_SERVICE_HRM
@@ -585,8 +596,7 @@ static void prv_hr_spo2_review_cb(struct pbl_work *work) {
 
   pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
   const uint32_t now_ts = time_get_uptime_seconds();
-  prv_heart_rate_subscription_update(now_ts);
-  prv_spo2_subscription_update(now_ts);
+  prv_update_hr_spo2_windows(now_ts);
   prv_schedule_hr_spo2_review_locked(now_ts);
   pbl_mutex_unlock(&s_activity_state.mutex);
 }
@@ -1037,10 +1047,7 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
     const uint32_t now_ts = time_get_uptime_seconds();
     // First, so a periodic window due in this minute does not open on top of the check
     prv_worn_check_update(now_ts);
-    prv_heart_rate_subscription_update(now_ts);
-
-    // Update the SpO2 sampling period if necessary
-    prv_spo2_subscription_update(now_ts);
+    prv_update_hr_spo2_windows(now_ts);
 
 #ifdef CONFIG_SERVICE_HRM
     // End sampling windows at their own deadlines, not only on minute boundaries

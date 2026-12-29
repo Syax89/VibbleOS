@@ -15,8 +15,8 @@
 //! The activity service ends a blood oxygen measurement on its own; this is only the backstop,
 //! past the two-minute wearer limit.
 #define SPO2_MEASURE_TIMEOUT_MS 125000
-//! The filling bar spans the same time as the backstop, so it never sits full before the end.
-#define SPO2_MEASURE_DURATION_MS SPO2_MEASURE_TIMEOUT_MS
+//! The filling bar spans the activity service's two-minute limit, not the backstop.
+#define SPO2_MEASURE_DURATION_MS 120000
 
 typedef enum HrMeasureBlock {
   HrMeasureBlock_None,

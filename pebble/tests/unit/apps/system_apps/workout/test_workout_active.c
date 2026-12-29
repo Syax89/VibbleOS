@@ -14,6 +14,7 @@
 #include <apps/normal/system/workout/workout.h>
 #include <pebble/applib/graphics/context.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/graphics/ui/touch_event.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/shell/prefs.h>
 
@@ -606,6 +607,7 @@ PBL_TEST(workout_active, button_pause_cancel_resume_and_finish) {
 
 #ifdef CONFIG_TOUCH
 extern bool prv_touch_arms_long_press(const WorkoutActiveWindow *active_window, int16_t x);
+extern void prv_touch_handler(const TouchEvent *event, void *context);
 
 // The sidebar belongs to its action icons while paused: resting a finger on Stop/Finish must
 // not arm the hold that resumes the workout.
@@ -626,6 +628,34 @@ PBL_TEST(workout_active, long_press_skips_sidebar_while_paused) {
 
   prv_select_click_handler(nullptr, window); // finishes it
   pbl_test_assert(!prv_touch_arms_long_press(window, PBL_DISPLAY_WIDTH / 2));
+}
+
+// Holding a finger on a paused sidebar icon must not trigger it when the finger lifts; a quick
+// tap still does.
+PBL_TEST(workout_active, long_hold_on_sidebar_does_not_tap) {
+  workout_service_start_workout(ActivitySessionType_Run);
+  workout_service_set_current_workout_info(4500, 1800, 5000, 148, HRZone_Zone1);
+  WorkoutActiveWindow *window = workout_active_create_for_activity_type(
+      ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
+  prv_double_press_select(window);
+  pbl_test_assert(workout_service_is_paused());
+
+  TouchEvent event = {
+    .type = TouchEvent_Touchdown,
+    .x = PBL_DISPLAY_WIDTH - 2,
+    .y = PBL_DISPLAY_HEIGHT / 2,
+  };
+  prv_touch_handler(&event, window);
+  fake_rtc_increment_ticks(PBL_TICK_HZ); // past the 0.7 s hold
+  event.type = TouchEvent_Liftoff;
+  prv_touch_handler(&event, window);
+  pbl_test_assert(workout_service_is_paused());
+
+  event.type = TouchEvent_Touchdown;
+  prv_touch_handler(&event, window);
+  event.type = TouchEvent_Liftoff;
+  prv_touch_handler(&event, window);
+  pbl_test_assert(!workout_service_is_paused());
 }
 #endif
 

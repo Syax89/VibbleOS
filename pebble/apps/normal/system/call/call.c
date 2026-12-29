@@ -455,7 +455,7 @@ static void prv_main(void) {
   layer_set_update_proc(&app->editor.layer, prv_draw);
   status_bar_layer_init(&app->status);
   status_bar_layer_set_colors_follow_theme(&app->status, true);
-  status_bar_layer_set_title(&app->status, pbl_i18n_get("Call", app), false, false);
+  status_bar_layer_set_title(&app->status, pbl_i18n_ctx_get("CallApp", "Call", app), false, false);
   layer_add_child(&app->home.layer, status_bar_layer_get_layer(&app->status));
   GRect frame = grect_inset(app->home.layer.bounds, GEdgeInsets(STATUS_BAR_LAYER_HEIGHT, 0, 0, 0));
   menu_layer_init(&app->menu, &frame);
@@ -488,7 +488,7 @@ const PebbleProcessMd *call_app_get_info(void) {
          .uuid =
              {0x82, 0xb1, 0xc9, 0x7e, 0xfa, 0xaa, 0x45, 0xbf, 0xab, 0xf6, 0x1f, 0x52, 0xd5, 0xdb,
               0x90, 0x08}},
-    .name = pbl_i18n_noop("Call"),
+    .name = pbl_i18n_ctx_noop("CallApp", "Call"),
     .icon_resource_id = RESOURCE_ID_DURING_PHONE_CALL_TINY,
   };
   return (const PebbleProcessMd *)&info;

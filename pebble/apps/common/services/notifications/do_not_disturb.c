@@ -105,7 +105,7 @@ static void prv_push_first_use_dialog(const char *msg, DialogCallback dialog_clo
 
 static void prv_push_smart_dnd_first_use_dialog(void) {
   const char *msg = pbl_i18n_get(
-      "Calendar Aware enables Quiet Time automatically during "
+      "The Calendar events setting turns on Quiet Time automatically during "
       "calendar events.",
       &s_data);
   prv_push_first_use_dialog(msg, prv_toggle_smart_dnd);

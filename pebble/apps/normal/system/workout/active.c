@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -44,6 +45,7 @@ typedef struct WorkoutActiveWindow {
 #ifdef CONFIG_TOUCH
   GPoint touch_start;
   GPoint touch_last;
+  pbl_tick_t touch_start_ticks;
   bool touch_active;
   AppTimer *long_press_timer;
 #endif
@@ -1283,11 +1285,12 @@ static void prv_long_press_timer_callback(void *data) {
   prv_handle_pause_button(active_window);
 }
 
-static void prv_touch_handler(const TouchEvent *event, void *context) {
+PBL_T_STATIC void prv_touch_handler(const TouchEvent *event, void *context) {
   WorkoutActiveWindow *active_window = context;
   if (event->type == TouchEvent_Touchdown) {
     active_window->touch_start = GPoint(event->x, event->y);
     active_window->touch_last = active_window->touch_start;
+    active_window->touch_start_ticks = pbl_uptime_ticks();
     active_window->touch_active = !event->non_navigational;
     prv_cancel_long_press(active_window);
     if (active_window->touch_active && prv_touch_arms_long_press(active_window, event->x)) {
@@ -1334,6 +1337,11 @@ static void prv_touch_handler(const TouchEvent *event, void *context) {
     // Pausing is button only; taps just reach the sidebar actions.
     const int h = active_window->window.layer.bounds.size.h;
     if (prv_touch_is_on_action_bar(active_window, active_window->touch_last.x)) {
+      // Holding a finger on a sidebar icon must not act when it is finally lifted.
+      const uint32_t held_ms = pbl_ticks_to_ms(pbl_uptime_ticks() - active_window->touch_start_ticks);
+      if (held_ms >= LONG_PRESS_MS) {
+        return;
+      }
       if (active_window->touch_last.y >= 2 * h / 3) {
         prv_down_click_handler(nullptr, active_window);
       } else if (active_window->touch_last.y >= h / 3) {

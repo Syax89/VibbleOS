@@ -1311,7 +1311,8 @@ msgstr ""
 "\"Condividi notifiche di sistema\"."
 
 msgid ""
-"Calendar Aware enables Quiet Time automatically during calendar events."
+"The Calendar events setting turns on Quiet Time automatically during "
+"calendar events."
 msgstr "Da calendario attiva Non disturbare automaticamente durante gli eventi."
 
 msgid ""
@@ -2082,7 +2083,7 @@ msgstr "Quando vibra"
 
 msgctxt "StatusBar"
 msgid "Default"
-msgstr "Default"
+msgstr "Predefinito"
 
 msgid "Bold"
 msgstr "Grassetto"
@@ -3136,6 +3137,11 @@ msgstr "Entrambi"
 #. VibbleOS
 msgid "Call"
 msgstr "Chiama"
+
+#. VibbleOS
+msgctxt "CallApp"
+msgid "Call"
+msgstr "Chiamate"
 
 #. VibbleOS
 msgid "Call number?"

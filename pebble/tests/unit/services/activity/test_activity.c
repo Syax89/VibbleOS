@@ -93,6 +93,7 @@ void health_tracking_ui_feature_show_disabled(void) {
 void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *context);
 void prv_spo2_subscription_cb(PebbleHRMEvent *hrm_event, void *context);
 void prv_minute_sys_work_cb(void *data);
+void prv_update_hr_spo2_windows(uint32_t now_ts);
 
 void hrm_manager_handle_prefs_changed(void) {
 }
@@ -3471,6 +3472,54 @@ PBL_TEST(activity, spo2_yields_immediately_to_live_hr) {
   pbl_test_assert(!state->spo2.currently_sampling);
   pbl_test_assert_eq(state->spo2.failed_windows, 0);
   s_hrm_continuous_green = false;
+  activity_prefs_set_spo2_enabled(false);
+}
+
+// Walking or live HR at the window deadline still ends the window without counting it as failed.
+PBL_TEST(activity, spo2_gives_way_at_deadline) {
+  ActivityState *state = prv_open_spo2_window();
+  prv_spo2_advance(ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC - 1);
+  state->last_minute_steps = ACTIVITY_SPO2_MAX_STEPS_PER_MIN + 1;
+  prv_spo2_advance(1);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(state->spo2.failed_windows, 0);
+  activity_prefs_set_spo2_enabled(false);
+
+  state = prv_open_spo2_window();
+  prv_spo2_advance(ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC - 1);
+  s_hrm_continuous_green = true;
+  prv_spo2_advance(1);
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert_eq(state->spo2.failed_windows, 0);
+  s_hrm_continuous_green = false;
+  activity_prefs_set_spo2_enabled(false);
+}
+
+// A due heart-rate check starts as soon as an SpO2 window releases the shared sensor.
+PBL_TEST(activity, hr_starts_when_spo2_window_ends) {
+  activity_prefs_set_spo2_enabled(true);
+  activity_prefs_set_spo2_measurement_interval(HRMonitoringInterval_10Min);
+  activity_prefs_set_hrm_measurement_interval(HRMonitoringInterval_10Min);
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  ActivityState *state = activity_private_state();
+  state->last_orientation = 0x11; // Not flat
+  state->last_minute_steps = 0;
+  const uint32_t now = time_get_uptime_seconds() + 20 * PBL_SEC_PER_MIN;
+  fake_rtc_set_ticks(pbl_uptime_ticks() + 20 * PBL_SEC_PER_MIN * PBL_TICK_HZ);
+  state->hr.currently_sampling = false;
+  state->hr.toggled_sampling_at_ts = now - 11 * PBL_SEC_PER_MIN;
+  state->spo2.currently_sampling = true;
+  state->spo2.toggled_sampling_at_ts = now - ACTIVITY_DEFAULT_SPO2_ON_TIME_SEC;
+  state->spo2.manual_running = false;
+  state->spo2.failed_windows = 0;
+  s_hrm_manager_update_interval = 0;
+
+  prv_update_hr_spo2_windows(now);
+
+  pbl_test_assert(!state->spo2.currently_sampling);
+  pbl_test_assert(state->hr.currently_sampling);
+  pbl_test_assert_eq(s_hrm_manager_update_interval, 1);
   activity_prefs_set_spo2_enabled(false);
 }
 

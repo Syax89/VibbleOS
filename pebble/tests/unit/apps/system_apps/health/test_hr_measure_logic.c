@@ -40,13 +40,14 @@ PBL_TEST(hr_measure_logic, spo2_uncertain_reading_threshold) {
 
 PBL_TEST(hr_measure_logic, spo2_progress_fills_until_timeout) {
   pbl_test_assert_eq(SPO2_MEASURE_TIMEOUT_MS, 125000);
-  pbl_test_assert_eq(SPO2_MEASURE_DURATION_MS, SPO2_MEASURE_TIMEOUT_MS);
+  pbl_test_assert_eq(SPO2_MEASURE_DURATION_MS, 120000);
+  pbl_test_assert(SPO2_MEASURE_DURATION_MS < SPO2_MEASURE_TIMEOUT_MS);
   pbl_test_assert_eq(hr_measure_spo2_progress_permille(0), 0);
-  pbl_test_assert_eq(hr_measure_spo2_progress_permille(62500), 500);
-  pbl_test_assert_eq(hr_measure_spo2_progress_permille(120000), 960);
+  pbl_test_assert_eq(hr_measure_spo2_progress_permille(60000), 500);
+  pbl_test_assert_eq(hr_measure_spo2_progress_permille(120000), 1000);
   pbl_test_assert_eq(hr_measure_spo2_progress_permille(125000), 1000);
   pbl_test_assert_eq(hr_measure_spo2_progress_permille(130000), 1000);
   // Never negative or over full while the bar is drawn
   pbl_test_assert(hr_measure_spo2_progress_permille(1) >= 0);
-  pbl_test_assert(hr_measure_spo2_progress_permille(124999) <= 1000);
+  pbl_test_assert(hr_measure_spo2_progress_permille(119999) <= 1000);
 }

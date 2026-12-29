@@ -31,7 +31,7 @@ section was checked on a watch.
 - *Measure oxygen* in the blood oxygen detail of the Health app: one reading
   on request, at most two minutes (a trial: on the one Time 2 tried, a
   successful reading came at 48 s). A filling bar shows how far the measurement
-  has got and reaches full at its time limit (125 s). It needs oxygen on; the oxygen card is now listed also while
+  has got and reaches full at its time limit (120 s). It needs oxygen on; the oxygen card is now listed also while
   it is off, and its button *Turn on oxygen* (*Attiva ossigeno*) turns the
   setting on. On the one Time 2 tried, a reading came out only on the fourth
   attempt; why the first three failed is not known.
@@ -184,6 +184,18 @@ section was checked on a watch.
 
 ### Fixed
 
+- Blood oxygen and heart rate: an automatic oxygen window that ends while walking
+  or while a live heart-rate reader is active no longer counts as a failed window
+  and no longer stretches the next check; a heart-rate check due when an oxygen
+  window ends starts at once instead of waiting for the next minute. Covered by
+  unit tests, not tried on a watch.
+- Blood oxygen: the filling bar of an on-demand reading reaches full at two
+  minutes (120 s), the same limit the activity service uses; the 125 s timer is
+  only the safety backstop. Covered by unit tests, not tried on a watch.
+- English first-use notice for calendar events says *Calendar events* instead of
+  the old name; the Italian *Default* style of the notification status bar
+  reads *Predefinito*; the Italian name and title of the Call app read *Chiamate*
+  instead of *Chiama* (the confirm button keeps *Chiama*).
 - Vibration: the watch reuses the battery voltage measurement for five minutes
   across consecutive vibrations instead of measuring it again for each one. No
   time or battery saving was measured.
@@ -222,7 +234,8 @@ section was checked on a watch.
   the screen is awake (button, wrist movement or touch wake). Not tried on a
   watch.
 - Workout: while paused, resting a finger on an action-bar icon (for example
-  the stop icon) no longer arms the hold that resumes the workout.
+  the stop icon) no longer arms the hold that resumes the workout, and lifting
+  the finger after holding it does not trigger the icon.
 - Health: the *Last night* page reads the night's battery levels once per night
   instead of on every redraw, and oxygen updates no longer reload a week of
   health data on every sample. No change on screen.
