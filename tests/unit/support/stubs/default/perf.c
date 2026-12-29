@@ -19,6 +19,10 @@ PBL_WEAK void pbl_perf_boot_log(void) {
 PBL_WEAK void pbl_perf_log_cpu(void) {
 }
 
+PBL_WEAK void pbl_perf_note_wake(uint32_t exception) {
+  (void)exception;
+}
+
 PBL_WEAK void pbl_perf_component_add_ms(pbl_perf_component_t component, uint32_t ms) {
   (void)component;
   (void)ms;
