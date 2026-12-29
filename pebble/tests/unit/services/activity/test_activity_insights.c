@@ -1545,6 +1545,8 @@ PBL_TEST(activity_insights, activity_summary_deferred_survives_reboot) {
   // A reboot keeps the deferred notification, and the quiet count starts again.
   activity_insights_init(pbl_realtime());
   s_data.steps_per_minute = 0;
+  prv_process_minute_at(trigger_utc);
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
   for (int i = 1; i <= 4; i++) {
     prv_process_minute_at(trigger_utc + i * PBL_SEC_PER_MIN);
     pbl_test_assert_eq(s_data.notifs_shown, 0);
@@ -1553,6 +1555,55 @@ PBL_TEST(activity_insights, activity_summary_deferred_survives_reboot) {
   prv_process_minute_at(delivered_utc);
   pbl_test_assert_eq(s_data.notifs_shown, 1);
   pbl_test_assert_eq(s_data.last_notif_timestamp, delivered_utc);
+}
+
+PBL_TEST(activity_insights, activity_summary_distinct_consecutive_minutes) {
+  const time_t trigger =
+      prv_init_activity_summary_test() + ACTIVITY_DEFAULT_SUMMARY_MINUTE * PBL_SEC_PER_MIN;
+  s_data.steps_per_minute = 40;
+  prv_process_minute_at(trigger);
+  s_data.steps_per_minute = 39;
+  for (int i = 0; i < 5; i++) {
+    prv_process_minute_at(trigger + PBL_SEC_PER_MIN);
+  }
+  // Missing minute two breaks the quiet period.
+  for (int i = 3; i <= 6; i++) {
+    prv_process_minute_at(trigger + i * PBL_SEC_PER_MIN);
+  }
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+  prv_process_minute_at(trigger + 7 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+}
+
+PBL_TEST(activity_insights, activity_summary_disabling_insights_cancels_pending) {
+  const time_t trigger =
+      prv_init_activity_summary_test() + ACTIVITY_DEFAULT_SUMMARY_MINUTE * PBL_SEC_PER_MIN;
+  s_data.steps_per_minute = 80;
+  prv_process_minute_at(trigger);
+  s_data.activity_insights_enabled = false;
+  s_data.steps_per_minute = 0;
+  prv_process_minute_at(trigger + PBL_SEC_PER_MIN);
+  s_data.activity_insights_enabled = true;
+  activity_insights_init(pbl_realtime());
+  for (int i = 2; i <= 7; i++) {
+    prv_process_minute_at(trigger + i * PBL_SEC_PER_MIN);
+  }
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+}
+
+PBL_TEST(activity_insights, activity_summary_no_deferred_alert_after_pin_removal) {
+  const time_t trigger =
+      prv_init_activity_summary_test() + ACTIVITY_DEFAULT_SUMMARY_MINUTE * PBL_SEC_PER_MIN;
+  s_data.steps_per_minute = 80;
+  prv_process_minute_at(trigger);
+  Uuid pin_id = s_last_timeline_id;
+  prv_blobdb_change(BlobDBIdPins, BlobDBEventTypeDelete, &pin_id);
+  s_data.steps_per_minute = 0;
+  for (int i = 1; i <= 6; i++) {
+    prv_process_minute_at(trigger + i * PBL_SEC_PER_MIN);
+  }
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+  pbl_test_assert_eq(s_data.pins_added, 1);
 }
 
 PBL_TEST(activity_insights, activity_summary_pending_expires_next_day) {
@@ -1565,7 +1616,9 @@ PBL_TEST(activity_insights, activity_summary_pending_expires_next_day) {
   // The next day, after the trigger time but with no trigger minute, yesterday's pending
   // notification is dropped instead of being shown.
   s_data.steps_per_minute = 0;
-  prv_process_minute_at(trigger_utc + PBL_SEC_PER_DAY + (5 * PBL_SEC_PER_MIN));
+  for (int i = 1; i <= 6; i++) {
+    prv_process_minute_at(trigger_utc + PBL_SEC_PER_DAY + i * PBL_SEC_PER_MIN);
+  }
   pbl_test_assert_eq(s_data.notifs_shown, 0);
   pbl_test_assert_eq(s_data.last_notif_timestamp, 0);
 }
@@ -1588,8 +1641,8 @@ PBL_TEST(activity_insights, activity_summary_notified_once_per_day) {
 PBL_TEST(activity_insights, activity_summary_notification_off_does_not_defer) {
   const time_t midnight = prv_init_activity_summary_test();
   ActivityInsightSettings settings;
-  pbl_test_assert(activity_insights_settings_read(ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_SUMMARY,
-                                                  &settings));
+  pbl_test_assert(
+      activity_insights_settings_read(ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_SUMMARY, &settings));
   settings.summary.activity.show_notification = false;
   prv_write_insight_settings(ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_SUMMARY, &settings);
 

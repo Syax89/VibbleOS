@@ -393,8 +393,8 @@ PBL_T_STATIC int prv_save_summary_pin_state(const SummaryPinLastState *state) {
 }
 
 // ------------------------------------------------------------------------------------------------
-PBL_T_STATIC void prv_restore_activity_summary_notif_state(
-    struct pbl_settings_file *file, ActivitySummaryNotifState *state) {
+PBL_T_STATIC void prv_restore_activity_summary_notif_state(struct pbl_settings_file *file,
+                                                           ActivitySummaryNotifState *state) {
   const ActivitySettingsKey key = ActivitySettingsKeyInsightActivitySummaryNotif;
   ActivitySummaryNotifStateStored stored;
   if (pbl_settings_get_len(file, &key, sizeof(key)) != sizeof(stored) ||
@@ -1787,79 +1787,56 @@ static bool prv_push_activity_summary_pin(time_t now_utc, time_t pin_time_utc, i
 }
 
 // ------------------------------------------------------------------------------------------------
-static bool prv_is_actively_walking(void) {
-  return activity_metrics_prv_steps_per_minute() >= ACTIVITY_ACTIVE_MINUTE_MIN_STEPS;
+static bool prv_summary_notifications_enabled(void) {
+  return activity_prefs_activity_insights_are_enabled() &&
+         s_activity_summary_settings.summary.activity.show_notification;
 }
 
 // ------------------------------------------------------------------------------------------------
-// Shows the activity summary notification at the trigger time, or once five quiet minutes have
-// passed after walking if it was deferred. Returns true if a notification was pushed.
-static PBL_NOINLINE bool prv_do_activity_summary_notification(time_t now_utc, int minute_of_day,
-                                                              uint16_t trigger_minute,
-                                                              time_t pin_time_utc, int32_t steps,
-                                                              bool pin_pushed_today) {
-  if (!activity_prefs_activity_insights_are_enabled() ||
-      !s_activity_summary_settings.summary.activity.show_notification) {
+// A pending alert is independent of the pin's update interval. Count distinct consecutive
+// local minutes only. A gap (including a restart) starts a new quiet period.
+static bool prv_deferred_summary_due(time_t now_utc, int minute_of_day, uint16_t trigger_minute) {
+  ActivitySummaryNotifState *state = &s_activity_summary_notif_state;
+  if (!state->pending_day) {
     return false;
   }
-
-  ActivitySummaryNotifState *state = &s_activity_summary_notif_state;
-  const uint32_t today = time_util_get_day(now_utc);
-
-  // A deferred notification belongs only to the day it was deferred on.
-  if (state->pending_day != 0 && state->pending_day != today) {
+  if (state->pending_day != time_util_get_day(now_utc) || !prv_summary_notifications_enabled()) {
     state->pending_day = 0;
     state->quiet_minutes = 0;
     prv_save_activity_summary_notif_state(state);
-  }
-  if (state->notified_day == today) {
     return false;
   }
+  if (minute_of_day == trigger_minute ||
+      activity_metrics_prv_steps_per_minute() >= ACTIVITY_ACTIVE_MINUTE_MIN_STEPS) {
+    state->quiet_minutes = 0;
+    return false;
+  }
+  if (state->quiet_minutes && minute_of_day == state->last_quiet_minute) {
+    return false;
+  }
+  if (minute_of_day != state->last_quiet_minute + 1) {
+    state->quiet_minutes = 0;
+  }
+  state->last_quiet_minute = minute_of_day;
+  return ++state->quiet_minutes >= ACTIVITY_SUMMARY_NOTIF_QUIET_MINUTES;
+}
 
-  if (minute_of_day == trigger_minute) {
-    if (!pin_pushed_today) {
-      return false;
-    }
-    if (prv_is_actively_walking()) {
-      state->pending_day = today;
-      state->quiet_minutes = 0;
-      prv_save_activity_summary_notif_state(state);
-      PBL_LOG_DBG("Deferring activity summary notification - walking");
-      return false;
-    }
-    prv_push_activity_summary_notification(pin_time_utc, steps,
-                                           prv_cur_step_avg(now_utc, minute_of_day),
-                                           VARIANT_RANDOM);
+// ------------------------------------------------------------------------------------------------
+static void prv_notify_activity_summary(time_t when, int32_t steps, ActivityScalarStore average) {
+  ActivitySummaryNotifState *state = &s_activity_summary_notif_state;
+  const uint32_t today = time_util_get_day(when);
+  if (state->notified_day == today) {
+    return;
+  }
+  if (activity_metrics_prv_steps_per_minute() >= ACTIVITY_ACTIVE_MINUTE_MIN_STEPS) {
+    state->pending_day = today;
+  } else {
+    prv_push_activity_summary_notification(when, steps, average, VARIANT_RANDOM);
     state->notified_day = today;
     state->pending_day = 0;
-    state->quiet_minutes = 0;
-    prv_save_activity_summary_notif_state(state);
-    return true;
   }
-
-  if (state->pending_day != today) {
-    return false;
-  }
-
-  if (prv_is_actively_walking()) {
-    state->quiet_minutes = 0;
-    return false;
-  }
-  if (state->quiet_minutes < ACTIVITY_SUMMARY_NOTIF_QUIET_MINUTES) {
-    state->quiet_minutes++;
-  }
-  if (state->quiet_minutes < ACTIVITY_SUMMARY_NOTIF_QUIET_MINUTES) {
-    return false;
-  }
-
-  prv_push_activity_summary_notification(now_utc, steps,
-                                         prv_cur_step_avg(now_utc, minute_of_day), VARIANT_RANDOM);
-  state->notified_day = today;
-  state->pending_day = 0;
   state->quiet_minutes = 0;
   prv_save_activity_summary_notif_state(state);
-  PBL_LOG_DBG("Pushed deferred activity summary notification");
-  return true;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1890,36 +1867,46 @@ static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
     return;
   }
 
-  const time_t pin_time_utc =
-      time_util_get_midnight_of(now_utc) + (trigger_minute * PBL_SEC_PER_MIN);
-
+  const bool deferred_due = prv_deferred_summary_due(now_utc, minute_of_day, trigger_minute);
   // Make sure we're overdue for an update (either time interval or change in steps)
   const time_t next_update_time = s_activity_pin_state.next_update_time;
   ActivityScalarStore next_step_count = s_activity_pin_state.next_step_count;
-  bool pin_pushed_today = false;
   if ((now_utc < next_update_time) && (steps < (int32_t)next_step_count)) {
     PBL_LOG_DBG("Not updating activity pin - less than next update time and next steps");
-  } else {
-    s_activity_pin_state.next_update_time =
-        now_utc + s_activity_summary_settings.summary.activity.update_max_interval_seconds;
-    s_activity_pin_state.next_step_count =
-        steps + s_activity_summary_settings.summary.activity.update_threshold_steps;
-
-    // Determine the average for today
-    const ActivityScalarStore total_steps_avg = prv_cur_step_avg(now_utc, minute_of_day);
-    if (prv_push_activity_summary_pin(now_utc, pin_time_utc, minute_of_day, steps,
-                                      total_steps_avg, &s_activity_pin_state.uuid)) {
-      pin_pushed_today = true;
-      SummaryPinLastState activity_pin_last_state = {
-        .uuid = s_activity_pin_state.uuid,
-        .last_triggered_utc = now_utc,
-      };
-      prv_save_summary_pin_state(&activity_pin_last_state);
+    if (deferred_due) {
+      prv_notify_activity_summary(now_utc, steps, prv_cur_step_avg(now_utc, minute_of_day));
     }
+    return;
   }
 
-  prv_do_activity_summary_notification(now_utc, minute_of_day, trigger_minute, pin_time_utc, steps,
-                                       pin_pushed_today);
+  s_activity_pin_state.next_update_time =
+      now_utc + s_activity_summary_settings.summary.activity.update_max_interval_seconds;
+  s_activity_pin_state.next_step_count =
+      steps + s_activity_summary_settings.summary.activity.update_threshold_steps;
+
+  // Determine the average for today
+  ActivityScalarStore total_steps_avg = prv_cur_step_avg(now_utc, minute_of_day);
+
+  const time_t pin_time_utc =
+      time_util_get_midnight_of(now_utc) + (trigger_minute * PBL_SEC_PER_MIN);
+
+  if (prv_push_activity_summary_pin(now_utc, pin_time_utc, minute_of_day, steps, total_steps_avg,
+                                    &s_activity_pin_state.uuid)) {
+    SummaryPinLastState activity_pin_last_state = {
+      .uuid = s_activity_pin_state.uuid,
+      .last_triggered_utc = now_utc,
+    };
+    prv_save_summary_pin_state(&activity_pin_last_state);
+
+    // A restart in the trigger minute must not bypass an existing deferral.
+    if (minute_of_day == trigger_minute && !s_activity_summary_notif_state.pending_day &&
+        prv_summary_notifications_enabled()) {
+      prv_notify_activity_summary(pin_time_utc, steps, total_steps_avg);
+    }
+  }
+  if (deferred_due) {
+    prv_notify_activity_summary(now_utc, steps, total_steps_avg);
+  }
 }
 
 // ------------------------------------------------------------------------------------------------
