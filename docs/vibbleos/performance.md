@@ -153,8 +153,8 @@ gain:
 
 ## Measure again
 
-`CONFIG_VIBBLE_PERF` is a build option, **off by default** and in no package.
-With it off, the calls compile to nothing. With it on, the firmware writes
+`CONFIG_VIBBLE_PERF` is a build option, **off by default** and in no release; the
+trial package `prova32` turns it on. With it off, the calls compile to nothing. With it on, the firmware writes
 `VPERF` lines to the log and `tools/perf_report.py` prints them:
 
 ```shell

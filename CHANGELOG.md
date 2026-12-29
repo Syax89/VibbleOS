@@ -57,8 +57,8 @@ section was checked on a watch.
   are estimated from active time at the logged CPU clock, not counted.
   `tools/perf_report.py` reads a watch log, bug-report zip or emulator log and
   adds flash/RAM from a build log or ELF; a first emulator baseline is in
-  [firmware timing](docs/vibbleos/performance.md#measure-again). Not tried on a
-  watch.
+  [firmware timing](docs/vibbleos/performance.md#measure-again). In no release,
+  on in the `prova32` trial package. Not tried on a watch.
 - *Measure HR* in the heart rate detail of the Health app: one reading on
   request, at most 45 seconds.
 - *Last night*, the first page of the sleep detail: time slept, from when to
