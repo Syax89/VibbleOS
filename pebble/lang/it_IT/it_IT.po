@@ -3468,6 +3468,14 @@ msgid "No action"
 msgstr "Nessuna"
 
 #. VibbleOS
+msgid "Choose an app…"
+msgstr "Scegli un'app…"
+
+#. VibbleOS
+msgid "Choose an action…"
+msgstr "Scegli un'azione…"
+
+#. VibbleOS
 msgid "Buttons & Gestures"
 msgstr "Tasti e gesti"
 

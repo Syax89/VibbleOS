@@ -355,16 +355,27 @@ void launcher_menu_layer_set_selection_state(LauncherMenuLayer *launcher_menu_la
   }
 
   const bool animated = false;
+  uint16_t row_index = new_state->row_index;
+  bool app_moved = false;
+  if (new_state->selected_app_id != INSTALL_ID_INVALID) {
+    const uint16_t app_index = app_menu_data_source_get_index_of_app_with_install_id(
+        launcher_menu_layer->data_source, new_state->selected_app_id);
+    if ((app_index != MENU_INDEX_NOT_FOUND) && (app_index != row_index)) {
+      row_index = app_index;
+      app_moved = true;
+    }
+  }
 
-  // A scroll offset captured with different cell heights no longer lines up with the rows
-  if (new_state->content_size != launcher_menu_layer->content_size) {
-    prv_launcher_menu_layer_set_selection_index(launcher_menu_layer, new_state->row_index,
+  // A moved app, or a scroll offset captured with different cell heights, no longer lines up
+  // with the saved row offset: bring the row into view instead.
+  if (app_moved || (new_state->content_size != launcher_menu_layer->content_size)) {
+    prv_launcher_menu_layer_set_selection_index(launcher_menu_layer, row_index,
                                                 MenuRowAlignCenter, animated);
     return;
   }
 
-  prv_launcher_menu_layer_set_selection_index(launcher_menu_layer, new_state->row_index,
-                                              MenuRowAlignNone, animated);
+  prv_launcher_menu_layer_set_selection_index(launcher_menu_layer, row_index, MenuRowAlignNone,
+                                              animated);
 
   const GPoint new_scroll_offset = GPoint(0, new_state->scroll_offset_y);
   scroll_layer_set_content_offset(&launcher_menu_layer->menu_layer.scroll_layer, new_scroll_offset,
@@ -395,8 +406,12 @@ void launcher_menu_layer_get_selection_state(const LauncherMenuLayer *launcher_m
   const MenuLayer *menu_layer = &launcher_menu_layer->menu_layer;
   const ScrollLayer *scroll_layer = &menu_layer->scroll_layer;
 
+  const uint16_t selected_row = menu_layer_get_selected_index(menu_layer).row;
+  const AppMenuNode *node =
+      app_menu_data_source_get_node_at_index(launcher_menu_layer->data_source, selected_row);
   *state_out = (LauncherMenuLayerSelectionState){
-    .row_index = menu_layer_get_selected_index(menu_layer).row,
+    .row_index = selected_row,
+    .selected_app_id = node ? node->install_id : INSTALL_ID_INVALID,
     // This cast is required because this ScrollLayer function's argument isn't const
     .scroll_offset_y = scroll_layer_get_content_offset((ScrollLayer *)scroll_layer).y,
     .content_size = launcher_menu_layer->content_size,

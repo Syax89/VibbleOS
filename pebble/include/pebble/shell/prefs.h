@@ -360,6 +360,10 @@ void shell_prefs_set_theme_highlight_color(GColor color);
 bool shell_prefs_get_menu_scroll_wrap_around_enable(void);
 void shell_prefs_set_menu_scroll_wrap_around_enable(bool enable);
 
+//! Last top-level row selected in Settings, kept in RAM until the next restart.
+uint8_t shell_prefs_get_settings_last_row(void);
+void shell_prefs_set_settings_last_row(uint8_t row);
+
 //! How long the button lock's unlock gesture must be held, in ms.
 uint32_t shell_prefs_get_button_lock_hold_ms(void);
 void shell_prefs_set_button_lock_hold_ms(uint32_t hold_ms);

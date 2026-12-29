@@ -45,8 +45,8 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 
 ## Changes you will notice
 
-- **Settings** are reorganised into eleven entries
-  ([what moved](guide.md#menus-in-101)).
+- **Settings** are reorganised: everyday entries first, with *Quick Actions*
+  on the first page ([what moved](guide.md#menus-in-101)).
 - **Names** are plainer in English and Italian: *Oxygen* instead of SpO2,
   *Battito* instead of FC, *Sì/No* in switches, *Quadranti*, *Linea tempo*,
   *Elenco app*, one name *Non disturbare*; notification actions say when they

@@ -254,6 +254,9 @@ typedef struct QuickLaunchPreference {
 #define PREF_KEY_QUICK_LAUNCH_SELECT "qlSelect"
 #define PREF_KEY_QUICK_LAUNCH_BACK   "qlBack"
 
+//! Last top-level row used in Settings; reset by a restart.
+static uint8_t s_settings_last_row = 0;
+
 static QuickLaunchPreference s_quick_launch_up = {
   .enabled = false,
   .uuid = UUID_INVALID_INIT,
@@ -2349,6 +2352,14 @@ void worker_preferences_set_default_worker(AppInstallId app_id) {
   Uuid uuid;
   app_install_get_uuid_for_install_id(app_id, &uuid);
   prv_pref_set(PREF_KEY_DEFAULT_WORKER, &uuid, sizeof(uuid));
+}
+
+uint8_t shell_prefs_get_settings_last_row(void) {
+  return s_settings_last_row;
+}
+
+void shell_prefs_set_settings_last_row(uint8_t row) {
+  s_settings_last_row = row;
 }
 
 bool quick_launch_is_enabled(ButtonId button) {

@@ -66,8 +66,7 @@ static void prv_motion_sensitivity_menu_push(SettingsTastiGestiData *data) {
 #endif
 
 enum SettingsTastiGestiItem {
-  SettingsTastiGestiQuickLaunch = 0,
-  SettingsTastiGestiButtonLock,
+  SettingsTastiGestiButtonLock = 0,
 #ifdef CONFIG_TOUCH
   SettingsTastiGestiTouch,
   SettingsTastiGestiTouchNavMenus,
@@ -96,9 +95,6 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 #endif
 
   switch (row) {
-    case SettingsTastiGestiQuickLaunch:
-      title = settings_menu_get_submodule_info(SettingsMenuItemQuickLaunch)->name;
-      break;
     case SettingsTastiGestiButtonLock:
       title = pbl_i18n_noop("Button lock");
       subtitle = settings_button_lock_get_hold_label();
@@ -163,9 +159,6 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
 
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   switch (row) {
-    case SettingsTastiGestiQuickLaunch:
-      settings_menu_push(SettingsMenuItemQuickLaunch);
-      break;
     case SettingsTastiGestiButtonLock:
       settings_button_lock_submenu_push();
       break;

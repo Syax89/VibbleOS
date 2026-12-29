@@ -75,7 +75,7 @@ goes wrong, install the previous package again.
 | --- | --- | --- |
 | A1 | Time, buttons, touch and notifications work as before. | |
 | A2 | With the screen lit, hold a finger on the watchface: a ring fills and the app menu opens; lift early and nothing opens. It never opened by accident. | |
-| A3 | *Settings* shows eleven entries and you find what you look for ([what moved](guide.md#menus-in-101)). | |
+| A3 | *Settings* puts everyday entries first, with *Quick Actions* on the first page, and you find what you look for ([what moved](guide.md#menus-in-101)). | |
 | A4 | With *Shake to Close* on: lighting the screen with the wrist leaves the notification there, and two shakes close it. | |
 | A5 | With the Italian file loaded again: walk through *Settings* and *Quick Actions*; no name is cut off or unclear. | |
 | A6 | With an iPhone, open a notification and choose *Dismiss on phone* (*Togli dal telefono*): it leaves the phone too. | |

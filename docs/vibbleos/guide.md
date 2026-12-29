@@ -18,13 +18,13 @@ where things were.
 
 ## Menus in 1.0.1
 
-*Settings* now lists, in this order: *Bluetooth*, *Notifications*, *Sounds &
-Haptics*, *Quiet Time*, *Buttons & Gestures*, *Display*, *Health*, *Timeline*,
-*Date & Time*, *Battery*, *System*.
+*Settings* now lists, in this order: *Buttons & Gestures*, *Quick Actions*,
+*Display*, *Notifications*, *Quiet Time*, *Health*, *Sounds & Haptics*,
+*Timeline*, *Date & Time*, *Bluetooth*, *Battery*, *System*.
 
 | 1.0.0 | 1.0.1 |
 | --- | --- |
-| *Quick Launch* | *Buttons & Gestures > Quick Actions* |
+| *Quick Launch* | *Quick Actions* |
 | *System > Button Lock* | *Buttons & Gestures > Button lock* |
 | Touch settings and *System > Debugging > Motion Sensitivity* | *Buttons & Gestures* |
 | *Themes* (dark mode, accent colour) | *Display* |
@@ -40,6 +40,18 @@ Haptics*, *Quiet Time*, *Buttons & Gestures*, *Display*, *Health*, *Timeline*,
 Some entries that depend on another setting are now always listed, with the
 reason under the name, for example *Set unlock first*, *Turn touch on first* or
 *Needs health tracking*. Choices you made before stay.
+
+*Quick Actions* is on the first *Settings* page and has left *Buttons &
+Gestures*, whose first row is now *Button lock*. In *Quick Actions*, gestures
+with an action come first, then the empty ones. Choosing a gesture opens its
+action or app list directly, titled with the gesture, and the last row
+(*Choose an app…* or *Choose an action…*) switches to the other list. Choosing
+a target returns to the gesture list.
+
+*Settings* reopens on the last top-level entry used, until a restart. The app
+list keeps its position for 60 seconds, then starts from the top; a restart
+also starts from the top. If an app such as Music or Workout moves to the top
+while in use, the selection follows it.
 
 The notice shown the first time you long press a button is now titled *Quick
 Actions*, like the menu.
@@ -100,11 +112,13 @@ been tried on a watch.
   finger rests; lifting or moving early hides it. At the end, a short vibration,
   then the chosen action. The first time, "Hold on the watchface to open" and
   the name of the action shows for 3 seconds.
-- Change it: *Settings > Buttons & Gestures > Quick Actions > Long touch*, then
-  *Actions* (which holds *App list*) or *Apps*. *No action*, at the top of the
-  list, turns it off; the *Quick Actions* row then reads *No action*. The old
-  inert *Nothing* action is no longer listed: a gesture still bound to it reads
-  *No action* and does nothing.
+- Change it: *Settings > Quick Actions > Long touch*. The list opens directly,
+  titled *Long touch*: the actions list (which holds *App list*) or the apps
+  list depends on what is bound now, and the last row, *Choose an app…* or
+  *Choose an action…*, switches lists. *No action*, at the top, turns it off;
+  the *Quick Actions* row then reads *No action*. Gestures already assigned an
+  action are listed before the empty ones. The old inert *Nothing* action is no
+  longer listed: a gesture still bound to it reads *No action* and does nothing.
 - It does nothing while *Touch* is off, on the dark idle watchface (wake
   the screen first), while buttons are locked or *Hide notifications* is at
   work, in low power mode, or over a pop-up that takes input.
@@ -164,9 +178,10 @@ been tried on a watch.
 
 ## Button lock
 
-- Where: *Settings > Buttons & Gestures > Quick Actions >* a Hold row *> Actions
-  > Lock now* (not offered on Tap rows), and *Settings > Buttons & Gestures >
-  Button lock* for *Hold to unlock* (default 2 s) and *Unlock combo* (Back +
+- Where: *Settings > Quick Actions >* a Hold row *> Lock now* (not offered on
+  Tap rows; use *Choose an action…* if the gesture opens an app), and
+  *Settings > Buttons & Gestures > Button lock* for *Hold to unlock* (default
+  2 s) and *Unlock combo* (Back +
   Down, Up + Center or Center + Down; off by default). *Auto-lock* (off by
   default) is listed there too and says *Set unlock first* until an unlock
   gesture exists. *Auto-lock when* (*General use*, *Workout* or *Always*) and

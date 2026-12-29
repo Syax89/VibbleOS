@@ -17,7 +17,6 @@
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/apps/system/settings/menu.h>
-#include <pebble/apps/system/settings/option_menu.h>
 #include <pebble/apps/system/settings/quick_launch.h>
 #include <pebble/apps/system/settings/quick_launch_setup_menu.h>
 #include <pebble/apps/system_app_ids.h>
@@ -40,20 +39,12 @@ typedef enum {
   ROW_TOUCH_HOLD,
 } QuickLaunchRow;
 
-typedef enum {
-  CATEGORY_ROW_ACTIONS = 0,
-  CATEGORY_ROW_APPS,
-
-  CategoryRowCount,
-} QuickLaunchCategoryRow;
-
 typedef struct QuickLaunchData {
   SettingsCallbacks callbacks;
   char app_names[NUM_ROWS][APP_NAME_SIZE_BYTES];
-  //! The button whose binding the pushed sub-menus are editing.
-  ButtonId button;
-  bool is_tap;
-  bool is_touch_hold;
+  //! Gesture whose target list was just opened; its row is selected again on return.
+  QuickLaunchRow opened_gesture;
+  bool has_opened_gesture;
 } QuickLaunchData;
 
 static const char *s_row_titles[NUM_ROWS] = {
@@ -73,12 +64,79 @@ static const char *s_row_titles[NUM_ROWS] = {
   [ROW_TOUCH_HOLD] = pbl_i18n_noop("Long touch"),
 };
 
-static const char *s_category_row_titles[CategoryRowCount] = {
-  /// Shown in Quick Launch Settings as the title of the list of actions.
-  [CATEGORY_ROW_ACTIONS] = pbl_i18n_noop("Actions"),
-  /// Shown in Quick Launch Settings as the title of the list of apps.
-  [CATEGORY_ROW_APPS] = pbl_i18n_noop("Apps"),
-};
+//! App bound to a gesture, or INSTALL_ID_INVALID when it has none.
+static AppInstallId prv_get_gesture_app(QuickLaunchRow gesture) {
+  switch (gesture) {
+    case ROW_TAP_UP:
+      return quick_launch_single_click_get_app(BUTTON_ID_UP);
+    case ROW_TAP_DOWN:
+      return quick_launch_single_click_get_app(BUTTON_ID_DOWN);
+    case ROW_HOLD_UP:
+      return quick_launch_get_app(BUTTON_ID_UP);
+    case ROW_HOLD_SELECT:
+      return quick_launch_get_app(BUTTON_ID_SELECT);
+    case ROW_HOLD_DOWN:
+      return quick_launch_get_app(BUTTON_ID_DOWN);
+    case ROW_HOLD_BACK:
+      return quick_launch_get_app(BUTTON_ID_BACK);
+    case ROW_TOUCH_HOLD:
+      return quick_launch_touch_hold_get_app();
+  }
+  return INSTALL_ID_INVALID;
+}
+
+static bool prv_gesture_has_action(QuickLaunchRow gesture) {
+  const AppInstallId app_id = prv_get_gesture_app(gesture);
+  return (app_id != INSTALL_ID_INVALID) && (app_id != APP_ID_QUICK_LAUNCH_NOTHING);
+}
+
+//! Gestures with an action first, in their usual order, then the empty ones.
+static void prv_ordered_gestures(QuickLaunchRow *order) {
+  size_t next = 0;
+  for (uint16_t i = 0; i < NUM_ROWS; i++) {
+    if (prv_gesture_has_action((QuickLaunchRow)i)) {
+      order[next++] = (QuickLaunchRow)i;
+    }
+  }
+  for (uint16_t i = 0; i < NUM_ROWS; i++) {
+    if (!prv_gesture_has_action((QuickLaunchRow)i)) {
+      order[next++] = (QuickLaunchRow)i;
+    }
+  }
+}
+
+static QuickLaunchRow prv_gesture_at_row(uint16_t row) {
+  QuickLaunchRow order[NUM_ROWS];
+  prv_ordered_gestures(order);
+  PBL_ASSERTN(row < NUM_ROWS);
+  return order[row];
+}
+
+static uint16_t prv_row_of_gesture(QuickLaunchRow gesture) {
+  QuickLaunchRow order[NUM_ROWS];
+  prv_ordered_gestures(order);
+  for (uint16_t row = 0; row < NUM_ROWS; row++) {
+    if (order[row] == gesture) {
+      return row;
+    }
+  }
+  return 0;
+}
+
+//! The list to open straight away: the app list if the gesture opens an app, actions otherwise.
+static QuickLaunchMenuCategory prv_category_for_gesture(QuickLaunchRow gesture) {
+  const AppInstallId app_id = prv_get_gesture_app(gesture);
+  if ((app_id == INSTALL_ID_INVALID) || (app_id == APP_ID_QUICK_LAUNCH_NOTHING) ||
+      (app_id == APP_ID_LAUNCHER_MENU)) {
+    return QuickLaunchMenuCategoryActions;
+  }
+  AppInstallEntry entry;
+  if (!app_install_get_entry_for_install_id(app_id, &entry) ||
+      app_install_entry_is_quick_launch_visible_only(&entry)) {
+    return QuickLaunchMenuCategoryActions;
+  }
+  return QuickLaunchMenuCategoryApps;
+}
 
 static void prv_get_subtitle_string(AppInstallId app_id, QuickLaunchData *data, char *buffer,
                                     uint8_t buf_len) {
@@ -135,10 +193,10 @@ static void prv_update_app_names(QuickLaunchData *data) {
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,
                             uint16_t row, bool selected) {
   QuickLaunchData *data = (QuickLaunchData *)context;
-  PBL_ASSERTN(row < NUM_ROWS);
-  const char *title = pbl_i18n_get(s_row_titles[row], data);
-  const char *subtitle = data->app_names[row];
-  if ((row == ROW_TOUCH_HOLD) && !touch_is_globally_enabled()) {
+  const QuickLaunchRow gesture = prv_gesture_at_row(row);
+  const char *title = pbl_i18n_get(s_row_titles[gesture], data);
+  const char *subtitle = data->app_names[gesture];
+  if ((gesture == ROW_TOUCH_HOLD) && !touch_is_globally_enabled()) {
     subtitle = pbl_i18n_get(pbl_i18n_noop("Turn touch on first"), data);
   }
   menu_cell_basic_draw(ctx, cell_layer, title, subtitle, nullptr);
@@ -148,70 +206,38 @@ static uint16_t prv_get_initial_selection_cb(SettingsCallbacks *context) {
   // If launched by quick launch, select the row of the button pressed, otherwise default to 0
   if (app_launch_reason() == APP_LAUNCH_QUICK_LAUNCH) {
     ButtonId button = app_launch_button();
-    // Map button to hold row (quick launch is always hold/long press)
+    // Map button to hold gesture (quick launch is always hold/long press)
+    QuickLaunchRow gesture;
     switch (button) {
       case BUTTON_ID_UP:
-        return ROW_HOLD_UP;
-      case BUTTON_ID_SELECT:
-        return ROW_HOLD_SELECT;
-      case BUTTON_ID_DOWN:
-        return ROW_HOLD_DOWN;
-      case BUTTON_ID_BACK:
-        return ROW_HOLD_BACK;
-      default:
+        gesture = ROW_HOLD_UP;
         break;
+      case BUTTON_ID_SELECT:
+        gesture = ROW_HOLD_SELECT;
+        break;
+      case BUTTON_ID_DOWN:
+        gesture = ROW_HOLD_DOWN;
+        break;
+      case BUTTON_ID_BACK:
+        gesture = ROW_HOLD_BACK;
+        break;
+      default:
+        return 0;
     }
+    return prv_row_of_gesture(gesture);
   }
   return 0;
 }
 
-//! The row to start on, which is the category the button is currently bound to.
-static QuickLaunchCategoryRow prv_get_category_row(QuickLaunchData *data) {
-  AppInstallId app_id = INSTALL_ID_INVALID;
-  if (data->is_touch_hold) {
-    app_id = quick_launch_touch_hold_get_app();
-  } else if (data->is_tap) {
-    app_id = quick_launch_single_click_get_app(data->button);
-  } else {
-    app_id = quick_launch_get_app(data->button);
-  }
-  if (app_id == APP_ID_LAUNCHER_MENU) {
-    return CATEGORY_ROW_ACTIONS;
-  }
-  AppInstallEntry entry;
-  if ((app_id == INSTALL_ID_INVALID) || !app_install_get_entry_for_install_id(app_id, &entry)) {
-    return CATEGORY_ROW_ACTIONS;
-  }
-  return app_install_entry_is_quick_launch_visible_only(&entry) ? CATEGORY_ROW_ACTIONS
-                                                                : CATEGORY_ROW_APPS;
-}
-
-static void prv_category_menu_select(OptionMenu *option_menu, int selection, void *context) {
-  QuickLaunchData *data = settings_option_menu_get_context(context);
-  const QuickLaunchMenuCategory category = (selection == CATEGORY_ROW_ACTIONS)
-                                               ? QuickLaunchMenuCategoryActions
-                                               : QuickLaunchMenuCategoryApps;
-  quick_launch_app_menu_window_push(data->button, data->is_tap, data->is_touch_hold, category,
-                                    &option_menu->window);
-}
-
-static void prv_category_menu_push(QuickLaunchData *data) {
-  const OptionMenuCallbacks callbacks = {
-    .select = prv_category_menu_select,
-  };
-  settings_option_menu_push(pbl_i18n_noop("Quick Actions"), OptionMenuContentType_SingleLine,
-                            prv_get_category_row(data), &callbacks, CategoryRowCount,
-                            false /* icons_enabled */, s_category_row_titles, data);
-}
-
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   PBL_ASSERTN(row < NUM_ROWS);
+  const QuickLaunchRow gesture = prv_gesture_at_row(row);
 
   ButtonId button;
   bool is_tap;
   bool is_touch_hold = false;
 
-  switch (row) {
+  switch (gesture) {
     case ROW_TAP_UP:
       button = BUTTON_ID_UP;
       is_tap = true;
@@ -249,10 +275,11 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   }
 
   QuickLaunchData *data = (QuickLaunchData *)context;
-  data->button = button;
-  data->is_tap = is_tap;
-  data->is_touch_hold = is_touch_hold;
-  prv_category_menu_push(data);
+  data->opened_gesture = gesture;
+  data->has_opened_gesture = true;
+
+  quick_launch_app_menu_window_push(button, is_tap, is_touch_hold,
+                                    prv_category_for_gesture(gesture), s_row_titles[gesture]);
 }
 
 static uint16_t prv_num_rows_cb(SettingsCallbacks *context) {
@@ -262,6 +289,14 @@ static uint16_t prv_num_rows_cb(SettingsCallbacks *context) {
 static void prv_appear(SettingsCallbacks *context) {
   QuickLaunchData *data = (QuickLaunchData *)context;
   prv_update_app_names(data);
+  // Coming back from the target list, the gesture may have moved between the
+  // assigned and empty groups: keep the selection on the gesture just edited.
+  if (data->has_opened_gesture) {
+    data->has_opened_gesture = false;
+    settings_menu_set_selected_row(SettingsMenuItemQuickLaunch,
+                                   prv_row_of_gesture(data->opened_gesture));
+    settings_menu_mark_dirty(SettingsMenuItemQuickLaunch);
+  }
 }
 
 static Window *prv_init(void) {

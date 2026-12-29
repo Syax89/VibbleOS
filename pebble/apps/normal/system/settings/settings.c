@@ -98,7 +98,13 @@ static void prv_draw_row_callback(GContext *ctx, const Layer *cell_layer, MenuIn
 }
 
 static void prv_select_callback(MenuLayer *menu_layer, MenuIndex *cell_index, void *context) {
+  shell_prefs_set_settings_last_row(cell_index->row);
   settings_menu_push(settings_menu_get_top_level_item(cell_index->row));
+}
+
+static void prv_selection_changed_callback(MenuLayer *menu_layer, MenuIndex new_index,
+                                           MenuIndex old_index, void *context) {
+  shell_prefs_set_settings_last_row(new_index.row);
 }
 
 static int16_t prv_get_cell_height_callback(MenuLayer *menu_layer, MenuIndex *cell_index,
@@ -151,8 +157,16 @@ static void prv_window_load(Window *window) {
                              .get_cell_height = prv_get_cell_height_callback,
                              .draw_row = prv_draw_row_callback,
                              .select_click = prv_select_callback,
+                             .selection_changed = prv_selection_changed_callback,
                              .get_separator_height = prv_get_separator_height_callback
                            });
+  const uint16_t top_level_count = settings_menu_get_top_level_count();
+  uint16_t selected_row = shell_prefs_get_settings_last_row();
+  if (selected_row >= top_level_count) {
+    selected_row = 0;
+  }
+  menu_layer_set_selected_index(menu_layer, MenuIndex(0, selected_row), MenuRowAlignCenter,
+                                false /* animated */);
   menu_layer_set_click_config_onto_window(menu_layer, &data->window);
   menu_layer_set_scroll_wrap_around(menu_layer, shell_prefs_get_menu_scroll_wrap_around_enable());
   menu_layer_set_scroll_vibe_on_wrap(

@@ -392,6 +392,13 @@ PBL_TEST(prefs_db, button_lock_auto_duration_clears_the_pause) {
   pbl_test_assert(!shell_prefs_get_button_lock_auto_paused());
 }
 
+PBL_TEST(prefs_db, settings_last_row_is_kept_in_memory) {
+  shell_prefs_set_settings_last_row(5);
+  pbl_test_assert_eq(shell_prefs_get_settings_last_row(), 5);
+  shell_prefs_set_settings_last_row(0);
+  pbl_test_assert_eq(shell_prefs_get_settings_last_row(), 0);
+}
+
 PBL_TEST(prefs_db, button_lock_combo_rejects_invalid_values) {
   ButtonLockCombo combo = ButtonLockComboUpSelect;
   prv_insert_from_phone("buttonLockCombo", &combo, sizeof(combo));

@@ -27,7 +27,7 @@ typedef struct {
   bool is_tap;
   bool is_touch_hold;
   QuickLaunchMenuCategory category;
-  Window *parent;
+  const char *gesture_title;
   OptionMenu *option_menu;
 } QuickLaunchAppMenuData;
 
@@ -75,12 +75,10 @@ static void prv_set_enabled(const QuickLaunchAppMenuData *data, bool enabled) {
   }
 }
 
-static const char *s_category_titles[] = {
-  /// Title of the Quick Launch menu listing the available actions.
-  [QuickLaunchMenuCategoryActions] = pbl_i18n_noop("Actions"),
-  /// Title of the Quick Launch menu listing the installed apps.
-  [QuickLaunchMenuCategoryApps] = pbl_i18n_noop("Apps"),
-};
+//! Last row, which switches to the other category of targets.
+static uint16_t prv_switch_row(QuickLaunchAppMenuData *data) {
+  return prv_custom_cells(data) + app_menu_data_source_get_count(&data->data_source);
+}
 
 //! Row 0 when nothing is bound, the matching entry when it is in this category, and no
 //! selection at all when the button is bound to something in the other category.
@@ -154,7 +152,8 @@ static bool prv_app_filter_callback(struct AppMenuDataSource *source, AppInstall
 
 static uint16_t prv_menu_get_num_rows(OptionMenu *option_menu, void *context) {
   QuickLaunchAppMenuData *data = context;
-  return app_menu_data_source_get_count(&data->data_source) + prv_custom_cells(data);
+  return app_menu_data_source_get_count(&data->data_source) + prv_custom_cells(data) +
+         1 /* switch-category row */;
 }
 
 static void prv_menu_draw_row(OptionMenu *option_menu, GContext *ctx, const Layer *cell_layer,
@@ -172,6 +171,14 @@ static void prv_menu_draw_row(OptionMenu *option_menu, GContext *ctx, const Laye
   } else if (prv_has_launcher_menu_row(data) && (row == NUM_CUSTOM_CELLS)) {
     /// Shown in Quick Launch Settings for the app menu action.
     text = pbl_i18n_get(pbl_i18n_noop("App list"), data);
+  } else if (row == prv_switch_row(data)) {
+    if (data->category == QuickLaunchMenuCategoryActions) {
+      /// Last row in the Quick Actions action list, opening the app list instead.
+      text = pbl_i18n_get(pbl_i18n_noop("Choose an app…"), data);
+    } else {
+      /// Last row in the Quick Actions app list, opening the action list instead.
+      text = pbl_i18n_get(pbl_i18n_noop("Choose an action…"), data);
+    }
   } else {
     AppMenuNode *node =
         app_menu_data_source_get_node_at_index(&data->data_source, row - prv_custom_cells(data));
@@ -184,6 +191,18 @@ static void prv_menu_select(OptionMenu *option_menu, int selection, void *contex
   window_set_click_config_provider(&option_menu->window, nullptr);
 
   QuickLaunchAppMenuData *data = context;
+  if (selection == (int)prv_switch_row(data)) {
+    const ButtonId button = data->button;
+    const bool is_tap = data->is_tap;
+    const bool is_touch_hold = data->is_touch_hold;
+    const QuickLaunchMenuCategory category =
+        (data->category == QuickLaunchMenuCategoryActions) ? QuickLaunchMenuCategoryApps
+                                                           : QuickLaunchMenuCategoryActions;
+    const char *gesture_title = data->gesture_title;
+    app_window_stack_remove(&option_menu->window, false /* animated */);
+    quick_launch_app_menu_window_push(button, is_tap, is_touch_hold, category, gesture_title);
+    return;
+  }
   if (selection == 0) {
     prv_set_app(data, INSTALL_ID_INVALID);
     prv_set_enabled(data, false);
@@ -194,9 +213,8 @@ static void prv_menu_select(OptionMenu *option_menu, int selection, void *contex
         &data->data_source, selection - prv_custom_cells(data));
     prv_set_app(data, app_menu_node->install_id);
   }
-  // Unwind the category menu too, so that selecting returns to the Quick Launch settings.
-  app_window_stack_remove(data->parent, false);
-  app_window_stack_pop(true);
+  // Return to the Quick Actions gesture list.
+  app_window_stack_remove(&option_menu->window, true /* animated */);
 }
 
 static void prv_menu_reload_data(void *context) {
@@ -214,13 +232,14 @@ static void prv_menu_unload(OptionMenu *option_menu, void *context) {
 }
 
 void quick_launch_app_menu_window_push(ButtonId button, bool is_tap, bool is_touch_hold,
-                                       QuickLaunchMenuCategory category, Window *parent) {
+                                       QuickLaunchMenuCategory category,
+                                       const char *gesture_title_i18n) {
   QuickLaunchAppMenuData *data = app_zalloc_check(sizeof(*data));
   data->button = button;
   data->is_tap = is_tap;
   data->is_touch_hold = is_touch_hold;
   data->category = category;
-  data->parent = parent;
+  data->gesture_title = gesture_title_i18n;
 
   OptionMenu *option_menu = option_menu_create();
   data->option_menu = option_menu;
@@ -238,7 +257,7 @@ void quick_launch_app_menu_window_push(ButtonId button, bool is_tap, bool is_tou
 
   GColor highlight_bg = shell_prefs_get_theme_highlight_color();
   const OptionMenuConfig config = {
-    .title = pbl_i18n_get(s_category_titles[category], data),
+    .title = pbl_i18n_get(data->gesture_title, data),
     .choice = prv_choice(data, install_id, app_index),
     .status_colors =
         {

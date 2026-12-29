@@ -321,3 +321,12 @@ int16_t settings_menu_get_selected_row(SettingsMenuItem category) {
   }
   return 0; // say first row is selected if all else fails
 }
+
+void settings_menu_set_selected_row(SettingsMenuItem category, uint16_t row) {
+  SettingsData *data = app_state_get_user_data();
+  if (data->current_category == category) {
+    menu_layer_reload_data(&data->menu_layer);
+    menu_layer_set_selected_index(&data->menu_layer, MenuIndex(0, row), MenuRowAlignCenter,
+                                  false /* animated */);
+  }
+}

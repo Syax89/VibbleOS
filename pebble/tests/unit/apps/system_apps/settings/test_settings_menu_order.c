@@ -56,13 +56,13 @@ void app_window_stack_push(Window *window, bool animated) {
 
 PBL_TEST(settings_menu_order, top_level_entries_follow_the_requested_order) {
   static const SettingsMenuItem expected[] = {
-    SettingsMenuItemBluetooth,  SettingsMenuItemNotifications,
+    SettingsMenuItemButtonsGestures, SettingsMenuItemQuickLaunch, SettingsMenuItemDisplay,
+    SettingsMenuItemNotifications,   SettingsMenuItemQuietTime,  SettingsMenuItemHealth,
 #if defined(CONFIG_HAPTICS) || defined(CONFIG_SPEAKER)
     SettingsMenuItemVibrations,
 #endif
-    SettingsMenuItemQuietTime,  SettingsMenuItemButtonsGestures, SettingsMenuItemDisplay,
-    SettingsMenuItemHealth,     SettingsMenuItemTimeline,        SettingsMenuItemDateTime,
-    SettingsMenuItemBattery,    SettingsMenuItemSystem,
+    SettingsMenuItemTimeline,        SettingsMenuItemDateTime,    SettingsMenuItemBluetooth,
+    SettingsMenuItemBattery,         SettingsMenuItemSystem,
   };
   pbl_test_assert_eq(settings_menu_get_top_level_count(), PBL_ARRAY_SIZE(expected));
   for (uint16_t i = 0; i < PBL_ARRAY_SIZE(expected); i++) {
@@ -70,8 +70,7 @@ PBL_TEST(settings_menu_order, top_level_entries_follow_the_requested_order) {
   }
 }
 
-PBL_TEST(settings_menu_order, quick_launch_is_not_a_top_level_entry) {
-  for (uint16_t i = 0; i < settings_menu_get_top_level_count(); i++) {
-    pbl_test_assert(settings_menu_get_top_level_item(i) != SettingsMenuItemQuickLaunch);
-  }
+PBL_TEST(settings_menu_order, quick_launch_follows_buttons_and_gestures) {
+  pbl_test_assert_eq(settings_menu_get_top_level_item(0), SettingsMenuItemButtonsGestures);
+  pbl_test_assert_eq(settings_menu_get_top_level_item(1), SettingsMenuItemQuickLaunch);
 }

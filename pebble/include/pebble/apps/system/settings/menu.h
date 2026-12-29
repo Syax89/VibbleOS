@@ -24,8 +24,8 @@ typedef enum {
   SettingsMenuItemDateTime,
   SettingsMenuItemBattery,
   SettingsMenuItemSystem,
-  //! Quick Launch is opened from Buttons & Gestures, but keeps its own
-  //! category so its window reloads and the setup app can push it.
+  //! Quick Actions has its own top-level entry and can also be pushed by the
+  //! watchface setup app.
   SettingsMenuItemQuickLaunch,
   SettingsMenuItem_Count,
   SettingsMenuItem_Invalid
@@ -76,6 +76,8 @@ typedef const SettingsModuleMetadata *(*SettingsModuleGetMetadata)(void);
 void settings_menu_mark_dirty(SettingsMenuItem category);
 void settings_menu_reload_data(SettingsMenuItem category);
 int16_t settings_menu_get_selected_row(SettingsMenuItem category);
+//! Reload the menu of \a category and select \a row, keeping it centered.
+void settings_menu_set_selected_row(SettingsMenuItem category, uint16_t row);
 
 //! Number of entries in the top-level Settings list.
 uint16_t settings_menu_get_top_level_count(void);

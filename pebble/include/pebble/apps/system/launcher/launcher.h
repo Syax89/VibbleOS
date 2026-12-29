@@ -8,6 +8,6 @@
 #include <pebble/apps/system/launcher/default/launcher.h>
 #include <pebble/process_management/pebble_process_md.h>
 
-#define RETURN_TIMEOUT_TICKS (5 * PBL_TICK_HZ)
+#define RETURN_TIMEOUT_TICKS (60 * PBL_TICK_HZ)
 
 const PebbleProcessMd *launcher_menu_app_get_app_info(void);

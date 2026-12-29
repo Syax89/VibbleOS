@@ -23,8 +23,8 @@ section was checked on a watch.
   skips their activity records; the watch screens and insights show them. Not
   tried in the emulator or on a watch.
 - Hold a finger on the watchface to open the app menu, **on by default**, on
-  touch watches. The action can be changed or turned off in *Settings > Buttons &
-  Gestures > Quick Actions*.
+  touch watches. The action can be changed or turned off in *Settings > Quick
+  Actions*.
 - Blood oxygen detail screen in the Health app: today's readings as a chart (up
   to 384 a day), with their range and number. Tap the card or press Select.
   Readings saved today by an earlier build of `main` carry over.
@@ -151,10 +151,20 @@ section was checked on a watch.
   edge fills smoothly over the 0.8 seconds; lifting or moving early hides it.
   The menu or action then opens as before. Seen in the emulator only, not tried
   on a watch.
-- Settings reorganised into eleven entries, with new *Buttons & Gestures* and
-  *Battery* menus, and the 1.0.0 *Themes* entry moved into *Display*. Several
-  entries were renamed, in English and in the Italian pack
+- Settings reorganised: *Buttons & Gestures* and *Battery* are new menus,
+  *Quick Actions* is on the first page, everyday entries come first, and the
+  1.0.0 *Themes* entry moved into *Display*. Several entries were renamed, in
+  English and in the Italian pack
   ([what moved](docs/vibbleos/guide.md#menus-in-101)).
+- Menu shortcuts and memory: *Quick Actions* sits on the first *Settings* page
+  after *Buttons & Gestures* and leaves *Buttons & Gestures*. Gestures with an
+  action are listed first; choosing one opens its action or app list directly,
+  titled with the gesture, with a last row to switch lists (*Choose an app…* /
+  *Choose an action…*). *Settings* reopens on the last top-level entry used;
+  the app list keeps its place for 60 seconds (then starts from the top again,
+  and a restart starts at the top) and follows Music or Workout if they move
+  to the top while in use. Covered by unit tests and emulator captures, not
+  tried on a watch.
 - Settings that need another setting first stay listed and say why.
 - Clearer texts: *Still mode* (*Stand-By Mode* in 1.0.0) says that it pauses
   heart rate and oxygen, except the sleep heart-rate check; a notice says when
@@ -185,10 +195,10 @@ section was checked on a watch.
   notice now names the *Lock now* action. In Quick Actions the *Touch on/off*,
   *Airplane mode on/off*, *Backlight on/off* and *Auto-lock on/off* names
   match the others, and in Italian they read *Tocco sì/no*, *Modalità aereo
-  sì/no*, *Retroill. sì/no* and *Blocco auto sì/no*; the *Apps* category is
-  *App* in Italian, *Disable* is *Disattiva*, the dark-mode schedule is *Time
-  range* / *Fascia oraria*, and the directions read *Premi Su*, *Premi Giù*,
-  *Tieni Su*, *Tieni Centro*, *Tieni Giù* and *Tieni Indietro*.
+  sì/no*, *Retroill. sì/no* and *Blocco auto sì/no*; *Disable* is *Disattiva*,
+  the dark-mode schedule is *Time range* / *Fascia oraria*, and the directions
+  read *Premi Su*, *Premi Giù*, *Tieni Su*, *Tieni Centro*, *Tieni Giù* and
+  *Tieni Indietro*.
   Under *System > Information* the *Firmware* line shows the whole version,
   without cutting the last character, and a new *Package* line names the trial
   package (for example *prova24*).

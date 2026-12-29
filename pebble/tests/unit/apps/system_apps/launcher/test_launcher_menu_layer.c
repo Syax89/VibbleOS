@@ -120,6 +120,7 @@ AppMenuNode *app_menu_data_source_get_node_at_index(AppMenuDataSource *source, u
   const LauncherMenuLayerTestAppNode *test_node = &s_fake_app_nodes[row_index];
   static AppMenuNode node_copy;
   node_copy = test_node->node;
+  node_copy.install_id = (AppInstallId)(row_index + 1);
   if (s_show_settings_app && (row_index == LauncherMenuLayerTestApp_Watchfaces)) {
     node_copy.name = "Settings";
     node_copy.uuid = (Uuid){0x07, 0xe0, 0xd9, 0xcb, 0x89, 0x57, 0x4b, 0xf7,
@@ -133,6 +134,17 @@ AppMenuNode *app_menu_data_source_get_node_at_index(AppMenuDataSource *source, u
 uint16_t app_menu_data_source_get_count(AppMenuDataSource *source) {
   pbl_test_assert(source);
   return PBL_ARRAY_SIZE(s_fake_app_nodes);
+}
+
+uint16_t app_menu_data_source_get_index_of_app_with_install_id(AppMenuDataSource *source,
+                                                               AppInstallId install_id) {
+  pbl_test_assert(source);
+  for (uint16_t row = 0; row < PBL_ARRAY_SIZE(s_fake_app_nodes); row++) {
+    if (install_id == (AppInstallId)(row + 1)) {
+      return row;
+    }
+  }
+  return MENU_INDEX_NOT_FOUND;
 }
 
 static GBitmap s_default_app_icon_bitmap;
@@ -475,6 +487,31 @@ PBL_TEST(launcher_menu_layer, content_size_change_keeps_selection) {
   launcher_menu_layer_set_selection_state(&launcher_menu_layer, &state);
   pbl_test_assert_eq(menu_layer_get_selected_index(&launcher_menu_layer.menu_layer).row,
                      selected_row);
+  launcher_menu_layer_get_selection_vertical_range(&launcher_menu_layer, &selection_range);
+  pbl_test_assert(selection_range.origin_y >= 0);
+  pbl_test_assert(selection_range.origin_y + selection_range.size_h <= PBL_DISPLAY_HEIGHT);
+
+  launcher_menu_layer_deinit(&launcher_menu_layer);
+  app_menu_data_source_deinit(&data_source);
+}
+
+PBL_TEST(launcher_menu_layer, selection_follows_the_app_when_order_changes) {
+  AppMenuDataSource data_source = {};
+  app_menu_data_source_init(&data_source, nullptr, nullptr);
+  app_menu_data_source_enable_icons(&data_source, RESOURCE_ID_MENU_LAYER_GENERIC_WATCHAPP_ICON);
+
+  LauncherMenuLayer launcher_menu_layer = {};
+  launcher_menu_layer_init(&launcher_menu_layer, &data_source);
+  const LauncherMenuLayerSelectionState state = {
+    .row_index = LauncherMenuLayerTestApp_Watchfaces,
+    .selected_app_id = (AppInstallId)(LauncherMenuLayerTestApp_NoIcon + 1),
+    .content_size = PreferredContentSizeDefault,
+  };
+  launcher_menu_layer_set_selection_state(&launcher_menu_layer, &state);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&launcher_menu_layer.menu_layer).row,
+                     LauncherMenuLayerTestApp_NoIcon);
+
+  GRangeVertical selection_range;
   launcher_menu_layer_get_selection_vertical_range(&launcher_menu_layer, &selection_range);
   pbl_test_assert(selection_range.origin_y >= 0);
   pbl_test_assert(selection_range.origin_y + selection_range.size_h <= PBL_DISPLAY_HEIGHT);

@@ -28,6 +28,8 @@ typedef struct LauncherMenuLayer {
 typedef struct LauncherMenuLayerSelectionState {
   int16_t scroll_offset_y;
   uint16_t row_index;
+  //! App that was selected, so the selection follows it if the order changes
+  AppInstallId selected_app_id;
   //! Content size the scroll offset was captured with
   PreferredContentSize content_size;
 } LauncherMenuLayerSelectionState;
