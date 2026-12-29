@@ -16,6 +16,7 @@
 #include <pbl/logging/backend.h>
 #include <pbl/logging/backend_flash.h>
 #include <pbl/logging/logging.h>
+#include <pbl/perf/perf.h>
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <nimble/nimble_port_pbl.h>
@@ -143,6 +144,7 @@ void pebble_init(void) {
   print_splash_screen();
 
   clock_restore_time();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_TIME);
 
 #ifdef CONFIG_FIRMWARE_METADATA_RECOVERY
   (void)bootbit_clear(BOOTBIT_RECOVERY_START_IN_PROGRESS);
@@ -170,6 +172,7 @@ void pebble_init(void) {
 
   // After the timer service, which the display may use
   boot_splash_start();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_SPLASH);
 
   // Suspend the task watchdog while the rest of the system comes up.
   pbl_task_wdt_suspend(30 * 1000);
@@ -177,17 +180,21 @@ void pebble_init(void) {
   init_drivers();
 
   clock_init();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_CLOCK);
 
 #ifdef CONFIG_LOG_BACKEND_FLASH
   pbl_log_flash_init();
 #endif
+  pbl_perf_boot_mark(PBL_PERF_BOOT_LOG);
 
   debug_init(s_reset_causes);
+  pbl_perf_boot_mark(PBL_PERF_BOOT_DEBUG);
 
   ret = services_early_init();
   if (ret != 0) {
     pbl_panic("early services init failed %d", ret);
   }
+  pbl_perf_boot_mark(PBL_PERF_BOOT_EARLY);
 
   debug_print_last_launched_app();
 
@@ -208,17 +215,20 @@ void pebble_init(void) {
   if (ret != 0) {
     pbl_panic("system resources init failed %d", ret);
   }
+  pbl_perf_boot_mark(PBL_PERF_BOOT_RESOURCES);
 
   // Stop boot splash before initializing compositor
   boot_splash_stop();
   // Can't use the compositor framebuffer until the compositor is initialized
   compositor_init();
   system_ui_init();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_DISPLAY);
 
 #ifdef CONFIG_QEMU_SERIAL
   qemu_serial_init();
 #endif
   pbl_bt_init();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_BLUETOOTH);
   pebble_task_register(PebbleTask_BTHost, nimble_port_pbl_host_thread());
 #if NIMBLE_CFG_CONTROLLER
   pebble_task_register(PebbleTask_BTController, nimble_port_pbl_ll_thread());
@@ -228,6 +238,7 @@ void pebble_init(void) {
 #endif
 
   services_init();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_SERVICES);
 
 #ifdef CONFIG_ANALYTICS
   // After the services its storages use
@@ -250,4 +261,5 @@ void pebble_init(void) {
   input_buttons_enable();
 
   pbl_task_wdt_resume();
+  pbl_perf_boot_mark(PBL_PERF_BOOT_READY);
 }

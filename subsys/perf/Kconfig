@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 VibbleOS
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig VIBBLE_PERF
+    bool "Vibble performance measurements"
+    help
+      Opt-in measurements for performance work: boot phase times, CPU
+      active time, wake-ups and component on-time. Logs VPERF lines for
+      tools/perf_report.py. Off by default; when off the calls compile to
+      nothing. The hourly snapshot and the analytics-based component times
+      need ANALYTICS.
+
+if VIBBLE_PERF
+
+module = VIBBLE_PERF
+module-str = Vibble performance
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

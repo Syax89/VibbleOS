@@ -9,6 +9,7 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
+#include <pbl/perf/perf.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -123,6 +124,8 @@ static void prv_flush_finish(void *data) {
   if (success) {
     // On failure keep the rows dirty so the next flush sends them again.
     framebuffer_reset_dirty(compositor_get_framebuffer());
+    pbl_perf_boot_mark(PBL_PERF_BOOT_FIRST_FRAME);
+    pbl_perf_boot_log();
   }
 
   if (s_update_complete_handler) {
