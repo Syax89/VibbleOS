@@ -45,6 +45,9 @@ PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 #define NUM_COPY_VARIANTS 5
 #define VARIANT_RANDOM    (-1)
 
+// Quiet minutes after walking stops before a deferred activity summary notification is shown.
+#define ACTIVITY_SUMMARY_NOTIF_QUIET_MINUTES 5
+
 // The sleep summary notification only fires when the sleep exit lands within this local
 // time-of-day window ([min, max)). The timeline pin is updated regardless.
 #define SLEEP_SUMMARY_NOTIF_WAKE_MINUTE_MIN (4 * PBL_MIN_PER_HOUR)
@@ -135,6 +138,7 @@ typedef struct ActivityPinState {
   ActivityScalarStore next_step_count;
 } ActivityPinState;
 static ActivityPinState s_activity_pin_state;
+static ActivitySummaryNotifState s_activity_summary_notif_state;
 
 static SleepPinState s_sleep_pin_state;
 
@@ -386,6 +390,28 @@ PBL_T_STATIC int prv_save_summary_pin_state(const SummaryPinLastState *state) {
     .uuid = state->uuid,
   };
   return prv_save_state(ActivitySettingsKeyInsightActivitySummaryState, &stored, sizeof(stored));
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_T_STATIC void prv_restore_activity_summary_notif_state(struct pbl_settings_file *file,
+                                                           ActivitySummaryNotifState *state) {
+  const ActivitySettingsKey key = ActivitySettingsKeyInsightActivitySummaryNotif;
+  ActivitySummaryNotifStateStored stored;
+  if (pbl_settings_get_len(file, &key, sizeof(key)) != sizeof(stored) ||
+      pbl_settings_get(file, &key, sizeof(key), &stored, sizeof(stored)) != 0) {
+    return;
+  }
+  state->notified_day = stored.notified_day;
+  state->pending_day = stored.pending_day;
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_T_STATIC int prv_save_activity_summary_notif_state(const ActivitySummaryNotifState *state) {
+  ActivitySummaryNotifStateStored stored = {
+    .notified_day = state->notified_day,
+    .pending_day = state->pending_day,
+  };
+  return prv_save_state(ActivitySettingsKeyInsightActivitySummaryNotif, &stored, sizeof(stored));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1761,6 +1787,59 @@ static bool prv_push_activity_summary_pin(time_t now_utc, time_t pin_time_utc, i
 }
 
 // ------------------------------------------------------------------------------------------------
+static bool prv_summary_notifications_enabled(void) {
+  return activity_prefs_activity_insights_are_enabled() &&
+         s_activity_summary_settings.summary.activity.show_notification;
+}
+
+// ------------------------------------------------------------------------------------------------
+// A pending alert is independent of the pin's update interval. Count distinct consecutive
+// local minutes only. A gap (including a restart) starts a new quiet period.
+static bool prv_deferred_summary_due(time_t now_utc, int minute_of_day, uint16_t trigger_minute) {
+  ActivitySummaryNotifState *state = &s_activity_summary_notif_state;
+  if (!state->pending_day) {
+    return false;
+  }
+  if (state->pending_day != time_util_get_day(now_utc) || !prv_summary_notifications_enabled()) {
+    state->pending_day = 0;
+    state->quiet_minutes = 0;
+    prv_save_activity_summary_notif_state(state);
+    return false;
+  }
+  if (minute_of_day == trigger_minute ||
+      activity_metrics_prv_steps_per_minute() >= ACTIVITY_ACTIVE_MINUTE_MIN_STEPS) {
+    state->quiet_minutes = 0;
+    return false;
+  }
+  if (state->quiet_minutes && minute_of_day == state->last_quiet_minute) {
+    return false;
+  }
+  if (minute_of_day != state->last_quiet_minute + 1) {
+    state->quiet_minutes = 0;
+  }
+  state->last_quiet_minute = minute_of_day;
+  return ++state->quiet_minutes >= ACTIVITY_SUMMARY_NOTIF_QUIET_MINUTES;
+}
+
+// ------------------------------------------------------------------------------------------------
+static void prv_notify_activity_summary(time_t when, int32_t steps, ActivityScalarStore average) {
+  ActivitySummaryNotifState *state = &s_activity_summary_notif_state;
+  const uint32_t today = time_util_get_day(when);
+  if (state->notified_day == today) {
+    return;
+  }
+  if (activity_metrics_prv_steps_per_minute() >= ACTIVITY_ACTIVE_MINUTE_MIN_STEPS) {
+    state->pending_day = today;
+  } else {
+    prv_push_activity_summary_notification(when, steps, average, VARIANT_RANDOM);
+    state->notified_day = today;
+    state->pending_day = 0;
+  }
+  state->quiet_minutes = 0;
+  prv_save_activity_summary_notif_state(state);
+}
+
+// ------------------------------------------------------------------------------------------------
 // Checks to see if we should add/update an activity summary pin
 static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
   if (!s_activity_summary_settings.enabled) {
@@ -1788,11 +1867,15 @@ static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
     return;
   }
 
+  const bool deferred_due = prv_deferred_summary_due(now_utc, minute_of_day, trigger_minute);
   // Make sure we're overdue for an update (either time interval or change in steps)
   const time_t next_update_time = s_activity_pin_state.next_update_time;
   ActivityScalarStore next_step_count = s_activity_pin_state.next_step_count;
   if ((now_utc < next_update_time) && (steps < (int32_t)next_step_count)) {
     PBL_LOG_DBG("Not updating activity pin - less than next update time and next steps");
+    if (deferred_due) {
+      prv_notify_activity_summary(now_utc, steps, prv_cur_step_avg(now_utc, minute_of_day));
+    }
     return;
   }
 
@@ -1815,11 +1898,14 @@ static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
     };
     prv_save_summary_pin_state(&activity_pin_last_state);
 
-    // Trigger a notification to go with the new pin (only if we're at the trigger time)
-    if (activity_prefs_activity_insights_are_enabled() && (minute_of_day == trigger_minute) &&
-        s_activity_summary_settings.summary.activity.show_notification) {
-      prv_push_activity_summary_notification(pin_time_utc, steps, total_steps_avg, VARIANT_RANDOM);
+    // A restart in the trigger minute must not bypass an existing deferral.
+    if (minute_of_day == trigger_minute && !s_activity_summary_notif_state.pending_day &&
+        prv_summary_notifications_enabled()) {
+      prv_notify_activity_summary(pin_time_utc, steps, total_steps_avg);
     }
+  }
+  if (deferred_due) {
+    prv_notify_activity_summary(now_utc, steps, total_steps_avg);
   }
 }
 
@@ -2335,6 +2421,7 @@ void activity_insights_init(time_t now_utc) {
   // Load in previous saved state
   // No need to lock mutex since this should only be called from activity_init
   SummaryPinLastState activity_pin_last_state = {};
+  s_activity_summary_notif_state = (ActivitySummaryNotifState){};
   struct pbl_settings_file *file = activity_private_settings_open();
   if (file) {
     s_sleep_reward_state.common.last_triggered_utc = activity_private_settings_get_time(
@@ -2342,6 +2429,7 @@ void activity_insights_init(time_t now_utc) {
     s_activity_reward_state.common.last_triggered_utc = activity_private_settings_get_time(
         file, ActivitySettingsKeyInsightActivityRewardTime, now_utc);
     prv_restore_summary_pin_state(file, now_utc, &activity_pin_last_state);
+    prv_restore_activity_summary_notif_state(file, &s_activity_summary_notif_state);
     prv_restore_sleep_pin_state(file, now_utc, &s_sleep_pin_state);
     s_nap_pin_state.last_triggered_utc =
         activity_private_settings_get_time(file, ActivitySettingsKeyInsightNapSessionTime, now_utc);

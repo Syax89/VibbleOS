@@ -281,6 +281,9 @@ typedef enum {
    * @ref ActivitySessionType_Open so earlier firmware can read them:
    * ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT entries of 5 bytes (uint32_t start_utc, uint8_t type). */
   ActivitySettingsKeyStoredWorkoutTypes,
+  /** ActivitySummaryNotifStateStored: local days of the last shown and of a deferred activity
+   * summary notification. */
+  ActivitySettingsKeyInsightActivitySummaryNotif,
 } ActivitySettingsKey;
 
 /**

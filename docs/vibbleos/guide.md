@@ -536,6 +536,21 @@ In 1.0.1 *Workout* (*Allenamento*) offers eight more types: *Cycling*,
   confirmed) and *Measure oxygen* gave a reading on the fourth attempt. The
   other states were not checked on a watch.
 
+## Daily step summary
+
+Look in Timeline at the usual time (8:30 pm by default). The daily entry
+appears there even if activity alerts are off and even while you are walking.
+The alert itself is a pop-up and needs activity alerts on. They are off by
+default; there is no switch on the watch, so turn them on in the phone app.
+At 40 steps a minute or more, the alert waits for five consecutive minutes
+at a slower pace. It then shows the current step count. You can *Remove* the
+Timeline entry to skip the waiting alert.
+
+A restart keeps the alert for today and starts the five minutes over. It
+expires at local midnight. If the watch was off at the scheduled time, it
+does not send a catch-up alert. This change adds no setting or gesture.
+Checked in code and unit tests only.
+
 ## Sleep and heart rate
 
 - Nothing new to turn on. It works when *Settings > Health > Health tracking* is
