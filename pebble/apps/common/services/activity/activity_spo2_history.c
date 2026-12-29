@@ -59,6 +59,9 @@ typedef struct PBL_PACKED {
 _Static_assert(sizeof(ActivitySpO2Reading) == 5, "ActivitySpO2Reading must stay 5 bytes");
 _Static_assert(sizeof(ActivitySpO2HistoryRecord) <= PBL_SETTINGS_VAL_MAX_LEN,
                "SpO2 history must fit one settings value");
+_Static_assert(offsetof(ActivitySpO2HistoryRecord, readings) ==
+                   offsetof(ActivitySpO2HistoryRecordV1, readings),
+               "SpO2 history v1 and v2 share the same header layout");
 
 static bool prv_load_record(struct pbl_settings_file *file, ActivitySpO2HistoryRecord *record) {
   if (pbl_settings_get(file, &s_history_key, sizeof(s_history_key), record, sizeof(*record)) == 0 &&
@@ -66,25 +69,20 @@ static bool prv_load_record(struct pbl_settings_file *file, ActivitySpO2HistoryR
     return true;
   }
 
-  ActivitySpO2HistoryRecordV1 old;
-  if (pbl_settings_get(file, &s_history_key, sizeof(s_history_key), &old, sizeof(old)) != 0 ||
-      old.version != ACTIVITY_SPO2_HISTORY_VERSION_V1) {
+  // Upgrade in place: the v1 header and readings are the prefix of the v2 layout, so reading
+  // the smaller record straight into record keeps the large temporary off the small task stack.
+  if (pbl_settings_get(file, &s_history_key, sizeof(s_history_key), record,
+                       sizeof(ActivitySpO2HistoryRecordV1)) != 0 ||
+      record->version != ACTIVITY_SPO2_HISTORY_VERSION_V1) {
     return false;
   }
 
   const uint16_t num_readings =
-      PBL_MIN(old.num_readings, (uint16_t)ACTIVITY_SPO2_HISTORY_V1_MAX_READINGS);
-  *record = (ActivitySpO2HistoryRecord){
-    .version = ACTIVITY_SPO2_HISTORY_VERSION,
-    .day = old.day,
-    .count = old.count,
-    .min_percent = old.min_percent,
-    .max_percent = old.max_percent,
-    .num_readings = num_readings,
-    .last_utc_sec = old.last_utc_sec,
-    .last_percent = old.last_percent,
-  };
-  memcpy(record->readings, old.readings, num_readings * sizeof(ActivitySpO2Reading));
+      PBL_MIN(record->num_readings, (uint16_t)ACTIVITY_SPO2_HISTORY_V1_MAX_READINGS);
+  memset(&record->readings[num_readings], 0,
+         (ACTIVITY_SPO2_HISTORY_MAX_READINGS - num_readings) * sizeof(ActivitySpO2Reading));
+  record->num_readings = num_readings;
+  record->version = ACTIVITY_SPO2_HISTORY_VERSION;
   return true;
 }
 
