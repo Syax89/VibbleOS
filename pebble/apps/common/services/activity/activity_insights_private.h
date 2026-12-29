@@ -56,3 +56,18 @@ typedef struct PBL_PACKED SummaryPinLastStateStored {
   Uuid uuid;
 } SummaryPinLastStateStored;
 static_assert(sizeof(SummaryPinLastStateStored) == 20, "SummaryPinLastStateStored is persisted");
+
+// Notification state of the activity summary, kept across reboots.
+typedef struct ActivitySummaryNotifState {
+  uint32_t notified_day;  // Local day index the notification was last shown, 0 if never
+  uint32_t pending_day;   // Local day index of a notification deferred while walking, 0 if none
+  uint8_t quiet_minutes;  // Consecutive quiet minutes since the last walking minute (RAM only)
+} ActivitySummaryNotifState;
+
+// ActivitySummaryNotifState as stored on flash. Kept to two local day indices.
+typedef struct PBL_PACKED ActivitySummaryNotifStateStored {
+  uint32_t notified_day;
+  uint32_t pending_day;
+} ActivitySummaryNotifStateStored;
+static_assert(sizeof(ActivitySummaryNotifStateStored) == 8,
+              "ActivitySummaryNotifStateStored is persisted");
