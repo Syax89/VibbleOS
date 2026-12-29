@@ -1281,6 +1281,18 @@ static void prv_stall_check_work_cb(void) {
     return;
   }
 
+  // A pad held high by a latched wake-up or a missed edge gets no new interrupt. Drain on the
+  // first watchdog pass that sees it high instead of waiting for the 2x stall threshold, which
+  // with the larger watermark equals the full 512-word FIFO at 26 Hz and loses the overflow.
+  if (pbl_gpio_get(&s_dev->int1_in)) {
+    const uint64_t last_read_tick = s_dev->state->last_fifo_read_tick;
+
+    prv_lsm6dso_int1_work_handler();
+    if (s_dev->state->last_fifo_read_tick != last_read_tick || !pbl_gpio_get(&s_dev->int1_in)) {
+      return;
+    }
+  }
+
   ms_since_last_read = prv_ms_since_last_fifo_read();
   if (ms_since_last_read < prv_stall_threshold_ms()) {
     return;

@@ -193,6 +193,10 @@ section was checked on a watch.
   the watch. The 384-reading history record now stays off the small task stacks;
   the fault was only in the prova33 trial build. Covered by unit tests and a
   stack-frame check, not tried on a watch.
+- Accelerometer FIFO (experimental power options): the driver drains it on the first
+  watchdog pass that sees the interrupt line high, instead of waiting for twice the batch
+  period, which at 26 Hz matches a full 512-word FIFO and lost up to about four seconds of
+  motion samples per stall. Not tried on a watch.
 - Blood oxygen and heart rate: an automatic oxygen window that ends while walking
   or while a live heart-rate reader is active no longer counts as a failed window
   and no longer stretches the next check; a heart-rate check due when an oxygen
