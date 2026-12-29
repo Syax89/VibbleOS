@@ -158,6 +158,7 @@ static void prv_selection_changed_cb(SettingsCallbacks *context, uint16_t new_ro
 #ifdef CONFIG_HAPTICS
   vibes_cancel();
   VibeScore *score;
+  VibeClient client;
   switch (new_row) {
 #ifdef CONFIG_SPEAKER
     case VibeSettingsRow_MuteSpeaker:
@@ -167,23 +168,28 @@ static void prv_selection_changed_cb(SettingsCallbacks *context, uint16_t new_ro
     }
 #endif
     case VibeSettingsRow_Notifications: {
-      score = vibe_client_get_score(VibeClient_Notifications);
+      client = VibeClient_Notifications;
+      score = vibe_client_get_score(client);
       break;
     }
     case VibeSettingsRow_PhoneCalls: {
-      score = vibe_client_get_score(VibeClient_PhoneCalls);
+      client = VibeClient_PhoneCalls;
+      score = vibe_client_get_score(client);
       break;
     }
     case VibeSettingsRow_Alarms: {
-      score = vibe_client_get_score(VibeClient_Alarms);
+      client = VibeClient_Alarms;
+      score = vibe_client_get_score(client);
       break;
     }
     case VibeSettingsRow_Hourly: {
-      score = vibe_client_get_score(VibeClient_Hourly);
+      client = VibeClient_Hourly;
+      score = vibe_client_get_score(client);
       break;
     }
     case VibeSettingsRow_OnDisconnect: {
-      score = vibe_client_get_score(VibeClient_OnDisconnect);
+      client = VibeClient_OnDisconnect;
+      score = vibe_client_get_score(client);
       break;
     }
     case VibeSettingsRow_System: {
@@ -196,7 +202,10 @@ static void prv_selection_changed_cb(SettingsCallbacks *context, uint16_t new_ro
       pbl_panic();
   }
   if (!score) {
-    PBL_LOG_ERR("Null VibeScore!");
+    // A disabled score (by default Hourly notice and Phone disconnect) has no preview.
+    if (alerts_preferences_get_vibe_score_for_client(client) != VibeScoreId_Disabled) {
+      PBL_LOG_ERR("Null VibeScore!");
+    }
     return;
   }
   vibe_score_do_vibe(score);
