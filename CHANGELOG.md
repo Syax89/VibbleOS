@@ -193,8 +193,8 @@ section was checked on a watch.
 
 ### Fixed
 
-- The daily step alert waits while you walk and arrives after five minutes
-  below 40 steps per minute. The Timeline entry keeps its usual time.
+- The daily step alert waits while you walk and arrives after five consecutive
+  minutes below 40 steps per minute. The Timeline entry keeps its usual time.
 - Blood oxygen: saving a reading or opening the oxygen detail no longer restarts
   the watch. The 384-reading history record now stays off the small task stacks;
   the fault was only in the prova33 trial build. Covered by unit tests and a

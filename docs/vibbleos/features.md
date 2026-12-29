@@ -104,7 +104,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Daily step summary](guide.md#daily-step-summary) waits while you walk | Timeline and activity alert | Activity alerts off by default | Unit tests | Waits for five minutes below 40 steps per minute. Expires at local midnight. Not tried on a watch |
+| [Daily step summary](guide.md#daily-step-summary) waits while you walk | Timeline entry always; pop-up alert only with activity alerts, turned on in the phone app | Timeline entry on; activity alerts off by default | Unit tests | Waits for five consecutive minutes below 40 steps per minute. Expires at local midnight. Not tried on a watch |
 | [Health detail without data](guide.md#design-corrections): says why a figure is missing | Activity, sleep and heart rate details | On | Tests | The summary card still shows a dash |
 | [Sleep with heart rate](guide.md#sleep-and-heart-rate): a reading proves the watch is worn (1.0.1) | Automatic with *Health tracking* and *Heart rate checks* on | On; acts only with readings | Tests, computer simulation | Can count a bit more waking time as sleep; *Still mode* stops the timed readings; not tried on a wrist |
 | [Automatic worn check](guide.md#sleep-and-heart-rate): one heart rate reading when sleep is in doubt, also during *Still mode* (1.0.1) | Automatic with *Health tracking* and *Heart rate checks* on | On | Tests | Green light also on a bedside table; sleep accuracy and battery use not measured; not tried on a wrist |
