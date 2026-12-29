@@ -1051,7 +1051,7 @@ bool activity_get_minute_heart_rate(uint8_t *heart_rate_bpm, uint32_t num_minute
                                     time_t utc_start);
 
 /** @brief Maximum stored blood oxygen readings kept for today, on the watch only. */
-#define ACTIVITY_SPO2_HISTORY_MAX_READINGS 192
+#define ACTIVITY_SPO2_HISTORY_MAX_READINGS 384
 
 /** @brief A blood oxygen reading from today's watch-only history. */
 typedef struct PBL_PACKED {

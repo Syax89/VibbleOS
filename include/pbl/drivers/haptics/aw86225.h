@@ -52,8 +52,10 @@ struct pbl_haptics_aw86225_state {
   uint8_t trim_lra;
   /** trim_lra holds a calibration. */
   bool trim_valid;
-  /** Supply voltage measured before the last playback, in mV, or 0 if not measured. */
+  /** Supply voltage measured before a playback, in mV, or 0 if not measured. */
   uint16_t vbat_mv;
+  /** Uptime in ms when vbat_mv was measured, valid while vbat_mv is nonzero. */
+  uint32_t vbat_measured_ms;
   /** Drive of each primitive. */
   struct pbl_haptics_aw86225_primitive primitives[PBL_HAPTICS_PRIMITIVE_COUNT];
 };

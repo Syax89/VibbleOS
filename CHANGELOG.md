@@ -179,6 +179,13 @@ section was checked on a watch.
   the sleep heart-rate check, instead of promising readings during sleep; the
   Calls app points to *System > Developer > Calls* instead of the old
   *Debugging* menu.
+- Blood oxygen: the Health app keeps up to 384 readings for today instead of
+  192, so five-minute automatic checks and manual readings all fit, and a day's
+  readings already saved carry over. Covered by a unit test, not tried on a
+  watch.
+- Vibration: the watch reuses the battery voltage measurement for five minutes
+  across consecutive vibrations instead of measuring it again for each one. No
+  time or battery saving was measured.
 - Blood oxygen and heart rate: a second oxygen measurement started right after
   another is now kept as its own reading instead of overwriting it; a live heart
   rate request ends an automatic oxygen window at once instead of waiting for

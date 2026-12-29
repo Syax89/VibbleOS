@@ -10,6 +10,7 @@
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/regulator.h>
 #include <pbl/kernel/delay.h>
+#include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
@@ -108,6 +109,7 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_aw86225, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 #define AW862XX_PWR_OFF_TIME           (2) /* ms */
 #define AW862XX_PWR_ON_TIME            (8) /* ms */
 #define AW862XX_VBAT_DET_TIME          (3) /* ms */
+#define AW862XX_VBAT_CACHE_MS          (5U * PBL_MSEC_PER_MIN) /* fresh across playbacks */
 #define AW862XX_STOP_STANDBY_RETRIES   (40)
 #define AW862XX_STOP_STANDBY_POLL_MS   (2)
 #define AW862XX_F0_DET_STANDBY_RETRIES (200)
@@ -324,6 +326,7 @@ static int prv_update_vbat(const struct pbl_haptics_aw86225 *dev) {
   }
 
   dev->state->vbat_mv = vbat_mv;
+  dev->state->vbat_measured_ms = (uint32_t)pbl_uptime_ms();
   PBL_LOG_DBG("VBAT %u mV, full-amplitude gain %u", (unsigned int)vbat_mv,
               prv_gain(dev, PBL_HAPTICS_AMPLITUDE_MAX));
 
@@ -642,10 +645,15 @@ static int prv_start_playback(const struct pbl_haptics_aw86225 *dev, uint8_t loo
                               uint8_t amplitude, uint16_t percent) {
   uint32_t gain;
   int ret;
-
-  ret = prv_update_vbat(dev);
-  if (ret != 0) {
-    PBL_LOG_WRN("VBAT detection failed (%d)", ret);
+  const uint32_t now_ms = (uint32_t)pbl_uptime_ms();
+  const bool vbat_fresh =
+      (dev->state->vbat_mv != 0U) &&
+      ((uint32_t)(now_ms - dev->state->vbat_measured_ms) < AW862XX_VBAT_CACHE_MS);
+  if (!vbat_fresh) {
+    ret = prv_update_vbat(dev);
+    if (ret != 0) {
+      PBL_LOG_WRN("VBAT detection failed (%d)", ret);
+    }
   }
 
   // Overdrive is limited to what the gain register holds
