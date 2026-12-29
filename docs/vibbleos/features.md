@@ -153,6 +153,7 @@ says how to use it.
 | [Shared minute wake-up](battery.md#shared-minute-wake-up): one timer for six services that wake every minute | `CONFIG_VIBBLE_MINUTE_WAKEUPS` | **Off; in no release; on in trial packages from `prova27`** | Tests | Not tried on a watch; a late minute update would delay the clock check, activity minute, battery sample, dark mode or watchface minute tick; saving not measured |
 | [Heart sensor off while Health is open](guide.md#measure-heart-rate-now) (1.0.1) | Health app | On | Tests | Saving not measured |
 | [Night report](guide.md#diary-in-the-watch-log) from the watch diary | `tools/night_report.py`, on a computer | Run by hand | Tests with made-up lines | Never run on a real diary |
+| [Performance measurements](performance.md#measure-again): start phases, CPU time, wake-ups, component on-time, flash and RAM | `CONFIG_VIBBLE_PERF` (off by default), `perf` shell command, `tools/perf_report.py` | Off; developers only | Unit tests; emulator baseline | Never tried on a watch; cycles are estimated from CPU time; touch time is an estimate |
 | Italian text fit check | `CONFIG_GRAPHICS_TEXT_CLIP_LOG` and an emulator test | Off; developers only | Emulator | Covers only the screens it walks |
 | [Time 2 `pvt2` revision](../boards/obelix/index.md), with a different display | `obelix@pvt2` | Not in VibbleOS releases | Build | No such unit to try; never install it on a `pvt` watch |
 | Compass heading in the emulator | `qemu_pebble` apps | Emulator only | Tests | Not tried in the emulator here |
