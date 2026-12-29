@@ -414,3 +414,14 @@ PBL_TEST(stationary, peeking_and_enabled_again_keeps_peeking) {
   prv_minutes(PEEK_MINUTES + 1U);
   pbl_test_assert(prv_is_stationary());
 }
+
+PBL_TEST(stationary, orientation_change_without_tap_wakes_watch) {
+  // Seed the last sample, then enter Still mode without a tap or button event.
+  prv_enable();
+  prv_minutes(WAIT_MINUTES + 2U);
+  pbl_test_assert(prv_is_stationary());
+  prv_move();
+  prv_minute();
+  pbl_test_assert(!prv_is_stationary());
+  pbl_test_assert_eq(s_runlevel, RunLevel_Normal);
+}

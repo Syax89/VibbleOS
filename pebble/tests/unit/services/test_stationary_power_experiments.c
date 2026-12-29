@@ -244,3 +244,13 @@ PBL_TEST(stationary_power_experiments, charging_disables_standby_as_before) {
   pbl_test_assert(prv_check_timer() == nullptr);
   pbl_test_assert(s_button_info == nullptr);
 }
+
+PBL_TEST(stationary_power_experiments, orientation_change_without_tap_wakes_watch) {
+  prv_enable();
+  prv_minutes(35U);
+  pbl_test_assert(prv_is_stationary());
+  s_position.x += 100;
+  prv_minutes(5U);
+  pbl_test_assert(!prv_is_stationary());
+  pbl_test_assert_eq(s_runlevel, RunLevel_Normal);
+}
