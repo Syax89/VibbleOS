@@ -66,6 +66,10 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
   minutes.
 - **Information** (*Settings > System*) says whether the experimental options
   are on.
+- **Daily step alert:** if you are walking at the usual time, the pop-up waits
+  for five minutes below 40 steps a minute; the Timeline entry keeps its time
+  ([how it works](guide.md#daily-step-summary)). The pop-up needs activity
+  alerts, off unless turned on in the phone app. Not tried on a watch.
 - **Health off:** the Health and Workout apps say where to turn it on, and the
   greyed rows explain what to do when tapped.
 - **Workout:** a right swipe goes back on the Timer and Choose Workout screens.
@@ -170,7 +174,10 @@ prova.
   notifiche; nomi più chiari (*Ossigeno*, *Battito*, *Sì/No*, *Quadranti*,
   *Linea tempo*); in Allenamento lo scorrimento a destra torna indietro;
   di notte può accendersi la luce verde del sensore; nel registro
-  dell'orologio ci sono anche i valori dell'ossigeno.
+  dell'orologio ci sono anche i valori dell'ossigeno; l'avviso giornaliero dei
+  passi, se stai camminando, aspetta 5 minuti sotto i 40 passi al minuto (la
+  voce in *Linea tempo* resta alla solita ora; l'avviso richiede quelli di
+  attività, accesi dall'app del telefono; non provato sull'orologio).
 - **Più chiaro:** *Luce al movimento* ha lo stesso nome nelle azioni rapide,
   chiede conferma e dice perché la luce è bloccata; in *Non disturbare >
   Notifiche* si legge chi chiude la notifica; accendendo l'ossigeno un avviso
