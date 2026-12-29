@@ -170,9 +170,11 @@ static void prv_set_busy(struct pbl_bt_hci_sf32lb_state *state, bool busy) {
 
   state->busy = busy;
   if (busy) {
-    pbl_idle_state_block(SOC_SF32LB_IDLE_WFI);
+    // Keep deep sleep off until the controller answers, but let the CPU rest in light WFI
+    // between the 1 ms mailbox polls instead of spinning at full speed.
+    pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
   } else {
-    pbl_idle_state_release(SOC_SF32LB_IDLE_WFI);
+    pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
   }
 }
 

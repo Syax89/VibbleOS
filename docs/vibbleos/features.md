@@ -138,6 +138,7 @@ says how to use it.
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
 | Backlight LED write skipped when the color is unchanged | Internal, no effect on use | On | Targeted tests | Saving not measured |
+| Bluetooth TX wait sleeps in light WFI instead of spinning | Internal, no effect on use | On | Tests | Not tried on a watch; saving not measured |
 | Usage statistics: Bluetooth timers and once-a-second watchfaces counted correctly | Internal, no effect on use | On | Tests | None recorded |
 | [Two small battery savings](guide.md#more-fixes): light sensor and incoming app messages | Internal | On | Tests | Saving not measured |
 | [Driver fixes](guide.md#more-fixes): screen, speaker, motor, sensors, backlight, touch, Bluetooth and battery recover better from errors | Internal, no control changes | On | Tests for some parts; the others have no test of their own | Never tried on a watch; no saving measured |

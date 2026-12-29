@@ -8,6 +8,7 @@
 #include <pbl/drivers/bt_hci/sf32lb.h>
 #include <pbl/drivers/remoteproc/sf32lb.h>
 #include <pbl/kernel/idle.h>
+#include <pbl/soc/sifli/idle.h>
 #include <pbl/util/bits.h>
 
 #include <fake_work.h>
@@ -62,6 +63,7 @@ static int s_stops;
 static int s_doorbells;
 static int s_send_ret;
 static int s_idle_blocks;
+static int s_idle_blocked[3];
 static uint64_t s_now_ms;
 
 static const struct pbl_mbox_client *s_clients[4];
@@ -158,10 +160,12 @@ int pbl_mbox_send(const struct pbl_mbox_chan *chan, const void *msg) {
 
 void pbl_idle_state_block(pbl_idle_state_id_t state) {
   s_idle_blocks++;
+  s_idle_blocked[state]++;
 }
 
 void pbl_idle_state_release(pbl_idle_state_id_t state) {
   s_idle_blocks--;
+  s_idle_blocked[state]--;
 }
 
 uint64_t pbl_uptime_ms(void) {
@@ -369,6 +373,7 @@ PBL_TEST_SETUP(bt_hci_sf32lb) {
   s_doorbells = 0;
   s_send_ret = 0;
   s_idle_blocks = 0;
+  memset(s_idle_blocked, 0, sizeof(s_idle_blocked));
   s_now_ms = 0U;
   s_rx_len = 0U;
   s_rx_room = SIZE_MAX;
@@ -526,6 +531,23 @@ PBL_TEST(bt_hci_sf32lb, sends_packets) {
 
   /* The LCPU took it all: the system may sleep */
   s_clients[CHAN_TX]->tx_done(s_clients[CHAN_TX], nullptr, 0);
+  pbl_test_assert_eq(s_idle_blocks, 0);
+}
+
+PBL_TEST(bt_hci_sf32lb, tx_wait_allows_light_wfi_only) {
+  const uint8_t cmd[] = {0x03U, 0x0cU, 0x00U};
+  uint8_t got[8];
+
+  pbl_test_assert_eq(prv_send(0x01U, cmd, sizeof(cmd)), 0);
+  /* Deep WFI and deeper are held off while the TX is unconfirmed, light WFI stays allowed. */
+  pbl_test_assert_eq(s_idle_blocked[SOC_SF32LB_IDLE_WFI], 0);
+  pbl_test_assert_eq(s_idle_blocked[SOC_SF32LB_IDLE_DEEPWFI], 1);
+  pbl_test_assert_eq(s_idle_blocks, 1);
+
+  pbl_test_assert_eq(prv_lcpu_read(got, sizeof(got)), 4);
+  s_clients[CHAN_TX]->tx_done(s_clients[CHAN_TX], nullptr, 0);
+  pbl_test_assert_eq(s_idle_blocked[SOC_SF32LB_IDLE_WFI], 0);
+  pbl_test_assert_eq(s_idle_blocked[SOC_SF32LB_IDLE_DEEPWFI], 0);
   pbl_test_assert_eq(s_idle_blocks, 0);
 }
 

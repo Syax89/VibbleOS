@@ -122,6 +122,11 @@ section was checked on a watch.
 
 ### Changed
 
+- Bluetooth: while waiting for the controller to confirm a packet sent over the mailbox,
+  the CPU now rests in light sleep (WFI) between the 1 ms mailbox checks instead of
+  spinning at full speed. Deep WFI and deep sleep stay blocked as before, and the
+  1 s timeout is unchanged. No visible change. Covered by unit tests; saving not
+  measured, not tried on a watch.
 - Performance measurements: the opt-in snapshot (`CONFIG_VIBBLE_PERF`) now also
   logs the eight exceptions that woke the CPU most often since boot, one count
   per idle entry, so a watch log shows which interrupt is waking it. No effect
