@@ -177,7 +177,8 @@ section was checked on a watch.
 
 - The *Still mode* notice says that it pauses heart rate and oxygen except
   the sleep heart-rate check, instead of promising readings during sleep; the
-  Calls app points to *System > Developer* instead of the old *Debugging* menu.
+  Calls app points to *System > Developer > Calls* instead of the old
+  *Debugging* menu.
 - Blood oxygen and heart rate: a second oxygen measurement started right after
   another is now kept as its own reading instead of overwriting it; a live heart
   rate request ends an automatic oxygen window at once instead of waiting for

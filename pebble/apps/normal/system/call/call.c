@@ -263,7 +263,8 @@ static void prv_draw(Layer *layer, GContext *ctx) {
     prv_text(ctx, GRect(2, 115, size.w - 4, 27), app->target.number, GColorWhite);
     const char *msg =
         !app->enabled
-            ? pbl_i18n_get("Turn on Hands-free Calls in Settings > System > Developer", app)
+            ? pbl_i18n_get("Turn on Hands-free Calls in Settings > System > Developer > Calls",
+                           app)
         : app->ready  ? pbl_i18n_get("Call", app)
         : app->timer  ? pbl_i18n_get("Connecting...", app)
                       : pbl_i18n_get("No connection", app);

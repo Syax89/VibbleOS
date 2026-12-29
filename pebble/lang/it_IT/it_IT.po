@@ -3170,8 +3170,8 @@ msgid "Review"
 msgstr "Controlla"
 
 #. VibbleOS
-msgid "Turn on Hands-free Calls in Settings > System > Developer"
-msgstr "Attiva Vivavoce in Impostazioni > Sistema > Sviluppatore"
+msgid "Turn on Hands-free Calls in Settings > System > Developer > Calls"
+msgstr "Attiva Vivavoce in Impostazioni > Sistema > Sviluppatore > Chiamate"
 
 #. VibbleOS
 msgid ""
