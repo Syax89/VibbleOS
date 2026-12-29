@@ -84,6 +84,7 @@ watch-check.md
 battery.md
 sleep.md
 performance.md
+hardware-sources.md
 features.md
 design/Standard.md
 design/Review-notes.md
