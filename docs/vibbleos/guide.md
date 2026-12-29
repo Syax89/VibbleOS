@@ -781,7 +781,8 @@ watchface and no battery saving has been seen or measured.
 
 ## Launcher memory fix
 
-- No effect on use.
+- What the wearer sees: keeping the app list open while notifications arrive no
+  longer runs it out of memory and restarts the watch. Nothing to enable.
 
 ## Next notification peek
 
@@ -792,8 +793,9 @@ From reading the code and from emulator captures (`4d0f7aadf`).
   unchanged.
 - Steps: press Down, or swipe up, as usual.
 - What the wearer sees: the banner of the next notification peeks in at the
-  bottom with a down arrow. When the current one fits on the screen, it shows
-  without scrolling, and one press of Down opens the next.
+  bottom with a down arrow. When the current one fits above that banner, one
+  press of Down opens the next; a longer one, even if it would fit on the screen
+  alone, needs a scroll first.
 - Open points: not tried on a watch.
 
 ## Larger emoji

@@ -25,10 +25,10 @@ errors. They are now in the [Italian language pack](../guide.md#italian-language
 whose wording is the reference (`pebble/lang/it_IT/it_IT.po`).
 
 For *Sunset to Sunrise* the pack reads *Tramonto–alba*, shortened so that it
-fits at the largest text size, and *Group by Sender* is now "Per mittente", as
-the review proposed. The other labels it proposed, "Opzioni luce" and the
-shorter "Luce" for Flint (the small black and white screen), are not in the pack
-as such.
+fits at the largest text size, and *Group by sender* now reads "Raggruppa
+mittenti". The other labels the review proposed, "Opzioni luce" and the shorter
+"Luce" for Flint (the small black and white screen), are not in the pack as
+such.
 
 ## Menu by menu
 
