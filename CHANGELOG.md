@@ -122,6 +122,11 @@ section was checked on a watch.
 
 ### Changed
 
+- Start-up splash: the animation waits for its next frame with one timer, cut
+  short when the watch is ready, instead of checking the stop flag every 10 ms.
+  Nothing changes on screen. In the emulator (one run before and one after),
+  first frame 21 ms sooner, 44 fewer wake-ups and 66 ms less CPU active in the
+  first 10 s; steady rest unchanged. Not tried on a watch.
 - Motion light (*Wake on motion* / *Luce al movimento*) is now its own row in
   *Display*, visible with every preset and on by default in all of them. It
   does not light the screen while asleep, and a night window from 22:00 to

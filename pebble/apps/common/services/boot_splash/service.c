@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/kernel/delay.h>
+#include <pbl/kernel/sem.h>
 #include <pbl/kernel/thread.h>
 
 #include <pebble/services/boot_splash.h>
@@ -47,6 +47,9 @@ PBL_THREAD_STACK_DEFINE(s_boot_splash_stack, CONFIG_SERVICE_BOOT_SPLASH_THREAD_S
 static struct pbl_thread *s_boot_splash_task;
 static volatile bool s_boot_splash_running;
 static struct pbl_display_buffer s_boot_splash_fb;
+// Wakes the splash task early on stop, and tells stop when the task has finished.
+static PBL_SEM_DEFINE(s_stop_sem, 0, 1);
+static PBL_SEM_DEFINE(s_done_sem, 0, 1);
 
 static uint32_t prv_pitch(void) {
   const struct pbl_display_props *props = pbl_display_get_props(DISPLAY);
@@ -173,9 +176,9 @@ static void prv_boot_splash_task(void *param) {
 
     frame++;
 
-    // Wait for next frame using short delays to allow quick stop
-    for (uint8_t i = 0; i < (PROGRESS_FRAME_DELAY_MS / 10) && s_boot_splash_running; i++) {
-      pbl_thread_sleep(PBL_MSEC(10));
+    // Wait for the next frame, or wake at once when stopping
+    if (pbl_sem_take(&s_stop_sem, PBL_MSEC(PROGRESS_FRAME_DELAY_MS)) == 0) {
+      break;
     }
   }
 
@@ -183,6 +186,7 @@ static void prv_boot_splash_task(void *param) {
   pbl_free(s_boot_splash_fb.data);
   s_boot_splash_fb.data = nullptr;
   s_boot_splash_task = nullptr;
+  pbl_sem_give(&s_done_sem);
   pbl_thread_abort(nullptr);
 }
 
@@ -201,6 +205,8 @@ void boot_splash_start(void) {
   }
 
   // Start the boot splash task
+  pbl_sem_reset(&s_stop_sem);
+  pbl_sem_reset(&s_done_sem);
   s_boot_splash_running = true;
   struct pbl_thread_attr attr = {
     .name = "BootSplash",
@@ -218,9 +224,9 @@ void boot_splash_start(void) {
 void boot_splash_stop(void) {
   if (s_boot_splash_running && s_boot_splash_task != nullptr) {
     s_boot_splash_running = false;
-    // Wait for the splash task to finish (max ~10ms delay due to short sleep intervals)
-    while (s_boot_splash_task != nullptr) {
-      pbl_sleep_ms(10);
+    pbl_sem_give(&s_stop_sem);
+    // Wait for the splash task to wake and finish
+    while (pbl_sem_take(&s_done_sem, PBL_FOREVER) != 0) {
     }
 
     // Draw final frame with logo only (no progress bar)
