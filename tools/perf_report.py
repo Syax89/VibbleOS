@@ -48,6 +48,22 @@ BOOT_RE = re.compile(r"VPERF boot (\w+) (\d+)")
 STAT_RE = re.compile(r"VPERF stat (\d+) (\d+) (\d+) (\d+)")
 IDLE_RE = re.compile(r"VPERF idle (\d+) (\d+)")
 COMP_RE = re.compile(r"VPERF comp (\w+) (\d+)")
+WAKE_RE = re.compile(r"VPERF wake (\d+) (\d+)")
+
+# ARM exception numbers of the wake-up sources, for readable names.
+SYSTEM_EXCEPTIONS = {
+    0: "unknown",
+    2: "NMI",
+    3: "HardFault",
+    4: "MemManage",
+    5: "BusFault",
+    6: "UsageFault",
+    7: "SecureFault",
+    11: "SVCall",
+    12: "DebugMonitor",
+    14: "PendSV",
+    15: "SysTick",
+}
 REGION_RE = re.compile(r"^\s*(FLASH|RAM):\s+(\d+)\s+B\s+(\d+)\s+KB\s+([\d.]+)%")
 
 
@@ -112,6 +128,7 @@ def parse_events(lines):
                 "clock_hz": int(match[4]),
                 "idle_ms": {},
                 "components_ms": {},
+                "wake_sources": {},
             }
             snapshots.append(current)
             continue
@@ -122,6 +139,10 @@ def parse_events(lines):
         match = COMP_RE.search(line)
         if match and current is not None:
             current["components_ms"][match[1]] = int(match[2])
+            continue
+        match = WAKE_RE.search(line)
+        if match and current is not None:
+            current["wake_sources"][int(match[1])] = int(match[2])
             continue
         # The existing menu-open diagnostic has the same purpose: phases in ms.
         match = re.search(r"MENUOPEN (\w+) (\d+)", line)
@@ -194,6 +215,19 @@ def build_report(boot, snapshots, menu, regions, elf, source):
             out.append(f"  idle state {index}: {format_seconds(ms)} ({pct:.1f}%)")
         per_min = snap["wakeups"] * 60000 / uptime if uptime else 0.0
         out.append(f"  wake-ups:     {snap['wakeups']} ({per_min:.1f}/min)")
+        wake_sources = snap.get("wake_sources", {})
+        if wake_sources:
+            out.append("  wake-up sources (waking exception, since boot):")
+            ordered = sorted(wake_sources.items(), key=lambda item: (-item[1], item[0]))
+            for exception, count in ordered[:8]:
+                if exception == 0:
+                    name = SYSTEM_EXCEPTIONS[0]
+                elif exception >= 16:
+                    name = f"IRQ {exception - 16}"
+                else:
+                    name = SYSTEM_EXCEPTIONS.get(exception, f"exception {exception}")
+                share = 100.0 * count / snap["wakeups"] if snap["wakeups"] else 0.0
+                out.append(f"    {name:<16} {count:>9} ({share:.1f}%)")
         out.append(f"  CPU clock:    {snap['clock_hz'] / 1e6:.1f} MHz")
         cycles = snap["run_ms"] * snap["clock_hz"] // 1000
         out.append(

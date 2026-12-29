@@ -167,6 +167,7 @@ python3 tools/perf_report.py uart1.log --elf build/pebbleos.elf
   from the main thread: devices, clock, boot splash, clocks, log storage, debug
   log, early services, resources, display, Bluetooth, services, init done,
   launcher, first app, first frame.
+- **Wake-up sources:** the same snapshot lists the eight exceptions that woke the CPU most often since boot (`VPERF wake <exception> <count>`), counted once for each entry into idle. Exception 0 is unknown or none pending, 14 is PendSV, 15 is SysTick, and 16 + n is peripheral IRQ n (`soc/sifli/sf32lb52x/soc_irqs.h` on Time 2). A count close to the total wake-ups names the interrupt responsible; an even share across several IRQs means no single source dominates.
 - **CPU and wake-ups:** CPU active time is uptime minus time in idle states;
   sleep cycles are counted from `pbl_idle_entry_count()`. The report also shows
   cycles as estimated from active time at the logged CPU clock, not a measured

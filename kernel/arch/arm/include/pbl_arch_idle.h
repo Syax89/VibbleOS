@@ -3,12 +3,23 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include <pbl/kernel/compiler.h>
 
 #include <pbl_arch_mmio.h>
 
 #define ARCH_SCB_SCR           0xE000ED10UL
 #define ARCH_SCB_SCR_SLEEPDEEP (1UL << 2)
+#define ARCH_SCB_ICSR          0xE000ED04UL
+#define ARCH_SCB_ICSR_VECTPENDING_POS   12U
+#define ARCH_SCB_ICSR_VECTPENDING_MASK  (0x1FFUL << ARCH_SCB_ICSR_VECTPENDING_POS)
+
+//! Exception that woke the CPU, still pending because idle runs with interrupts masked.
+static PBL_ALWAYS_INLINE uint32_t arch_pending_exception(void) {
+  return (arch_readl(ARCH_SCB_ICSR) & ARCH_SCB_ICSR_VECTPENDING_MASK) >>
+         ARCH_SCB_ICSR_VECTPENDING_POS;
+}
 
 static PBL_ALWAYS_INLINE void arch_cpu_idle(void) {
   __asm volatile("dsb 0xf" ::: "memory");
