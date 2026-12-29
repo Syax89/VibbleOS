@@ -239,6 +239,15 @@ away from a passing glance, not from someone who wants to read them.
   is outlined and at least *Big*; without art it may use a smaller size
   than chosen to clear the artist line. *Default* restores the usual clock.
 
+## Notification actions
+
+- On an incoming notification, press Select for actions or hold it for two
+  seconds to dismiss all eligible alerts, including on the phone. Press Back
+  to close the window. Clearing history is a separate action.
+- When muting an iPhone app, the watch shows *Muted* only after it saves the
+  preference. If saving fails, it shows *Failed* and leaves the alert available
+  to retry. The watch does not wait for confirmation from the phone.
+
 ## Watchface notification strip
 
 From the design note for PebbleOS issue 3505.
@@ -251,8 +260,9 @@ From the design note for PebbleOS issue 3505.
 - What it does: while the watchface is showing, a new phone notification slides
   up as an opaque strip at the bottom instead of taking over the whole screen.
   It uses the app colour and tiny icon, with the sender in Gothic 24 Bold and
-  the first line below in Gothic 18. Without a sender it shows the app name;
-  long text is cut with an ellipsis. With the largest notification text size
+  the first line below in Gothic 18. Without a sender it uses the title,
+  then the app name. If only the title and app name arrive, the second line
+  shows the app name only if different. Long text ends in an ellipsis. With the largest notification text size
   the strip is taller.
 - Controls: Up, Down, Select or a tap on the strip opens the full notification
   from the start, without vibrating or lighting the screen again. Back or a

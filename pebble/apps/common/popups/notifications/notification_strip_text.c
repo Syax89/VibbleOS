@@ -76,7 +76,7 @@ void notification_strip_resolve_text(const TimelineItem *item, char *title_out,
     next = body;
   } else if (subtitle) {
     next = subtitle;
-  } else if (title && (!sender || strcmp(title, sender) != 0)) {
+  } else if (sender && title && strcmp(title, sender) != 0) {
     next = title;
   } else if (app_name && (!top || strcmp(app_name, top) != 0)) {
     next = app_name;

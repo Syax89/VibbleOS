@@ -1062,13 +1062,22 @@ static void prv_snooze_reminder_cb(ActionMenu *action_menu, const ActionMenuItem
   }
 }
 
-static void prv_push_muted_dialog(void) {
-  SimpleDialog *simple_dialog = simple_dialog_create("Muted");
-  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+PBL_T_STATIC void prv_save_mute(const TimelineItem *item, const char *app_id, int app_id_len,
+                                iOSNotifPrefs *prefs) {
+  const bool saved = ios_notif_pref_db_store_prefs((const uint8_t *)app_id, app_id_len,
+                                                   &prefs->attr_list, &prefs->action_group) == 0;
+  if (saved) {
+    TimelineItemAction *dismiss = timeline_item_find_dismiss_action(item);
+    if (dismiss) {
+      timeline_invoke_action(item, dismiss, nullptr);
+    }
+  }
 
-  const char *msg = pbl_i18n_get("Muted", dialog);
+  SimpleDialog *simple_dialog = simple_dialog_create("Mute Result");
+  Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
+  const char *msg = saved ? pbl_i18n_get("Muted", dialog) : pbl_i18n_get("Failed", dialog);
   dialog_set_text(dialog, msg);
-  dialog_set_icon(dialog, RESOURCE_ID_RESULT_MUTE_LARGE);
+  dialog_set_icon(dialog, saved ? RESOURCE_ID_RESULT_MUTE_LARGE : RESOURCE_ID_RESULT_FAILED_LARGE);
   dialog_set_timeout(dialog, preferred_result_display_duration());
   pbl_i18n_free(msg, dialog);
   simple_dialog_push(simple_dialog, prv_get_window_stack());
@@ -1088,14 +1097,7 @@ static void prv_mute_notification(const ActionMenuItem *action_menu_item, uint8_
   iOSNotifPrefs *notif_prefs = ios_notif_pref_db_get_prefs((uint8_t *)app_id, app_id_len);
   if (notif_prefs && attribute_find(&notif_prefs->attr_list, AttributeIdMuteDayOfWeek)) {
     attribute_list_add_uint8(&notif_prefs->attr_list, AttributeIdMuteDayOfWeek, muted_bitfield);
-    ios_notif_pref_db_store_prefs((uint8_t *)app_id, app_id_len, &notif_prefs->attr_list,
-                                  &notif_prefs->action_group);
-
-    TimelineItemAction *dismiss = timeline_item_find_dismiss_action(item);
-    if (dismiss) {
-      timeline_invoke_action(item, dismiss, nullptr);
-    }
-    prv_push_muted_dialog();
+    prv_save_mute(item, app_id, app_id_len, notif_prefs);
   } else {
     // This is a very unlikely case. We store some default prefs which includes the mute
     // attribute when we receive the notification so either someone deleted the entry
@@ -1138,15 +1140,7 @@ static void prv_mute_notification_timed(const ActionMenuItem *action_menu_item,
       notif_prefs ? attribute_find(&notif_prefs->attr_list, AttributeIdMuteExpiration) : nullptr;
   if (notif_prefs && expiration_attr) {
     attribute_set_time(expiration_attr, pbl_realtime() + duration_seconds);
-
-    ios_notif_pref_db_store_prefs((uint8_t *)app_id, app_id_len, &notif_prefs->attr_list,
-                                  &notif_prefs->action_group);
-
-    TimelineItemAction *dismiss = timeline_item_find_dismiss_action(item);
-    if (dismiss) {
-      timeline_invoke_action(item, dismiss, nullptr);
-    }
-    prv_push_muted_dialog();
+    prv_save_mute(item, app_id, app_id_len, notif_prefs);
   } else {
     PBL_LOG_WRN("Could not mute notification. No prefs or mute expiration attribute");
   }
@@ -1357,7 +1351,8 @@ static void prv_click_config_provider(void *data) {
   NotificationWindowData *window_data = data;
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_single_click_handler);
   if (window_data->allow_dismiss_all) {
-    window_long_click_subscribe(BUTTON_ID_SELECT, 1000, prv_select_long_click_handler, nullptr);
+    // Match the two-second hold shown by the Dismiss all tutorial.
+    window_long_click_subscribe(BUTTON_ID_SELECT, 2000, prv_select_long_click_handler, nullptr);
   }
   window_set_click_context(BUTTON_ID_SELECT, data);
 

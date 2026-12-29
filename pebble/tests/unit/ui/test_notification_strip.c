@@ -63,6 +63,30 @@ PBL_TEST(notification_strip, falls_back_to_app_name_and_notification) {
   pbl_test_assert_str_eq(line, "");
 }
 
+PBL_TEST(notification_strip, title_is_not_repeated_as_preview) {
+  TimelineItem item = {};
+  char title[ATTRIBUTE_TITLE_MAX_LEN + 1] = {};
+  char line[128] = {};
+  s_attributes[AttributeIdTitle] = "Delivery";
+  s_attributes[AttributeIdAppName] = "Parcels";
+  notification_strip_resolve_text(&item, title, sizeof(title), line, sizeof(line));
+  pbl_test_assert_str_eq(title, "Delivery");
+  pbl_test_assert_str_eq(line, "Parcels");
+
+  s_attributes[AttributeIdAppName] = "Delivery";
+  notification_strip_resolve_text(&item, title, sizeof(title), line, sizeof(line));
+  pbl_test_assert_str_eq(line, "");
+
+  s_attributes[AttributeIdAppName] = nullptr;
+  notification_strip_resolve_text(&item, title, sizeof(title), line, sizeof(line));
+  pbl_test_assert_str_eq(line, "");
+
+  s_attributes[AttributeIdSender] = "Sam";
+  notification_strip_resolve_text(&item, title, sizeof(title), line, sizeof(line));
+  pbl_test_assert_str_eq(title, "Sam");
+  pbl_test_assert_str_eq(line, "Delivery");
+}
+
 PBL_TEST(notification_strip, keeps_utf8_whole_when_truncating) {
   s_attributes[AttributeIdTitle] = "Citt\xc3\xa0";
   TimelineItem item = {};

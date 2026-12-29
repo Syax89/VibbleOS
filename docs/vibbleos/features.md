@@ -25,6 +25,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
+| [Notification actions](guide.md#notification-actions) (1.0.1) | Hold Select for two seconds to dismiss all eligible alerts. Mute an app from its iPhone notification. | No new setting | Unit tests for the hold threshold and mute storage results | No physical watch or iPhone test |
 | [Auto-dismiss in Quiet Time](guide.md#auto-dismiss-in-quiet-time): notifications can leave the screen by themselves | *Settings > Quiet Time > Notifications* | Off | Tests | Longest menu label not checked for width |
 | [Next notification peek](guide.md#next-notification-peek): a down arrow and a banner show the next one | Notification pop-ups and cards, rectangular screens | On | Emulator | Round screens unchanged |
 | [Larger emoji](guide.md#larger-emoji): emoji as big as the text | *Settings > Display > Text Size > Larger* | Only with that text size | Emulator | Some flags and combined emoji draw wrongly |

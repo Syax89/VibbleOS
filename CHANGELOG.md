@@ -198,6 +198,10 @@ section was checked on a watch.
 
 ### Fixed
 
+- Holding Select to dismiss all notifications now takes the advertised two
+  seconds. A failed iPhone mute save leaves the alert in place and shows
+  *Failed*. The watchface strip no longer repeats a lone title as its preview.
+
 - The daily step alert waits while you walk and arrives after five consecutive
   minutes below 40 steps per minute. The Timeline entry keeps its usual time.
 - Blood oxygen: saving a reading or opening the oxygen detail no longer restarts

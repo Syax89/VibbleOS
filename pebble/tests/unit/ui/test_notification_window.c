@@ -13,10 +13,14 @@
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/apps/system/timeline/peek_layer.h>
 #include <pebble/graphics/animation/interpolate.h>
+#include <pebble/graphics/ui/window_manager.h>
 #include <pebble/graphics/ui/window_private.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/timeline/notification_layout.h>
+#include <pebble/services/timeline/timeline.h>
+#include <pebble/ui/dialogs/dialog.h>
 #include <popups/notifications/notification_window.h>
 #include <resource/timeline_resource_ids.auto.h>
 
@@ -301,6 +305,75 @@ PBL_TEST_SETUP(notification_window) {
 }
 
 PBL_TEST_TEARDOWN(notification_window) {
+}
+
+static ClickManager s_click_manager;
+
+Window *window_manager_get_top_window(void) {
+  return &s_notification_window_data.window;
+}
+
+ClickManager *window_manager_get_window_click_manager(Window *window) {
+  return &s_click_manager;
+}
+
+PBL_TEST(notification_window, dismiss_all_matches_two_second_tutorial) {
+  notification_window_init(false /* is_modal */);
+  Window *window = &s_notification_window_data.window;
+  s_click_manager = (ClickManager){};
+  window_call_click_config_provider(window, window_get_click_config_context(window));
+  const ClickConfig *select = &s_click_manager.recognizers[BUTTON_ID_SELECT].config;
+  pbl_test_assert(select->click.handler);
+  pbl_test_assert(select->long_click.handler);
+  pbl_test_assert_eq(select->long_click.delay_ms, 2000);
+
+  s_notification_window_data.allow_dismiss_all = false;
+  s_click_manager = (ClickManager){};
+  window_call_click_config_provider(window, window_get_click_config_context(window));
+  pbl_test_assert(select->click.handler);
+  pbl_test_assert(!select->long_click.handler);
+}
+
+static int s_store_result;
+static int s_dismiss_count;
+static const char *s_mute_result;
+
+int ios_notif_pref_db_store_prefs(const uint8_t *app_id, int length, AttributeList *attr_list,
+                                  TimelineItemActionGroup *action_group) {
+  return s_store_result;
+}
+
+TimelineItemAction *timeline_item_find_dismiss_action(const TimelineItem *item) {
+  static TimelineItemAction action;
+  return &action;
+}
+
+void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *action,
+                            const AttributeList *attributes) {
+  s_dismiss_count++;
+}
+
+void dialog_set_text(Dialog *dialog, const char *text) {
+  s_mute_result = text;
+}
+
+void prv_save_mute(const TimelineItem *item, const char *app_id, int app_id_len,
+                   iOSNotifPrefs *prefs);
+
+PBL_TEST(notification_window, mute_only_dismisses_after_successful_save) {
+  TimelineItem item = {};
+  iOSNotifPrefs prefs = {};
+  s_dismiss_count = 0;
+  s_mute_result = nullptr;
+  s_store_result = -1;
+  prv_save_mute(&item, "app", 3, &prefs);
+  pbl_test_assert_eq(s_dismiss_count, 0);
+  pbl_test_assert_str_eq(s_mute_result, "Failed");
+
+  s_store_result = 0;
+  prv_save_mute(&item, "app", 3, &prefs);
+  pbl_test_assert_eq(s_dismiss_count, 1);
+  pbl_test_assert_str_eq(s_mute_result, "Muted");
 }
 
 // Helpers
