@@ -14,6 +14,10 @@ def test_settings(ui, snapshot):
     ui.press(Button.SELECT)
     ui.wait_idle()
     ui.press(Button.SELECT)
+    ui.wait_window("Settings")
+    # Move off the first row: on narrow screens it scrolls its long title and
+    # the screen never settles for the screenshot.
+    ui.press(Button.DOWN)
     image = ui.wait_idle()
     assert ui.top_window() == "Settings"
     snapshot.assert_match(image, "settings")

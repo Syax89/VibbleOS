@@ -24,7 +24,9 @@ def test_reset(dut, ui):
     ui.press(Button.SELECT)
     ui.wait_idle()
     ui.press(Button.SELECT)
-    ui.wait_idle()
+    # On narrow screens the selected first row scrolls its long title, so
+    # the screen never settles: wait for the window instead.
+    ui.wait_window("Settings")
     assert ui.top_window() == "Settings"
     dut.reset()
     ui.wait_idle(timeout=30)

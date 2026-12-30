@@ -221,6 +221,19 @@ class Ui:
             last = image
         return last
 
+    def wait_window(self, name, timeout=BUSY_TIMEOUT_S):
+        """Wait until ``name`` is on top and its transition has finished.
+
+        Use this instead of :meth:`wait_idle` before taking a screenshot when
+        the highlighted row may scroll its overlong text: the screen then
+        keeps changing on purpose and never settles."""
+        deadline = time.monotonic() + timeout
+        while (top := self.top_window()) != name:
+            if time.monotonic() > deadline:
+                raise WatchTimeout(f"{name!r} is not on top: {self.window_stack()}")
+            time.sleep(STACK_POLL_S)
+        time.sleep(TRANSITION_S)
+
     # --- windows and apps ---------------------------------------------------
 
     def window_stack(self):

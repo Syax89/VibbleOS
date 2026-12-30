@@ -12,6 +12,9 @@ def settings(ui):
     ui.press(Button.SELECT)
     ui.wait_idle()
     ui.press(Button.SELECT)
+    ui.wait_window("Settings")
+    # Move off the first row so its long title does not scroll on narrow screens.
+    ui.press(Button.DOWN)
     ui.wait_idle()
     assert ui.top_window() == "Settings"
     return ui
