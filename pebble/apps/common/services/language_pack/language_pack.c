@@ -114,7 +114,12 @@ void language_pack_set_resource(uint32_t resource_id) {
   }
 
   s_resource_id = resource_id;
-  s_watch_handle = resource_watch(SYSTEM_APP, resource_id, prv_resource_changed_callback, NULL);
+  if (language_pack_has_embedded() && resource_id == language_pack_embedded_resource_id()) {
+    // The embedded catalog lives in the system resource bank and never changes on its own.
+    s_watch_handle = nullptr;
+  } else {
+    s_watch_handle = resource_watch(SYSTEM_APP, resource_id, prv_resource_changed_callback, NULL);
+  }
 
   const uint32_t prev_language_id = prv_language_id();
   if (shell_prefs_get_language_english()) {
@@ -133,6 +138,64 @@ void language_pack_enable(bool enable) {
     prv_unset_catalog();
   }
   prv_publish_if_changed(prev_language_id);
+}
+
+#if defined(CONFIG_PLATFORM_EMERY)
+static bool prv_embedded_info(struct pbl_i18n_catalog_info *info) {
+  const uint32_t size = resource_size(SYSTEM_APP, RESOURCE_ID_LANGUAGE_ITALIAN);
+  if (!size) {
+    return false;
+  }
+  const struct pbl_i18n_catalog catalog = {
+    .read = prv_read,
+    .data = (void *)(uintptr_t)RESOURCE_ID_LANGUAGE_ITALIAN,
+    .size = size,
+  };
+  return pbl_i18n_catalog_get_info(&catalog, info) == 0;
+}
+
+bool language_pack_has_embedded(void) {
+  return resource_size(SYSTEM_APP, RESOURCE_ID_LANGUAGE_ITALIAN) > 0;
+}
+
+bool language_pack_get_embedded_info(struct pbl_i18n_catalog_info *info) {
+  return info && prv_embedded_info(info);
+}
+
+uint32_t language_pack_embedded_resource_id(void) {
+  return RESOURCE_ID_LANGUAGE_ITALIAN;
+}
+#else
+bool language_pack_has_embedded(void) {
+  return false;
+}
+
+bool language_pack_get_embedded_info(struct pbl_i18n_catalog_info *info) {
+  (void)info;
+  return false;
+}
+
+uint32_t language_pack_embedded_resource_id(void) {
+  return 0;
+}
+#endif
+
+//! Compare the language subtag, so both it_CH and an official it_IT pack count as Italian.
+static bool prv_same_language(const char *first, const char *second) {
+  const size_t first_len = strcspn(first, "_");
+  return first_len > 0 && first_len == strcspn(second, "_") &&
+         strncmp(first, second, first_len) == 0;
+}
+
+bool language_pack_info_is_embedded(const struct pbl_i18n_catalog_info *info) {
+  struct pbl_i18n_catalog_info embedded;
+  return info && language_pack_get_embedded_info(&embedded) &&
+         prv_same_language(info->locale, embedded.locale);
+}
+
+bool language_pack_slot_is_embedded(uint8_t slot) {
+  struct pbl_i18n_catalog_info pack;
+  return language_pack_get_info(slot, &pack) && language_pack_info_is_embedded(&pack);
 }
 
 bool language_pack_get_info(uint8_t slot, struct pbl_i18n_catalog_info *info) {

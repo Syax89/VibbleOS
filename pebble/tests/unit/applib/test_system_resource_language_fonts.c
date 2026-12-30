@@ -148,6 +148,15 @@ PBL_TEST(system_resource_language_fonts, fallback_font_stays_loaded) {
   pbl_test_assert(fallback->loaded);
 }
 
+PBL_TEST(system_resource_language_fonts, embedded_language_uses_no_pack_fonts) {
+  load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang");
+  s_language = ShellLanguageEmbedded;
+  system_resource_language_changed();
+  GFont system_font = system_resource_get_font(FONT_KEY_GOTHIC_18);
+  pbl_test_assert(system_font && system_font->loaded);
+  pbl_test_assert(!system_font->extended);
+}
+
 PBL_TEST(system_resource_language_fonts, generation_is_a_plain_read) {
   const uint32_t generation = g_font_language_generation;
   s_language = ShellLanguagePack1;

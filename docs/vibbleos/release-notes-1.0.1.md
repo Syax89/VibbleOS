@@ -45,6 +45,9 @@ the [changelog](https://github.com/Syax89/VibbleOS/blob/main/CHANGELOG.md).
 
 ## Changes you will notice
 
+- **Italian** is built into the Time 2 firmware: choose *Italiano* in
+  *Settings > Display > Language*, with no language file to load, and new texts
+  arrive with each update. Watches already in Italian stay in Italian.
 - **Settings** are reorganised: everyday entries first, with *Quick Actions*
   on the first page ([what moved](guide.md#menus-in-101)).
 - **Names** are plainer in English and Italian: *Oxygen* instead of SpO2,
@@ -167,7 +170,10 @@ prova.
   *In ascolto*, al massimo 15 secondi); *Luce al movimento* con una riga sua in
   *Display*, accesa di serie; otto nuovi allenamenti (*Ciclismo*, *Forza*,
   *Nuoto*, *Sci*, *Pickleball*, *Tennis*, *Boxe*, *Canottaggio*).
-- **Cambia per te:** dalle 22 alle 7, e mentre dormi, muovere il polso non
+- **Cambia per te:** l'italiano è integrato nel firmware del Time 2: si sceglie
+  da *Impostazioni > Display > Lingua* senza caricare file, e le frasi nuove
+  arrivano con ogni aggiornamento (chi era già in italiano resta in italiano);
+  dalle 22 alle 7, e mentre dormi, muovere il polso non
   accende lo schermo (l'orario di notte si spegne da *Non di notte*);
   impostazioni riordinate; la dettatura aspetta 2,5 secondi di
   silenzio; le chiamate accendono lo schermo anche se avevi spento la luce delle

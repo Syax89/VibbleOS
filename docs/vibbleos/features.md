@@ -64,7 +64,7 @@ says how to use it.
 | [Quicker menus](guide.md#menus-in-101) (1.0.1): assigned gestures first, direct action or app list titled with the gesture, list switch at the bottom, Settings and app list remember positions | *Settings*, *Settings > Quick Actions*, app list | On | Tests, emulator (Italian and English) | Not tried on a watch; app list resets after 60 s or a restart |
 | [Button lock](guide.md#button-lock): locks buttons and touch, by hand or automatically | *Settings > Buttons & Gestures > Button lock* and *Quick Actions* | Off | Tests; pop-ups seen in the emulator | Setup split between two screens; no hint when the locked screen is tapped |
 | [Hide notifications](guide.md#hide-notifications) (*Privacy Lock* in 1.0.0): no notification pop-ups while locked | *Settings > Buttons & Gestures > Button lock* | Off; needs an unlock gesture first | Tests, emulator | **Not security**: no PIN, a restart unlocks; calls and alarms still show |
-| [Plainer names](guide.md#menus-in-101) in Settings, Health, alarms and notification actions, in English and Italian (1.0.1) | Menus and notifications | On | Tests, with the Italian pack built | Not tried on a watch; cut texts not checked again after the last renaming |
+| [Plainer names](guide.md#menus-in-101) in Settings, Health, alarms and notification actions, in English and Italian (1.0.1) | Menus and notifications | On | Tests, with the Italian catalog built in | Not tried on a watch; cut texts not checked again after the last renaming |
 | [Stray touch protection](guide.md#stray-touch-protection): no accidental shut down, clear or call action | Shut Down, Clear history, app download and call screens | On (with touch navigation, on by default) | Emulator | Nothing says a touch was ignored |
 | [Swipe right in Weather](guide.md#design-corrections) goes back | Weather app | On | Emulator | None recorded |
 | [Workout screens](guide.md#design-corrections): clearer detected workout and countdown | Workout app | On | Tests, emulator | None recorded |
@@ -91,7 +91,7 @@ says how to use it.
 
 | Feature | Where | Default | Tried | Known limits |
 | --- | --- | --- | --- | --- |
-| [Italian language pack](guide.md#italian-language-pack), removable | Phone app, then *Settings > Display > Language* | Off until you install it | Emulator: Settings menus, notices and built-in apps at the largest text | The 1.0.0 release has a pack; 1.0.1 labels are not in a released one. Listed as `it_CH`; screens outside that walk not checked |
+| [Italian built into Time 2 firmware](guide.md#italian-language), chosen on the watch | *Settings > Display > Language > Italiano* | Built in on Time 2; English on other boards | Unit tests; emulator: menu, switching, old Italian pack listed once, other packs still listed | Not tried on a watch; old `.pbl` file left in place but ignored; listed as `it_CH` |
 
 ### Battery and charging
 
@@ -169,7 +169,7 @@ says how to use it.
 | [`pblprog-sifli` programmer documentation](../programmers/pblprog_sifli.md) | Documentation | Not firmware | Site not built | None recorded |
 | Experimental release for Pebble Time 2 | `.github/workflows/vibbleos-release.yml` | Runs only on a `v*-vibble*` tag | Run on GitHub for 1.0.0 | The published files have not been installed on a watch |
 
-The firmware is in English; the optional Italian pack translates it. Related pages:
+The firmware is in English; Time 2 builds include Italian, chosen on the watch, and optional packs from the phone can translate it too. Related pages:
 [install and go back](install.md), [battery and power saving](battery.md),
 [visual review notes](design/Review-notes.md) and
 [local microphone reference](../reference/local-microphone.md).
@@ -244,7 +244,7 @@ The firmware is in English; the optional Italian pack translates it. Related pag
 | Version number and release files | VibbleOS | VibbleOS |
 | Light sensor saving | VibbleOS | VibbleOS |
 | Incoming app message saving | part of upstream PR 2805 | Jonah May |
-| Italian language pack | PebbleOS community translation (Apache-2.0), with VibbleOS texts | PebbleOS Italian translators |
+| Italian language (built in on Time 2, also packed as `.pbl`) | PebbleOS community translation (Apache-2.0), with VibbleOS texts | PebbleOS Italian translators |
 | Start-up logo | VibbleOS | VibbleOS |
 | Backlight LED write | VibbleOS | VibbleOS |
 | Bluetooth accessories for apps | upstream PR 3454 | Scott Harrison |

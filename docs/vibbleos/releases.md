@@ -38,11 +38,12 @@ on the official server, and it has no setting for another source.
    restarts.
 4. Check the *Firmware* line in *Settings > System > Information*.
 
-The only files needed are that one and, for Italian,
-`VibbleOS-<number>-italiano.pbl`, opened the same way. Its licence is in
-`VibbleOS-<number>-italiano-LICENSE.txt`. The pack is labelled `it_CH`
-(1.0.0 shows this code under *Information*). This is on purpose: the phone app replaces a pack labelled
-`it_IT` with the official one.
+The only file needed is that one: from 1.0.1 on, Italian is built into the
+Time 2 firmware, chosen under *Settings > Display > Language*. For 1.0.0, also
+take `VibbleOS-1.0.0-italiano.pbl`, opened the same way; its licence is in
+`VibbleOS-1.0.0-italiano-LICENSE.txt`. The language is labelled `it_CH`
+(1.0.0 shows this code under *Information*). This is on purpose: the phone app
+replaces a pack labelled `it_IT` with the official one.
 
 So that the app does not put the official firmware back, leave automatic
 firmware updates off and turn on *Disable FW update notifications* in its watch

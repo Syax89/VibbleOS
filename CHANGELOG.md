@@ -10,6 +10,13 @@ section was checked on a watch.
 
 ### Added
 
+- Italian built into the Time 2 firmware: *Italiano* is in *Settings > Display >
+  Language* without loading a `.pbl` file, and new texts arrive with each
+  update. Watches that already had the Italian pack stay in Italian after the
+  update and see a single *Italiano* entry; the old file is left in place but
+  no longer used. Other boards keep English only, and other language packs
+  installed from the phone still work. Covered by unit tests and the emulator,
+  not tried on a watch.
 - Eight more workout types (PebbleOS #3516): *Cycling*, *Strength*, *Swimming*,
   *Skiing*, *Pickleball*, *Tennis*, *Boxing* and *Rowing* (*Ciclismo*, *Forza*,
   *Nuoto*, *Sci*, *Pickleball*, *Tennis*, *Boxe*, *Canottaggio*), started by hand.

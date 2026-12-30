@@ -23,6 +23,9 @@ docs/vibbleos/black-screen.md: Forget
 Battito
 Sì/No
 
+# Language name from the embedded catalog's metadata.
+Italiano
+
 # Legend, table headers and examples of the feature list.
 Emulator
 Example only: name and one sentence

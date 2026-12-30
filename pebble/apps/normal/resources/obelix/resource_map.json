@@ -373,6 +373,12 @@
         "override with a 0-byte stub on this rect board. Entry merged BY NAME so",
         "resource ids (incl. the weather app's pinned 492-514) are unchanged."
       ]
+    },
+    {
+      "type": "mo",
+      "name": "LANGUAGE_ITALIAN",
+      "file": "../../../../pebble/lang/it_IT/it_IT.po",
+      "_comment": "Italian built into Time 2 firmware (belongs to the platform's system resources, not to other boards)."
     }
   ]
 }

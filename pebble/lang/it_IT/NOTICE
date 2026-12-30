@@ -1,4 +1,4 @@
-VibbleOS Italian language pack
+VibbleOS Italian language (built into Time 2 firmware, and optional pack)
 
 it_IT.po is a modified version of it_IT/tintin.po from the PebbleOS translation
 project, commit 69509b7e875bff9e39a50160a754c431f6b2d49b:
@@ -9,4 +9,4 @@ and is licensed under the Apache License, Version 2.0. A copy of the license is
 in the LICENSE file next to this notice.
 
 Changes by VibbleOS: strings added for VibbleOS features, some wording revised,
-and the pack labelled it_CH.
+and the language labelled it_CH.

@@ -279,6 +279,8 @@ typedef enum ShellLanguage {
   ShellLanguagePack1,
   ShellLanguagePack2,
   ShellLanguagePack3,
+  //! Catalog built into the firmware (Italian on Time 2); no pack slot.
+  ShellLanguageEmbedded,
   ShellLanguageCount,
 } ShellLanguage;
 
@@ -287,9 +289,11 @@ static inline ShellLanguage shell_language_for_pack_slot(uint8_t slot) {
   return slot == 0 ? ShellLanguageInstalledPack : (ShellLanguage)(ShellLanguagePack1 + slot - 1);
 }
 
-// English, which has no pack, maps to slot zero.
+// English and the embedded catalog have no pack slot and map to slot zero.
 static inline uint8_t shell_language_pack_slot(ShellLanguage language) {
-  return language >= ShellLanguagePack1 ? language - ShellLanguagePack1 + 1 : 0;
+  return (language >= ShellLanguagePack1 && language <= ShellLanguagePack3)
+             ? (uint8_t)(language - ShellLanguagePack1 + 1)
+             : 0;
 }
 
 ShellLanguage shell_prefs_get_language(void);

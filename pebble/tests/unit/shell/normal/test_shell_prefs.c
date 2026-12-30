@@ -39,6 +39,9 @@ FAKE_VOID_FUNC(prefs_sync_init);
 FAKE_VOID_FUNC(tick_timer_notify);
 FAKE_VOID_FUNC(language_pack_enable, bool);
 FAKE_VOID_FUNC(language_pack_set_resource, uint32_t);
+FAKE_VALUE_FUNC(bool, language_pack_has_embedded);
+FAKE_VALUE_FUNC(uint32_t, language_pack_embedded_resource_id);
+FAKE_VALUE_FUNC(bool, language_pack_slot_is_embedded, uint8_t);
 FAKE_VOID_FUNC(system_resource_language_changed);
 FAKE_VOID_FUNC(touch_nav_set_enabled, bool);
 FAKE_VOID_FUNC(touch_nav_master_changed);
@@ -114,6 +117,9 @@ FAKE_VOID_FUNC(app_install_enumerate_entries, AppInstallEnumerateCb, void *);
   FAKE(tick_timer_notify)                                          \
   FAKE(language_pack_enable)                                       \
   FAKE(language_pack_set_resource)                                 \
+  FAKE(language_pack_has_embedded)                                 \
+  FAKE(language_pack_embedded_resource_id)                         \
+  FAKE(language_pack_slot_is_embedded)                             \
   FAKE(system_resource_language_changed)                           \
   FAKE(touch_nav_set_enabled)                                      \
   FAKE(touch_nav_master_changed)                                   \
@@ -890,6 +896,72 @@ PBL_TEST(shell_prefs, language) {
   const uint8_t bad = 77;
   prv_from_phone("language", &bad, 1);
   pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageInstalledPack);
+}
+
+PBL_TEST(shell_prefs, embedded_language_uses_its_resource) {
+  language_pack_has_embedded_fake.return_val = true;
+  language_pack_embedded_resource_id_fake.return_val = 1234;
+  shell_prefs_set_language(ShellLanguageEmbedded);
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageEmbedded);
+  pbl_test_assert(!shell_prefs_get_language_english());
+  pbl_test_assert_eq(shell_prefs_get_language_resource_id(), 1234);
+  pbl_test_assert_eq(language_pack_set_resource_fake.arg0_val, 1234);
+  pbl_test_assert_eq(prv_read_u8("language"), ShellLanguageEmbedded);
+}
+
+PBL_TEST(shell_prefs, embedded_language_needs_the_built_in_catalog) {
+  language_pack_has_embedded_fake.return_val = false;
+  shell_prefs_set_language(ShellLanguageEmbedded);
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageInstalledPack);
+}
+
+PBL_TEST(shell_prefs, choosing_the_old_italian_pack_selects_embedded) {
+  language_pack_has_embedded_fake.return_val = true;
+  language_pack_embedded_resource_id_fake.return_val = 1234;
+  language_pack_slot_is_embedded_fake.return_val = true;
+  shell_prefs_set_language(ShellLanguageInstalledPack);
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageEmbedded);
+  pbl_test_assert_eq(prv_read_u8("language"), ShellLanguageEmbedded);
+  pbl_test_assert_eq(language_pack_set_resource_fake.arg0_val, 1234);
+}
+
+PBL_TEST(shell_prefs, boot_moves_old_italian_pack_to_embedded) {
+  // Stored by an older firmware: Italian pack selected in slot zero.
+  const uint8_t stored = ShellLanguageInstalledPack;
+  const bool english = false;
+  prv_store("language", &stored, sizeof(stored));
+  prv_store("langEnglish", &english, sizeof(english));
+  language_pack_has_embedded_fake.return_val = true;
+  language_pack_embedded_resource_id_fake.return_val = 1234;
+  language_pack_slot_is_embedded_fake.return_val = true;
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageEmbedded);
+  pbl_test_assert_eq(prv_read_u8("language"), ShellLanguageEmbedded);
+  pbl_test_assert(!shell_prefs_get_language_english());
+}
+
+PBL_TEST(shell_prefs, boot_keeps_english_or_other_packs) {
+  // English selected stays English even with the old Italian pack installed.
+  const uint8_t stored = ShellLanguageEnglish;
+  const bool english = true;
+  prv_store("language", &stored, sizeof(stored));
+  prv_store("langEnglish", &english, sizeof(english));
+  language_pack_has_embedded_fake.return_val = true;
+  language_pack_slot_is_embedded_fake.return_val = true;
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguageEnglish);
+  pbl_test_assert(shell_prefs_get_language_english());
+
+  // A French pack in slot one is not the embedded language.
+  const uint8_t french = ShellLanguagePack1;
+  const bool not_english = false;
+  prv_store("language", &french, sizeof(french));
+  prv_store("langEnglish", &not_english, sizeof(not_english));
+  language_pack_slot_is_embedded_fake.custom_fake = NULL;
+  language_pack_slot_is_embedded_fake.return_val = false;
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_language(), ShellLanguagePack1);
+  pbl_test_assert_eq(prv_read_u8("language"), ShellLanguagePack1);
 }
 
 PBL_TEST(shell_prefs, language_english) {

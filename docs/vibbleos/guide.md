@@ -1066,31 +1066,34 @@ presses.
   emulator. Nothing was tried on a watch, so how easy the icons are to hit is
   still to be checked.
 
-## Italian language pack
+## Italian language
 
-VibbleOS itself is in English. An optional pack translates the watch into
-Italian, and you can remove it at any time. It was tried only in the emulator,
-never installed from a phone.
+VibbleOS itself is in English. On the Pebble Time 2, Italian is built into the
+firmware from 1.0.1 on: there is no language file to load, and new texts arrive
+with each firmware update. It was tried only in the emulator, never on a watch.
 
-- **Get it:** download `VibbleOS-<number>-italiano.pbl` from the
-  [release page](https://github.com/Syax89/VibbleOS/releases) that matches your
-  firmware; 1.0.0 has one. The labels of 1.0.1 are not in a released pack yet:
-  build it from the source, with GNU gettext installed:
-  `tools/language_pack.py pebble/lang/it_IT/it_IT.po it_IT-VibbleOS.pbl`
-- **Install it:** copy the `.pbl` file to the phone and open it with the Pebble
-  app.
-- **Choose it:** on the watch, *Settings > Display > Language*. After updating
-  the firmware, load the matching pack again, or new texts stay in English.
-- **Go back:** choose *English* in the same menu, or remove the pack. English is
-  built in.
-- What the wearer sees: the menus change language. Anything the pack does not
-  translate stays in English.
-- **Labelled `it_CH`:** the pack carries this code instead of `it_IT`
-  (*Settings > System > Information* shows its name, *Italiano*; 1.0.0 showed
-  the code). This is on purpose: from a reading of the app's code, the
-  phone app can replace a pack labelled `it_IT` with the published one, which
-  lacks the VibbleOS texts. A watchface that looks only for `it_IT` may not
-  recognize the watch as Italian.
+- **Choose it:** on the watch, *Settings > Display > Language* and pick
+  *Italiano*. *English* is always in the same menu to go back.
+- **Coming from an older build:** if you already had the Italian pack, you stay
+  in Italian after the update and the watch uses the built-in texts. *Italiano*
+  is listed only once; the old `.pbl` file is ignored (you can leave it or
+  remove it from the phone).
+- **Other languages:** language packs installed from the phone still work.
+  *Settings > Display > Language* lists them after *Italiano*; an installed
+  Italian pack is not offered a second time.
+- **Get the old pack (1.0.0 and earlier, or to build one):** the
+  1.0.0 release has `VibbleOS-1.0.0-italiano.pbl`. To build it from the source,
+  with GNU gettext installed:
+  `tools/language_pack.py pebble/lang/it_IT/it_IT.po it_IT-VibbleOS.pbl`.
+  Open it with the Pebble app, then choose it on the watch.
+- What the wearer sees: the menus change language. Anything not translated
+  stays in English.
+- **Labelled `it_CH`:** both the built-in catalog and the pack carry this code
+  instead of `it_IT` (*Settings > System > Information* shows its name,
+  *Italiano*; 1.0.0 showed the code). This is on purpose: from a reading of the
+  app's code, the phone app can replace a pack labelled `it_IT` with the
+  published one, which lacks the VibbleOS texts. A watchface that looks only
+  for `it_IT` may not recognize the watch as Italian.
 - New screens on `main` are translated too: *Stanotte* (Last night), *Misura
   battito* (Measure HR), *Misura ossigeno* (Measure oxygen) and *Carica in
   pausa* (Charging paused). Several Settings and Health texts are shorter than
@@ -1101,7 +1104,7 @@ never installed from a phone.
   entries scroll when selected. Many names changed after that walk, so it says
   nothing about the new ones. None of this was checked on a watch.
 
-The pack starts from the community translation in
+The built-in catalog and the pack start from the community translation in
 [pebbleos-translations](https://github.com/coredevices/pebbleos-translations)
 (Apache-2.0), with the VibbleOS texts on top.
 

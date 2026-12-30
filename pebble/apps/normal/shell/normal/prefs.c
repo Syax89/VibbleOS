@@ -823,12 +823,32 @@ static bool prv_set_s_language_english(bool *english) {
 
 static void prv_pref_store(const char *key, const void *value, size_t val_len);
 
+//! Map a selected pack of the embedded language to the built-in catalog.
+static uint8_t prv_resolve_language(uint8_t language) {
+  if (language >= ShellLanguageCount) {
+    return ShellLanguageInstalledPack;
+  }
+  if (language == ShellLanguageEmbedded) {
+    return language_pack_has_embedded() ? language : ShellLanguageInstalledPack;
+  }
+  if (language != ShellLanguageEnglish &&
+      language_pack_slot_is_embedded(shell_language_pack_slot(language))) {
+    return ShellLanguageEmbedded;
+  }
+  return language;
+}
+
 static bool prv_set_s_language(uint8_t *language) {
-  if (*language >= ShellLanguageCount) {
+  if (*language >= ShellLanguageCount ||
+      (*language == ShellLanguageEmbedded && !language_pack_has_embedded())) {
     s_language = ShellLanguageInstalledPack;
     return false;
   }
 
+  const uint8_t resolved = prv_resolve_language(*language);
+  if (resolved != *language) {
+    *language = resolved;
+  }
   s_language = *language;
   // Skip the English pref's handler: it would remap the previous pack and invalidate the fonts
   // a second time. Store it only when it changed, so setting the same language does not rewrite
@@ -1527,6 +1547,14 @@ void shell_prefs_init(void) {
   }
 
   pbl_settings_close(&file);
+
+  // Watches that chose the old Italian pack switch to the catalog built into Time 2, so new
+  // texts arrive with firmware updates. The pack file is left in place.
+  const uint8_t resolved_language = prv_resolve_language(s_language);
+  if (resolved_language != s_language) {
+    s_language = resolved_language;
+    prv_pref_store(PREF_KEY_LANGUAGE, &s_language, sizeof(s_language));
+  }
 
   // Loading preferences bypasses their setters.
   prv_set_s_vibe_log_info_enabled(&s_vibe_log_info_enabled);
@@ -2650,7 +2678,11 @@ ShellLanguage shell_prefs_get_language(void) {
 }
 
 uint32_t shell_prefs_get_language_resource_id(void) {
-  const uint8_t slot = shell_language_pack_slot(shell_prefs_get_language());
+  const ShellLanguage language = shell_prefs_get_language();
+  if (language == ShellLanguageEmbedded) {
+    return language_pack_embedded_resource_id();
+  }
+  const uint8_t slot = shell_language_pack_slot(language);
   return language_pack_resource_id(slot, RESOURCE_ID_STRINGS, RESOURCE_ID_STRINGS);
 }
 

@@ -44,14 +44,16 @@ one was tested.
 - **Screen:** dark mode from sunset to sunrise and bigger emoji.
 - **Battery:** an optional charge limit of 80% or 90%, never tried on a real
   charger.
-- **Italian:** a language pack you can add and remove.
+- **Italian:** built into the Time 2 firmware from 1.0.1: choose it on the watch;
+  older builds take a language pack you can add and remove.
 
 ### Coming in 1.0.1
 
 Most of this has not been tried on a watch.
 
 - **Hold a finger on the watchface** to open the app menu.
-- **Settings reorganised**, with plainer names in English and Italian.
+- **Italian built in**, with no language file to load, and **Settings
+  reorganised**, with plainer names in English and Italian.
 - **Blood oxygen and heart rate on request**, with today's oxygen chart.
 - **Sleep:** a *Last night* page, and a fix for sleep left uncounted with a
   watchface that reads motion often.

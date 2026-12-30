@@ -21,7 +21,7 @@ emulator captures and tests: nothing was tried on a watch.
 ## Italian wording
 
 The review proposed Italian texts for the health detail and the app download
-errors. They are now in the [Italian language pack](../guide.md#italian-language-pack),
+errors. They are now in the [Italian language pack](../guide.md#italian-language),
 whose wording is the reference (`pebble/lang/it_IT/it_IT.po`).
 
 For *Sunset to Sunrise* the pack reads *Tramonto–alba*, shortened so that it

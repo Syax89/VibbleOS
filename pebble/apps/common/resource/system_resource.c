@@ -82,8 +82,13 @@ static LanguagePackState s_language_pack_state[LANGUAGE_PACK_COUNT];
 static uint32_t s_language_pack_changes[LANGUAGE_PACK_COUNT];
 
 static uint8_t prv_primary_font_slot(void) {
-  return shell_prefs_get_language_english() ? 0
-                                            : shell_language_pack_slot(shell_prefs_get_language());
+  if (shell_prefs_get_language_english()) {
+    return 0;
+  }
+  const ShellLanguage language = shell_prefs_get_language();
+  // The embedded catalog has no pack fonts: its base fonts already carry Italian glyphs.
+  return language == ShellLanguageEmbedded ? LANGUAGE_PACK_COUNT
+                                           : shell_language_pack_slot(language);
 }
 
 static void prv_invalidate_system_fonts(void) {
@@ -249,8 +254,10 @@ static GFont prv_load_system_font(const char *font_key) {
       uint32_t extension = s_font_resource_keys[i].extension_id;
 #ifdef CONFIG_SERVICE_LANGUAGE_PACK
       if (extension) {
-        extension =
-            language_pack_resource_id(prv_primary_font_slot(), extension, RESOURCE_ID_STRINGS);
+        const uint8_t slot = prv_primary_font_slot();
+        extension = slot < LANGUAGE_PACK_COUNT
+                        ? language_pack_resource_id(slot, extension, RESOURCE_ID_STRINGS)
+                        : 0;
       }
 #endif
       // if the font has not been initialized yet
@@ -303,8 +310,10 @@ void system_resource_reload_font(FontInfo *fontinfo) {
     if (fontinfo == &s_system_fonts_info_table[i]) {
       extension = s_font_resource_keys[i].extension_id;
       if (extension) {
-        extension =
-            language_pack_resource_id(prv_primary_font_slot(), extension, RESOURCE_ID_STRINGS);
+        const uint8_t slot = prv_primary_font_slot();
+        extension = slot < LANGUAGE_PACK_COUNT
+                        ? language_pack_resource_id(slot, extension, RESOURCE_ID_STRINGS)
+                        : 0;
       }
       break;
     }

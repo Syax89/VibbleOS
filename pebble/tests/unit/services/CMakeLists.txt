@@ -57,6 +57,18 @@ pebble_unit_test(test_language_pack
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
+pebble_unit_test(test_language_pack_embedded
+  MODULES resources
+  PLATFORMS emery
+  SOURCES
+    subsys/i18n/i18n.c
+    pebble/tests/unit/support/fakes/fake_wire.c
+    pebble/apps/common/services/language_pack/language_pack.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+)
+
 pebble_unit_test(test_language_pack_storage
   SOURCES
     pebble/apps/common/services/put_bytes/put_bytes_storage_file.c

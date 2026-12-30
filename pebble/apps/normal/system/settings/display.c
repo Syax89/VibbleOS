@@ -44,6 +44,14 @@
 static void prv_backlight_submenu_push(void);
 #endif
 
+typedef struct {
+  ShellLanguage language;
+  uint8_t slot;
+  struct pbl_i18n_catalog_info info;
+} DisplayLanguageChoice;
+
+#define NUM_LANGUAGE_CHOICES (LANGUAGE_PACK_COUNT + 2)
+
 typedef struct SettingsDisplayData {
   SettingsCallbacks callbacks;
   DarkModeMenu dark_mode_menu;
@@ -53,10 +61,9 @@ typedef struct SettingsDisplayData {
   char motion_light_buffer[40];
   char motion_schedule_buffer[32];
 #endif
-  struct pbl_i18n_catalog_info packs[LANGUAGE_PACK_COUNT];
-  uint8_t pack_slots[LANGUAGE_PACK_COUNT];
-  uint8_t pack_count;
-  const char *language_labels[LANGUAGE_PACK_COUNT + 1];
+  DisplayLanguageChoice language_choices[NUM_LANGUAGE_CHOICES];
+  const char *language_labels[NUM_LANGUAGE_CHOICES];
+  uint8_t language_choice_count;
 } SettingsDisplayData;
 
 #ifdef CONFIG_BACKLIGHT
@@ -75,47 +82,77 @@ typedef struct SettingsBacklightData {
 
 static void prv_language_menu_select(OptionMenu *option_menu, int selection, void *context) {
   SettingsDisplayData *data = settings_option_menu_get_context((SettingsOptionMenuData *)context);
-  if (selection > 0) {
-    const uint8_t slot = data->pack_slots[selection - 1];
+  if (selection < 0 || selection >= data->language_choice_count) {
+    app_window_stack_remove(&option_menu->window, true /* animated */);
+    return;
+  }
+  const DisplayLanguageChoice *choice = &data->language_choices[selection];
+  if (choice->language != ShellLanguageEnglish) {
     struct pbl_i18n_catalog_info current;
-    const struct pbl_i18n_catalog_info *previous = &data->packs[slot];
-    if (!language_pack_get_info(slot, &current) || current.version != previous->version ||
-        strcmp(current.locale, previous->locale) != 0) {
+    const bool valid = choice->language == ShellLanguageEmbedded
+                           ? language_pack_get_embedded_info(&current)
+                           : language_pack_get_info(choice->slot, &current);
+    if (!valid || current.version != choice->info.version ||
+        strcmp(current.locale, choice->info.locale) != 0) {
       app_window_stack_remove(&option_menu->window, true /* animated */);
       return;
     }
   }
-  const ShellLanguage language =
-      selection == 0 ? ShellLanguageEnglish
-                     : shell_language_for_pack_slot(data->pack_slots[selection - 1]);
   app_window_stack_remove(&option_menu->window, true /* animated */);
-  shell_prefs_set_language(language);
+  shell_prefs_set_language(choice->language);
+}
+
+static void prv_add_language_choice(SettingsDisplayData *data, ShellLanguage language, uint8_t slot,
+                                    const struct pbl_i18n_catalog_info *info,
+                                    const char *literal_label) {
+  const uint8_t index = data->language_choice_count++;
+  DisplayLanguageChoice *choice = &data->language_choices[index];
+  *choice = (DisplayLanguageChoice){
+    .language = language,
+    .slot = slot,
+    .info = info ? *info : (struct pbl_i18n_catalog_info){},
+  };
+  data->language_labels[index] = info ? choice->info.name : literal_label;
 }
 
 static void prv_language_menu_push(SettingsDisplayData *data) {
-  data->pack_count = 0;
-  data->language_labels[0] = "English";
-  int selected = 0;
+  data->language_choice_count = 0;
+  prv_add_language_choice(data, ShellLanguageEnglish, 0, NULL, "English");
+
+  struct pbl_i18n_catalog_info embedded;
+  const bool has_embedded = language_pack_has_embedded() &&
+                            language_pack_get_embedded_info(&embedded);
+  if (has_embedded) {
+    prv_add_language_choice(data, ShellLanguageEmbedded, 0, &embedded, NULL);
+  }
   for (uint8_t slot = 0; slot < LANGUAGE_PACK_COUNT; ++slot) {
-    struct pbl_i18n_catalog_info *pack = &data->packs[slot];
-    const bool valid = language_pack_get_info(slot, pack);
-    if (!valid) {
+    struct pbl_i18n_catalog_info pack;
+    if (!language_pack_get_info(slot, &pack)) {
       continue;
     }
-    data->pack_slots[data->pack_count] = slot;
-    data->language_labels[++data->pack_count] = pack->name;
-    if (!shell_prefs_get_language_english() &&
-        shell_prefs_get_language() == shell_language_for_pack_slot(slot)) {
-      selected = data->pack_count;
+    // An older Italian pack may still be installed: offer a single Italian entry.
+    if (has_embedded && language_pack_info_is_embedded(&pack)) {
+      continue;
+    }
+    prv_add_language_choice(data, shell_language_for_pack_slot(slot), slot, &pack, NULL);
+  }
+
+  int selected = 0;
+  if (!shell_prefs_get_language_english()) {
+    const ShellLanguage current = shell_prefs_get_language();
+    for (uint8_t i = 1; i < data->language_choice_count; ++i) {
+      if (data->language_choices[i].language == current) {
+        selected = i;
+        break;
+      }
     }
   }
-  const uint8_t count = data->pack_count + 1;
   const OptionMenuCallbacks callbacks = {
     .select = prv_language_menu_select,
   };
   settings_option_menu_push(pbl_i18n_noop("Language"), OptionMenuContentType_SingleLine, selected,
-                            &callbacks, count, false /* icons_enabled */, data->language_labels,
-                            data);
+                            &callbacks, data->language_choice_count, false /* icons_enabled */,
+                            data->language_labels, data);
 }
 
 // Watchface Saver
