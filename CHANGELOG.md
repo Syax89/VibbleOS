@@ -224,6 +224,9 @@ section was checked on a watch.
 - Holding Select to dismiss all notifications now takes the advertised two
   seconds. A failed iPhone mute save leaves the alert in place and shows
   *Failed*. The watchface strip no longer repeats a lone title as its preview.
+- *Settings > System > Information*: the *Package* line says `dev` on builds
+  from `main` and on releases, instead of an old trial package name; trial
+  packages keep their own name.
 
 - The daily step alert waits while you walk and arrives after five consecutive
   minutes below 40 steps per minute. The Timeline entry keeps its usual time.

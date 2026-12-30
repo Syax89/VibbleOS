@@ -20,7 +20,7 @@
 const char *settings_firmware_version(const char *tag, const char *version_short, char *buffer,
                                       size_t buffer_size);
 
-//! The package label set at build time in VIBBLE_PACKAGE (for example "prova24").
+//! The package label set at build time in VIBBLE_PACKAGE (for example "prova24", or "dev" on main).
 const char *settings_package_label(void);
 
 //! Whether this build has the experimental options enabled.

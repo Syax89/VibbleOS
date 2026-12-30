@@ -151,16 +151,6 @@ jobs:
           # on the release page they are noise for whoever updates a watch
           rm release/*.elf release/*_loghash_dict.json
 
-      - name: Build the Italian language pack
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          command -v msgfmt || (sudo apt-get update && sudo apt-get install -y gettext)
-          python3 tools/language_pack.py pebble/lang/it_IT/it_IT.po \
-            "release/VibbleOS-${TAG##*-vibble}-italiano.pbl"
-          cat pebble/lang/it_IT/NOTICE pebble/lang/it_IT/LICENSE > "release/VibbleOS-${TAG##*-vibble}-italiano-LICENSE.txt"
-
       - name: Name the release
         env:
           TAG: ${{ github.ref_name }}
@@ -181,6 +171,5 @@ jobs:
             was tried on a watch: see docs/vibbleos for what is still unverified.
 
             **To update:** on the phone, download the `-time2.pbz` file and open
-            it with the Pebble app, then confirm. The `-italiano.pbl` file is
-            the optional Italian language pack. See
+            it with the Pebble app, then confirm. See
             [how updates work](https://github.com/${{ github.repository }}/blob/main/docs/vibbleos/releases.md).

@@ -1114,9 +1114,10 @@ The built-in catalog and the pack start from the community translation in
 - Where: the *Firmware* line in *Settings > System > Information* reads the
   version in full, `1.0.0` on a release build tagged for that number, or the
   full `1.0.0-186-g19794f0` on a build after it. The *Package* line below shows
-  the package label (for example `prova29`), read from
-  `VIBBLE_PACKAGE` at build time. The *Experimental* line says whether the
-  experimental options are on in this build.
+  the package label (for example `prova29` on a trial package, or `dev` on a
+  build from `main` or a release), read from `VIBBLE_PACKAGE` at build time.
+  The *Experimental* line says whether the experimental options are on in this
+  build.
 - [VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0) was released on
   24 December 2026, as an experimental pre-release.
 - **Updates are manual.** The watch does not update itself from VibbleOS: you

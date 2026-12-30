@@ -27,7 +27,7 @@ def _is_dirty():
 
 
 def _package_label():
-    """The human package label, e.g. prova24, kept in VIBBLE_PACKAGE at the repo root."""
+    """The human package label (e.g. prova24 or dev), kept in VIBBLE_PACKAGE at the repo root."""
     path = Path(__file__).resolve().parents[1] / "VIBBLE_PACKAGE"
     try:
         label = path.read_text(encoding="utf-8").strip()

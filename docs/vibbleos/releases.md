@@ -77,7 +77,7 @@ git tag -a v5.0.0-vibble1.0.1 -m "VibbleOS 1.0.1" origin/main
 git push origin v5.0.0-vibble1.0.1
 ```
 
-The `VibbleOS release` workflow runs the unit tests, builds both firmware slots
-and the Italian pack, and publishes the watch bundle and the pack as an
-experimental pre-release (Time 2 does not need the pack from 1.0.1 on). Debug
+The `VibbleOS release` workflow runs the unit tests, builds both slots and
+publishes the watch bundle as an experimental pre-release; no separate Italian
+pack is built or attached (from 1.0.1 Italian is in the Time 2 firmware). Debug
 symbols and log dictionaries are kept with the workflow run.
