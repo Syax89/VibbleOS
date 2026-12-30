@@ -2,7 +2,7 @@
 
 Everything here comes from reading the code at `035f5c192`, and at `7c5991219`
 for the charge limit and the percentage timing; menu names are those of `main`
-at `00d27e6bd`, the coming 1.0.1 ([what moved](guide.md#menus-in-101)). **Battery drain and
+at `7b01a10f7`, the coming 1.0.1 ([what moved](guide.md#menus-in-101)). **Battery drain and
 battery life have not been measured on a real watch yet**, so every saving
 mentioned below is an estimate.
 

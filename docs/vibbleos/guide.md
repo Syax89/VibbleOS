@@ -48,10 +48,11 @@ action or app list directly, titled with the gesture, and the last row
 (*Choose an app…* or *Choose an action…*) switches to the other list. Choosing
 a target returns to the gesture list.
 
-*Settings* reopens on the last top-level entry used, until a restart. The app
-list keeps its position for 60 seconds, then starts from the top; a restart
-also starts from the top. If an app such as Music or Workout moves to the top
-while in use, the selection follows it.
+*Settings* reopens on the last top-level entry used, until a restart. If you
+open the app list from the watchface less than 60 seconds after you left it, it
+keeps its position; after that it starts from the top. Going back from an app
+keeps the position. A restart also starts from the top. If an app such as Music
+or Workout moves to the top while in use, the selection follows it.
 
 The notice shown the first time you long press a button is now titled *Quick
 Actions*, like the menu.
@@ -793,7 +794,7 @@ lines only.
 - A smart alarm is skipped completely, including its early wake window.
 - Usability check: passed on the code and emulator captures; not tried on a
   watch.
-- Open point: the Italian pack now uses the subtitle *Prossima saltata*; it was
+- Open point: the Italian subtitle is now *Prossima saltata*; it was
   not checked on a screen.
 
 ## Watchface Saver

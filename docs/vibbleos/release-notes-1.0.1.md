@@ -5,7 +5,7 @@ orphan: true
 # VibbleOS 1.0.1: draft notes
 
 **Not released yet.** There is no 1.0.1 tag and no file to download. This draft
-describes the code on `main` on 29 December 2026 and changes until the release.
+describes the code on `main` on 30 December 2026 and changes until the release.
 The latest release is [1.0.0](release-notes.md).
 
 **Experimental firmware, for the Pebble Time 2 only.** A bad firmware can leave a

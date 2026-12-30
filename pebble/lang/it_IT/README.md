@@ -2,8 +2,8 @@
 
 On Time 2 (obelix), this catalog is built into the VibbleOS firmware: it is
 listed as *Italiano* under *Settings > Display > Language* with no `.pbl` file
-to load, and new texts arrive with each firmware update. Other boards stay in
-English and use the removable pack.
+to load, and new texts arrive with each firmware update. Other boards have
+only English built in; for Italian they use the removable pack.
 
 `it_IT.po` starts from the community translation in
 [pebbleos-translations](https://github.com/coredevices/pebbleos-translations)

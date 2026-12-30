@@ -4,7 +4,9 @@
 
 VibbleOS has its own release number, separate from PebbleOS, in three parts:
 1.0.0, 1.0.1, 1.1.0, 2.0.0 and so on. The number to look at is the *Firmware*
-line in *Settings > System > Information*: `VibbleOS 1.0.0`.
+line in *Settings > System > Information*. 1.0.0 shows `VibbleOS 1.0.0` there;
+from 1.0.1 it shows only the number, such as `1.0.1`, with a *Package* line
+below.
 
 The first release is **[VibbleOS 1.0.0](https://github.com/Syax89/VibbleOS/releases/tag/v5.0.0-vibble1.0.0)**,
 published on 24 December 2026 as an experimental pre-release. See its
@@ -77,5 +79,5 @@ git push origin v5.0.0-vibble1.0.1
 
 The `VibbleOS release` workflow runs the unit tests, builds both firmware slots
 and the Italian pack, and publishes the watch bundle and the pack as an
-experimental pre-release. Debug symbols and log dictionaries are kept with the
-workflow run.
+experimental pre-release (Time 2 does not need the pack from 1.0.1 on). Debug
+symbols and log dictionaries are kept with the workflow run.

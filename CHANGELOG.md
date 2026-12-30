@@ -79,24 +79,23 @@ section was checked on a watch.
   an emulator test that finds texts that do not fit.
 - More [experimental power options](docs/vibbleos/battery.md#experimental-power-options):
   fewer periodic checks and larger motion batches, among others. **Off by
-  default**, in no release, on in the `prova27` to `prova29` trial packages;
+  default**, in no release, on in the trial packages from `prova27`;
   no saving measured.
 - A [shared minute wake-up](docs/vibbleos/battery.md#shared-minute-wake-up) for
   developers: one timer instead of separate ones for the clock check, activity,
   battery, dark mode and watchface minute ticks. **Off by default**, in no
-  release, on in the `prova27` to `prova29` trial packages; no saving measured.
+  release, on in the trial packages from `prova27`; no saving measured.
 - Sleep: with heart rate monitoring on, a good timed reading also proves that the
   watch is worn, so a very still night is less likely to be discarded. Tried only in a
   computer simulation ([sleep tracking](docs/vibbleos/sleep.md#heart-sensor-at-night)).
-- Experimental, **off by default**, in no release, on in the `prova27` to
-  `prova29` trial packages: short daytime
-  naps (`CONFIG_VIBBLE_NAP_HEART_RATE`, needs `CONFIG_EXPERIMENTAL_FEATURES`).
-  A daytime sleep of about 20 minutes or more can be kept when every sleep
-  minute is between 12:00 and 21:00 and at least one has a heart-rate reading
-  showing the watch is worn and at least 5 beats below the resting heart rate.
-  It reuses the existing readings and worn check; with heart-rate monitoring
-  off no short nap is recorded and no extra sensor is turned on. It changes
-  what Health and the timeline show. Not tried on a watch.
+- Experimental, **off by default**, in no release, on in the trial packages from
+  `prova27`: short daytime naps (`CONFIG_VIBBLE_NAP_HEART_RATE`, needs
+  `CONFIG_EXPERIMENTAL_FEATURES`). A daytime sleep of about 20 minutes or more
+  can be kept when every sleep minute is between 12:00 and 21:00 and at least
+  one has a heart-rate reading showing the watch is worn and at least 5 beats
+  below the resting heart rate. It reuses the existing readings and worn check;
+  with heart-rate monitoring off no short nap is recorded and no extra sensor is
+  turned on. It changes what Health and the timeline show. Not tried on a watch.
 - Sleep: when a still night could also be a watch left on a table, the watch
   takes one heart rate reading to check that it is worn, also during *Still
   mode*, unless *Heart rate checks* is set to *Never*. Sleep accuracy and
@@ -161,15 +160,15 @@ section was checked on a watch.
 - Settings reorganised: *Buttons & Gestures* and *Battery* are new menus,
   *Quick Actions* is on the first page, everyday entries come first, and the
   1.0.0 *Themes* entry moved into *Display*. Several entries were renamed, in
-  English and in the Italian pack
+  English and in Italian
   ([what moved](docs/vibbleos/guide.md#menus-in-101)).
-- Menu shortcuts and memory: *Quick Actions* sits on the first *Settings* page
-  after *Buttons & Gestures* and leaves *Buttons & Gestures*. Gestures with an
-  action are listed first; choosing one opens its action or app list directly,
-  titled with the gesture, with a last row to switch lists (*Choose an app…* /
-  *Choose an action…*). *Settings* reopens on the last top-level entry used;
-  the app list keeps its place for 60 seconds (then starts from the top again,
-  and a restart starts at the top) and follows Music or Workout if they move
+- Menu shortcuts and memory: *Quick Actions* is now the second *Settings* entry
+  and is no longer inside *Buttons & Gestures*. Gestures with an action are
+  listed first; choosing one opens its action or app list directly, titled with
+  the gesture, with a last row to switch lists (*Choose an app…* / *Choose an
+  action…*). *Settings* reopens on the last top-level entry used; the app list,
+  opened from the watchface, keeps its place for 60 seconds (then starts from
+  the top again, as after a restart) and follows Music or Workout if they move
   to the top while in use. Covered by unit tests and emulator captures, not
   tried on a watch.
 - Settings that need another setting first stay listed and say why.
@@ -203,9 +202,7 @@ section was checked on a watch.
   *Airplane mode on/off*, *Backlight on/off* and *Auto-lock on/off* names
   match the others, and in Italian they read *Tocco sì/no*, *Modalità aereo
   sì/no*, *Retroill. sì/no* and *Blocco auto sì/no*; *Disable* is *Disattiva*,
-  the dark-mode schedule is *Time range* / *Fascia oraria*, and the directions
-  read *Premi Su*, *Premi Giù*, *Tieni Su*, *Tieni Centro*, *Tieni Giù* and
-  *Tieni Indietro*.
+  the dark-mode schedule is *Time range* / *Fascia oraria*.
   Under *System > Information* the *Firmware* line shows the whole version,
   without cutting the last character, and a new *Package* line names the trial
   package (for example *prova24*).
@@ -249,9 +246,6 @@ section was checked on a watch.
   and no longer stretches the next check; a heart-rate check due when an oxygen
   window ends starts at once instead of waiting for the next minute. Covered by
   unit tests, not tried on a watch.
-- Blood oxygen: the filling bar of an on-demand reading reaches full at two
-  minutes (120 s), the same limit the activity service uses; the 125 s timer is
-  only the safety backstop. Covered by unit tests, not tried on a watch.
 - English first-use notice for calendar events says *Calendar events* instead of
   the old name; the Italian *Default* style of the notification status bar
   reads *Predefinito*; the Italian name and title of the Call app read *Chiamate*
@@ -271,8 +265,6 @@ section was checked on a watch.
 - With the experimental power options, Still mode counts the check interval
   that actually elapsed when the battery state changes it, and Wake on motion
   still uses shakes on watches whose accelerometer has no wrist tilt event.
-- *System > Information > Legal* shows `repebble.com/terms` again instead of a
-  hint to open the phone, which did nothing when selected.
 - *Settings > Bluetooth*: the *Airplane mode* row says only *On* / *Off*
   (*Sì* / *No*) instead of the watch's own Bluetooth name.
 - *Settings > Quiet Time > Silence now* shows the state of *Non disturbare* in

@@ -44,8 +44,7 @@ one was tested.
 - **Screen:** dark mode from sunset to sunrise and bigger emoji.
 - **Battery:** an optional charge limit of 80% or 90%, never tried on a real
   charger.
-- **Italian:** built into the Time 2 firmware from 1.0.1: choose it on the watch;
-  older builds take a language pack you can add and remove.
+- **Italian:** an optional language pack that you can add and remove.
 
 ### Coming in 1.0.1
 

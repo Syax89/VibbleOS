@@ -36,7 +36,8 @@ body:
     label: VibbleOS version
     description: |
       The Firmware line in Settings > System > Information on the watch, copied as
-      shown (for example VibbleOS 1.0.0). For your own build, the Git tag or commit.
+      shown (for example 1.0.1, or VibbleOS 1.0.0 on 1.0.0), and the Package line
+      if there is one. For your own build, the Git tag or commit.
   validations:
     required: true
 

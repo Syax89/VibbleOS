@@ -1,13 +1,13 @@
 # Watch check
 
 For a first try of a `main` build on a Pebble Time 2, written for test package
-`prova29`, built with the experimental options on: the
-[power options](battery.md#experimental-power-options), the
-[shared minute wake-up](battery.md#shared-minute-wake-up),
-[short naps](sleep.md#short-naps-with-heart-rate) and hands-free calls with the
-*Call* app. Install it as in [Install on a Pebble Time 2](install.md), keeping
-the official firmware file at hand. Answer each line **yes** or **no**; for a
-no, add what you saw. Skip a line if your build does not have that screen or
+`prova29` (later trial packages can use it too), built with the experimental
+options on: the [power options](battery.md#experimental-power-options), the
+[shared minute wake-up](battery.md#shared-minute-wake-up), [short
+naps](sleep.md#short-naps-with-heart-rate) and hands-free calls with the *Call*
+app. Install it as in [Install on a Pebble Time 2](install.md), keeping the
+official firmware file at hand. Answer each line **yes** or **no**; for a no,
+add what you saw. Skip a line if your build does not have that screen or
 setting. If the watch freezes or restarts by itself, note what you were doing
 and stop.
 
@@ -29,7 +29,7 @@ screen: try P1 before 22:00, or turn *Night off* off first.
 | --- | --- | --- |
 | P1 | In dim light, turn the wrist and hold it for half a second: the screen lights. After 22:00 it does not, a button still does, and after 07:00 the next morning the wrist lights it again. | |
 | P2 | *Settings > Display > Wake on motion*: turn it off and on again. The light preset does not change, and the row reads *On · no 22-07*. | |
-| P3 | Walk for a minute: today's steps go up. With *Shake to Close* on, two shakes still close a notification. *Package* in *Settings > System > Information* reads `prova29`. | |
+| P3 | Walk for a minute: today's steps go up. With *Shake to Close* on, two shakes still close a notification. *Package* in *Settings > System > Information* shows the package you installed. | |
 
 ## Fixes after `prova28`
 

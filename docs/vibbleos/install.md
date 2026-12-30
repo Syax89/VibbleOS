@@ -18,8 +18,9 @@ tried yet**.
 also take `VibbleOS-1.0.0-italiano.pbl`
 ([how to use it](releases.md#updating-a-watch)).
 
-To build the firmware yourself instead: a build made without a release tag shows
-its technical version on the watch, not `VibbleOS 1.0.0`. Set up the tools as in
+To build the firmware yourself instead: a build of `main` shows
+more than the release number on the watch, such as `1.0.0-57-g5b12852e`, so it
+is not mistaken for a release. Set up the tools as in
 [Getting started](../getting_started/index.md), but clone VibbleOS:
 `git clone --recurse-submodules https://github.com/Syax89/VibbleOS`. The watch
 has two firmware slots, so build both and merge them:

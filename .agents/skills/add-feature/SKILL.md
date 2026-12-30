@@ -55,8 +55,9 @@ Never write a cost or a saving you did not measure. Without a measurement, write
 
 - Screen texts are in English, wrapped like the ones around them
   (`pbl_i18n_noop`, `pbl_i18n_get`).
-- Add each new or changed text to `pebble/lang/it_IT/it_IT.po`, and build the
-  pack as `pebble/lang/it_IT/README.md` says.
+- Add each new or changed text to `pebble/lang/it_IT/it_IT.po`. The Time 2
+  firmware build includes it; build the pack only for other boards
+  (`pebble/lang/it_IT/README.md`).
 - Check English and Italian with *Settings > Display > Text Size > Larger*:
   nothing cut off, and a message stays long enough to be read.
 

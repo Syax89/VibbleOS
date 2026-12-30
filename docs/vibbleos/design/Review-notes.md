@@ -15,13 +15,14 @@ emulator captures and tests: nothing was tried on a watch.
 - "Tracking off" on activity rarely appears.
 - The Health summary card still shows a dash.
 - "0M" was seen only in tests.
-- The firmware texts are in English; the optional Italian pack translates them.
+- The firmware texts are in English. The Time 2 firmware also has Italian built
+  in; on other boards the optional Italian pack translates them.
 - Round screens and the JavaScript error were not evaluated.
 
 ## Italian wording
 
 The review proposed Italian texts for the health detail and the app download
-errors. They are now in the [Italian language pack](../guide.md#italian-language),
+errors. They are now in the [Italian texts](../guide.md#italian-language),
 whose wording is the reference (`pebble/lang/it_IT/it_IT.po`).
 
 For *Sunset to Sunrise* the pack reads *Tramonto–alba*, shortened so that it
