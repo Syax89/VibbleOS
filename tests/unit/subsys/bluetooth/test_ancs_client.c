@@ -73,6 +73,7 @@ static int s_num_subscribed;
 static int s_num_notifications;
 static struct pbl_bt_ancs_notif s_notif;
 static int s_num_results;
+static int s_num_progress;
 static int s_status;
 static uint32_t s_uid;
 static uint8_t s_num_attrs;
@@ -140,10 +141,16 @@ static void prv_action_performed(struct pbl_bt_ancs_client *client, int status, 
   prv_record(status, nullptr, 0);
 }
 
+static void prv_progress(struct pbl_bt_ancs_client *client) {
+  pbl_test_assert(client == &s_client);
+  s_num_progress++;
+}
+
 static const struct pbl_bt_ancs_client_cb s_cb = {
   .discovered = prv_discovered,
   .subscribed = prv_subscribed,
   .notification = prv_notification,
+  .progress = prv_progress,
   .notif_attrs = prv_notif_attrs,
   .app_attrs = prv_app_attrs,
   .action_performed = prv_action_performed,
@@ -183,6 +190,7 @@ PBL_TEST_SETUP(ancs_client) {
   s_num_subscribed = 0;
   s_num_notifications = 0;
   s_num_results = 0;
+  s_num_progress = 0;
   s_status = 0;
   s_uid = 0;
 
@@ -349,23 +357,53 @@ PBL_TEST(ancs_client, response_too_long) {
   pbl_test_assert_eq(s_status, -ENOBUFS);
 }
 
-PBL_TEST(ancs_client, response_to_something_else) {
+PBL_TEST(ancs_client, response_to_something_else_ignored) {
   uint8_t rsp[sizeof(s_notif_rsp)];
 
   memcpy(rsp, s_notif_rsp, sizeof(rsp));
   rsp[1] ^= 0xff;
 
+  /* A late or wrong notification response does not fail the request in progress. */
   prv_get_notif_attrs();
   prv_ack(0);
   prv_data(rsp, sizeof(rsp));
-  pbl_test_assert_eq(s_num_results, 1);
-  pbl_test_assert_eq(s_status, -EBADMSG);
+  pbl_test_assert_eq(s_num_results, 0);
+  pbl_test_assert_eq(s_num_progress, 0);
 
-  prv_get_notif_attrs();
+  /* Nor does an app response while notification attributes are awaited. */
+  prv_data(s_app_rsp, sizeof(s_app_rsp));
+  pbl_test_assert_eq(s_num_results, 0);
+  pbl_test_assert_eq(s_num_progress, 0);
+
+  /* The real response still completes it. */
+  prv_data(s_notif_rsp, sizeof(s_notif_rsp));
+  prv_assert_notif_rsp();
+
+  /* A notification response is ignored while app attributes are awaited. */
+  pbl_test_assert_eq(pbl_bt_ancs_client_get_app_attrs(&s_client, "a.b", 3, s_app_attr_reqs,
+                                                      PBL_ARRAY_SIZE(s_app_attr_reqs)),
+                     0);
   prv_ack(0);
+  prv_data(s_notif_rsp, sizeof(s_notif_rsp));
+  pbl_test_assert_eq(s_num_results, 1);
   prv_data(s_app_rsp, sizeof(s_app_rsp));
   pbl_test_assert_eq(s_num_results, 2);
-  pbl_test_assert_eq(s_status, -EBADMSG);
+  pbl_test_assert_eq(s_status, 0);
+}
+
+PBL_TEST(ancs_client, progress_reported_for_response_parts) {
+  prv_get_notif_attrs();
+  prv_data(s_notif_rsp, 7);
+  pbl_test_assert_eq(s_num_progress, 1);
+  pbl_test_assert_eq(s_num_results, 0);
+
+  /* Complete but not acknowledged yet: still in progress. */
+  prv_data(&s_notif_rsp[7], sizeof(s_notif_rsp) - 7);
+  pbl_test_assert_eq(s_num_progress, 2);
+  pbl_test_assert_eq(s_num_results, 0);
+
+  prv_ack(0);
+  prv_assert_notif_rsp();
 }
 
 PBL_TEST(ancs_client, one_request_at_a_time) {

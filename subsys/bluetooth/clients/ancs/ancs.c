@@ -209,7 +209,9 @@ static void prv_data_source(struct pbl_bt_ancs_client *client, const uint8_t *da
       ours = len >= 1 && data[0] == CMD_GET_APP_ATTRS;
     }
     if (!ours) {
-      prv_finish(client, -EBADMSG);
+      /* Not the answer to the request in progress: a late answer to one already given up, or
+       * an unrequested one. Ignore it so it cannot fail the request that is waiting now. */
+      pbl_mutex_unlock(&s_lock);
       return;
     }
   }
@@ -236,7 +238,11 @@ static void prv_data_source(struct pbl_bt_ancs_client *client, const uint8_t *da
       break;
   }
 
+  const struct pbl_bt_ancs_client_cb *cb = client->cb;
   pbl_mutex_unlock(&s_lock);
+  if (cb->progress != nullptr) {
+    cb->progress(client);
+  }
 }
 
 static void prv_notified(struct pbl_bt_gattc_service *svc, uint8_t chr, const uint8_t *data,

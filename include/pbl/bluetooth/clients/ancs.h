@@ -117,10 +117,19 @@ struct pbl_bt_ancs_client_cb {
   void (*notification)(struct pbl_bt_ancs_client *client, const struct pbl_bt_ancs_notif *notif);
 
   /**
+   * @brief Part of the response to the request in progress arrived.
+   *
+   * Data Source parts that do not answer the request in progress, such as a late answer to a
+   * request already given up, are ignored and not reported. A caller can use this to keep a
+   * response timeout from expiring while a long response is still arriving.
+   */
+  void (*progress)(struct pbl_bt_ancs_client *client);
+
+  /**
    * @brief A pbl_bt_ancs_client_get_notif_attrs() ended.
    *
-   * @param status 0, -EBADMSG if the response was not to the request or had a value longer
-   * than accepted, -ENOBUFS if it did not fit the buffer of the client, or why not otherwise.
+   * @param status 0, -EBADMSG if the response was malformed or had a value longer than
+   * accepted, -ENOBUFS if it did not fit the buffer of the client, or why not otherwise.
    * @param uid The notification.
    * @param attrs If @p status is 0, the attributes in the order they were asked for, null
    * for those the response lacked; valid during the call.

@@ -227,6 +227,10 @@ section was checked on a watch.
 - *Settings > System > Information*: the *Package* line says `dev` on builds
   from `main` and on releases, instead of an old trial package name; trial
   packages keep their own name.
+- Notifications on iPhone: after reconnecting, a late reply to one notification
+  request no longer makes the watch drop the notifications waiting behind it,
+  and a long reply still arriving no longer times out halfway. Covered by unit
+  tests, not tried on a watch.
 
 - The daily step alert waits while you walk and arrives after five consecutive
   minutes below 40 steps per minute. The Timeline entry keeps its usual time.

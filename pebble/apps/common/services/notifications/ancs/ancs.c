@@ -156,6 +156,9 @@ typedef struct ANCSClient {
 
 static ANCSClient *s_ancs_client;
 
+//! One Main call at most is queued for the response timeout to be pushed forward.
+static atomic_bool s_op_timeout_kick_pending;
+
 // -----------------------------------------------------------------------------
 // State Machine
 
@@ -419,6 +422,15 @@ static void prv_op_timeout_start(void) {
   prv_op_timeout_stop();
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_ancs_client->op_timeout_work, 1,
                            ANCS_OP_RESPONSE_TIMEOUT_SECONDS);
+}
+
+static void prv_op_timeout_kick_launcher_task_cb(void *unused) {
+  if (s_ancs_client && pbl_wallclock_work_is_running(&s_ancs_client->op_timeout_work)) {
+    // More of the response arrived: start the wait over, as a long answer split in parts
+    // must not run out of time while it is still coming in.
+    prv_op_timeout_start();
+  }
+  atomic_store(&s_op_timeout_kick_pending, false);
 }
 
 // -----------------------------------------------------------------------------
@@ -1113,10 +1125,18 @@ static void prv_client_action_performed(struct pbl_bt_ancs_client *client, int s
       &(ClientEvent){.type = ClientEventActionPerformed, .status = status, .uid = uid}, nullptr, 0);
 }
 
+static void prv_client_progress(struct pbl_bt_ancs_client *client) {
+  (void)client;
+  if (!atomic_exchange(&s_op_timeout_kick_pending, true)) {
+    main_work_call(prv_op_timeout_kick_launcher_task_cb, nullptr);
+  }
+}
+
 static const struct pbl_bt_ancs_client_cb s_client_cb = {
   .discovered = prv_client_discovered,
   .subscribed = prv_client_subscribed,
   .notification = prv_client_notification,
+  .progress = prv_client_progress,
   .notif_attrs = prv_client_notif_attrs,
   .app_attrs = prv_client_app_attrs,
   .action_performed = prv_client_action_performed,

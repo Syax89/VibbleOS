@@ -6,6 +6,7 @@
 #include <pbl/bluetooth/clients/ancs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
+#include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
@@ -129,6 +130,7 @@ const uint32_t s_get_wrong_data_uid = 0xee;
 
 static int s_num_requested_app_attributes;
 static int s_num_requested_notif_attributes;
+static size_t prv_complete_response_for(uint32_t uid, uint8_t *response, size_t size);
 static int s_num_ds_notifications_received;
 static bool s_gatt_client_op_write_should_fail_unlimited = false;
 static bool s_gatt_client_op_write_should_fail_once = false;
@@ -735,14 +737,22 @@ PBL_TEST(ancs, handle_unexpected_notifications) {
     .category_count = 1,
     .uid = s_get_wrong_data_uid,
   };
+  uint8_t response[sizeof(s_complete_dict)];
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
+  // The fake answered with app attributes: ignored, the request stays in flight.
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
   pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+
+  // The right response for it still completes it.
+  prv_fake_receiving_ds_notification(
+      prv_complete_response_for(s_get_wrong_data_uid, response, sizeof(response)), response);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   // And make sure we get to a state where we can handle more messages
   prv_send_notification((uint8_t *)&s_complete_dict);
   pbl_test_assert_eq(s_num_requested_notif_attributes, 2);
   pbl_test_assert_eq(s_num_ds_notifications_received, 2);
-  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
 }
 
 PBL_TEST(ancs, get_notif_attributes_retry) {
@@ -785,6 +795,14 @@ PBL_TEST(ancs, services_changed_elsewhere) {
   pbl_test_assert_eq(s_num_ancs_disconnected, 0);
 }
 
+// Copies s_complete_dict and answers for the given notification instead.
+static size_t prv_complete_response_for(uint32_t uid, uint8_t *response, size_t size) {
+  pbl_test_assert(sizeof(s_complete_dict) <= size);
+  memcpy(response, s_complete_dict, sizeof(s_complete_dict));
+  pbl_put_le32(uid, &response[1]);
+  return sizeof(s_complete_dict);
+}
+
 // A lost DS response must not wedge the queue: the watchdog drops the stuck head.
 PBL_TEST(ancs, op_timeout_recovers_wedged_head) {
   // The fake never answers this uid, so the head wedges in-flight.
@@ -810,6 +828,62 @@ PBL_TEST(ancs, op_timeout_recovers_wedged_head) {
   pbl_test_assert_eq(s_num_requested_notif_attributes, 3);
   pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
   pbl_test_assert_eq(prv_wallclock_work_count(1), 0);
+}
+
+// The late answer to a request the watchdog gave up must not fail the request waiting now and
+// take the notifications behind it down with it.
+PBL_TEST(ancs, late_response_after_timeout_keeps_next_notification) {
+  const uint32_t timed_out_uid = 0xD0000010;
+  const uint32_t next_uid = 0xD0000011;
+  uint8_t response[sizeof(s_complete_dict)];
+
+  prv_send_unanswered_notification(timed_out_uid);
+  prv_send_unanswered_notification(next_uid);
+  pbl_test_assert_eq(prv_get_queue_depth(), 2);
+
+  // The watchdog drops the head and asks for the next one, which is not answered yet.
+  fake_wallclock_work_advance(1, ANCS_OP_RESPONSE_TIMEOUT_SECONDS);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(prv_get_queue_depth(), 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 2);
+
+  // The late response to the timed-out UID arrives in the middle: it is ignored.
+  prv_fake_receiving_ds_notification(
+      prv_complete_response_for(timed_out_uid, response, sizeof(response)), response);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(prv_get_queue_depth(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+
+  // The response for the notification waiting now still arrives and is delivered.
+  prv_fake_receiving_ds_notification(
+      prv_complete_response_for(next_uid, response, sizeof(response)), response);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateIdle);
+  pbl_test_assert_eq(prv_get_queue_depth(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+}
+
+// A long response that keeps arriving must not run out of time: each part starts the wait over.
+PBL_TEST(ancs, response_parts_restart_op_timeout) {
+  const uint32_t uid = 0xD0000020;
+  uint8_t response[sizeof(s_complete_dict)];
+  const size_t len = prv_complete_response_for(uid, response, sizeof(response));
+
+  prv_send_unanswered_notification(uid);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+
+  prv_fake_receiving_ds_notification(7, response);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  fake_wallclock_work_advance(1, ANCS_OP_RESPONSE_TIMEOUT_SECONDS - 1);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+
+  prv_fake_receiving_ds_notification(7, &response[7]);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  fake_wallclock_work_advance(1, ANCS_OP_RESPONSE_TIMEOUT_SECONDS - 1);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+
+  prv_fake_receiving_ds_notification(len - 14, &response[14]);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateIdle);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
 // When full, evict the oldest pending request rather than drop the newest.
